@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<phpunit
+	bootstrap="tests/bootstrap.php"
+	backupGlobals="false"
+	colors="true"
+	convertErrorsToExceptions="true"
+	convertNoticesToExceptions="true"
+	convertWarningsToExceptions="true"
+	>
+	<php>
+		<const name="WP_TESTS_MULTISITE" value="1" />
+	</php>
+	<testsuites>
+		<testsuite name="multisite">
+			<directory prefix="multisite-test-" suffix=".php">./tests/</directory>
+		</testsuite>
+	</testsuites>
+        <coverage>
+            <include>
+                <directory suffix=".php">./</directory>
+            </include>
+            <exclude>
+                <directory>.github/</directory>
+                <directory>assets/</directory>
+                <directory>bin/</directory>
+                <directory>mu-plugins/</directory>
+                <directory>node_modules/</directory>
+                <directory>tests/</directory>
+                <directory>vendor/</directory>
+            </exclude>
+        </coverage>
+</phpunit>

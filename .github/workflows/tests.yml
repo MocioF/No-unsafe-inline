@@ -98,6 +98,9 @@ jobs:
     - name: Run the tests
       run: vendor/bin/phpunit --debug
 
+    - name: Run the multisite tests
+      run: vendor/bin/phpunit --debug -c phpunit-multisite.xml.dist
+
   sync-trunk:
     name: Sync trunk with main
     runs-on: ubuntu-latest

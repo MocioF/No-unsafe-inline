@@ -25,6 +25,7 @@ package.json
 package-lock.json
 phpunit.xml
 phpunit.xml.dist
+phpunit-multisite.xml.dist
 phpstan.neon
 multisite.xml
 multisite.xml.dist
