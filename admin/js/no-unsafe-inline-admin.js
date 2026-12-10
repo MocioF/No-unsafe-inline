@@ -330,16 +330,26 @@ jQuery(document).ready(function ($) {
     return (Math.round((now - s) * multiplier) / multiplier) + " " + s;
   }
 
+  var summaryTablesTimer = null;
+
+  function stopSummaryTablesPolling() {
+    clearTimeout(summaryTablesTimer);
+    summaryTablesTimer = null;
+  }
+
   function updateSummaryTablesWorker(once) {
+    if (once === undefined) {
+      // A single polling loop at a time.
+      stopSummaryTablesPolling();
+    }
     $.ajax({
       complete: function () {
-        // Schedule the next request when the current one"s complete
-        if ($("input[type='checkbox'][name='no-unsafe-inline-tools[capture_enabled]']").prop("checked")) {
-          if (once === undefined) {
-            setTimeout(updateSummaryTablesWorker, 25000);
-          }
-        } else {
-          clearTimeout(updateSummaryTablesWorker);
+        // Schedule the next request when the current one's complete
+        if (once === undefined &&
+          $("input[type='checkbox'][name='no-unsafe-inline-tools[capture_enabled]']").prop("checked")) {
+          // Also cancels a timer set by a request completed in the meantime.
+          stopSummaryTablesPolling();
+          summaryTablesTimer = setTimeout(updateSummaryTablesWorker, 25000);
         }
       },
       data: {
@@ -1559,6 +1569,8 @@ jQuery(document).ready(function ($) {
       $("input#submit").prop("disabled", false);
       if (chk.prop("checked")) {
         updateSummaryTablesWorker();
+      } else {
+        stopSummaryTablesPolling();
       }
     }
   );
