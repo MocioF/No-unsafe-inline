@@ -1,5 +1,5 @@
 /*global
- nunil_object, jQuery, wp
+ nunil_object
  */
 jQuery(document).ready(function ($) {
   "use strict";
@@ -22,9 +22,9 @@ jQuery(document).ready(function ($) {
     }
     return false;
   };
-  var mypage = getUrlParameter("page");
-  var mytab = getUrlParameter("tab");
-  var tb = $("table.nunil-ext-sources tbody");
+  var mypage;
+  var mytab;
+  var tb;
 
   const { __ } = wp.i18n;
 
@@ -66,8 +66,7 @@ jQuery(document).ready(function ($) {
           // Responsive design management
           if (settings.mode == "auto") {
             let delay = false;
-            let speed;
-            $(window).on("resize.serialtabs", function (event, speed) {
+            $(window).on("resize.serialtabs", function () {
               if (delay !== false) {
                 clearTimeout(delay);
               }
@@ -368,7 +367,7 @@ jQuery(document).ready(function ($) {
               $.each(
                 label,
                 function (index, value) {
-                  var wlText = "";
+                  var wlText;
                   nunil_db_summary_data += "<tr>";
                   nunil_db_summary_data += "<td data-th=\"" + __("Type", "no-unsafe-inline") + "\">" + value.type + "</td>";
                   if ("1" === value.whitelist) {
@@ -387,7 +386,7 @@ jQuery(document).ready(function ($) {
               $.each(
                 label,
                 function (index, value) {
-                  var wlText = "";
+                  var wlText;
                   nunil_inline_table_summary_data += "<tr>";
                   nunil_inline_table_summary_data += "<td data-th=\"" + __("Directive", "no-unsafe-inline") + "\">" + value.directive + "</td>";
                   nunil_inline_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + value.tagname + "</td>";
@@ -407,7 +406,7 @@ jQuery(document).ready(function ($) {
               $.each(
                 label,
                 function (index, value) {
-                  var wlText = "";
+                  var wlText;
                   nunil_external_table_summary_data += "<tr>";
                   nunil_external_table_summary_data += "<td data-th=\"" + __("Directive", "no-unsafe-inline") + "\">" + value.directive + "</td>";
                   nunil_external_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + value.tagname + "</td>";
@@ -432,7 +431,7 @@ jQuery(document).ready(function ($) {
               $.each(
                 label,
                 function (index, value) {
-                  var wlText = "";
+                  var wlText;
                   nunil_eventhandlers_table_summary_data += "<tr>";
                   nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + value.tagname + "</td>";
                   nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Event Attribute", "no-unsafe-inline") + "\">" + value.event_attribute + "</td>";

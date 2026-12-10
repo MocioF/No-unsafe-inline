@@ -14,7 +14,7 @@
     try {
         new RegExp("(?<=a)b"); // Se non lancia errore, lookbehind è supportato
         supportsLookbehind = true;
-    } catch (e) {
+    } catch {
         supportsLookbehind = false;
     }
 

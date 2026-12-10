@@ -1,4 +1,4 @@
-window.addEventListener("securitypolicyviolation", function (e) {
+window.addEventListener("securitypolicyviolation", function () {
   /**
    * serialize current DOM-Tree incl. changes/edits to ss-variable
    *

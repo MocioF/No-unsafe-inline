@@ -15,7 +15,7 @@ module.exports = function( grunt ) {
 				options: {
 					updateDomains: true
 				},
-				src: [ '*.php', '**/*.php', '!\.git/**/*', '!bin/**/*', '!vendor/**/*', '!node_modules/**/*', '!tests/**/*' ]
+				src: [ '*.php', '**/*.php', '!.git/**/*', '!bin/**/*', '!vendor/**/*', '!node_modules/**/*', '!tests/**/*' ]
 			}
 		},
 
@@ -31,7 +31,7 @@ module.exports = function( grunt ) {
 			target: {
 				options: {
 					domainPath: '/languages',
-					exclude: [ '\.git/*', 'bin/*', 'node_modules/*', 'vendor/*', 'tests/*' ],
+					exclude: [ '.git/*', 'bin/*', 'node_modules/*', 'vendor/*', 'tests/*' ],
 					mainFile: 'no-unsafe-inline.php',
 					potFilename: 'no-unsafe-inline.pot',
 					potHeaders: {
