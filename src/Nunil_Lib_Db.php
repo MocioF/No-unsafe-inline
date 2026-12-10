@@ -591,11 +591,8 @@ class Nunil_Lib_Db {
 		if ( $num_results <= $offset ) {
 			$offset = 0; // If offset is greater than total results, reset to 0.
 		}
-		$sql     = $wpdb->prepare(
-			$query . ' LIMIT %d OFFSET %d',
-			$size,
-			$offset
-		);
+		// $query is already prepared: it must not go through $wpdb->prepare() again.
+		$sql     = $query . ' LIMIT ' . absint( $size ) . ' OFFSET ' . absint( $offset );
 		$results = $wpdb->get_results( $sql, ARRAY_A );
 		return $results;
 	}
@@ -610,13 +607,13 @@ class Nunil_Lib_Db {
 	 * @param string $search Search term.
 	 * @param string $level Log level.
 	 * @param string $date Log date.
-	 * @return string The SQL query to get logs.
+	 * @return string The SQL query to get logs, already prepared.
 	 * @throws \NUNIL\Nunil_Exception If $order_by parameter is invalid.
 	 */
 	public static function get_logs_query( $order_by = 'created_at', $order_asc = 'desc', $search = '', $level = '', $date = '' ) {
 		global $wpdb;
 
-		if ( strpos( self::$allowed_logs_fields, $order_by ) === false ) {
+		if ( ! in_array( $order_by, explode( ',', self::$allowed_logs_fields ), true ) ) {
 			throw new Nunil_Exception(
 				sprintf(
 					// translators: %s is the order_by parameter.
@@ -628,43 +625,44 @@ class Nunil_Lib_Db {
 			);
 		}
 		$order_asc = 'asc' === $order_asc ? 'asc' : 'desc';
-		$do_search = '';
 
-		if ( '' !== $level || '' !== $search || '' !== $date ) {
-			$wild      = '%';
-			$do_search = ( $search ) ? sprintf(
-				' AND `message` LIKE %s',
-				$wild . $wpdb->esc_like( $search ) . $wild
-			) : '';
+		$conditions = array();
+		$values     = array();
 
-			if ( '' !== $level ) {
-				$do_search .= sprintf( ' AND `level` = \'%s\'', $level );
+		if ( '' !== $search ) {
+			$conditions[] = '`message` LIKE %s';
+			$values[]     = '%' . $wpdb->esc_like( $search ) . '%';
+		}
+
+		if ( '' !== $level ) {
+			$conditions[] = '`level` = %s';
+			$values[]     = $level;
+		}
+
+		if ( '' !== $date ) {
+			// $date is "<operator>§<YYYY-MM-DD>", as built in the logs table search box.
+			$operators  = array(
+				'on'    => '=',
+				'until' => '<=',
+				'since' => '>=',
+			);
+			$date_parts = explode( '§', $date, 2 );
+			if ( 2 === count( $date_parts )
+				&& array_key_exists( $date_parts[0], $operators )
+				&& 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date_parts[1] ) ) {
+				$conditions[] = 'DATE(`created_at`) ' . $operators[ $date_parts[0] ] . ' %s';
+				$values[]     = $date_parts[1];
 			}
-
-			if ( '' !== $date ) {
-				$first = strtok( $date, '§' );
-				switch ( $first ) {
-					case 'on':
-						$do_search .= sprintf( ' AND DATE(`created_at`) = \'%s\'', strtok( '§' ) );
-						break;
-					case 'until':
-						$do_search .= sprintf( ' AND DATE(`created_at`) <= \'%s\'', strtok( '§' ) );
-						break;
-					case 'since':
-						$do_search .= sprintf( ' AND DATE(`created_at`) >= \'%s\'', strtok( '§' ) );
-						break;
-				}
-			}
-
-			$do_search = substr( $do_search, 5 ); // Remove the leading ' AND '.
-
-			$do_search = ' WHERE ' . $do_search;
 		}
 
 		$sql = 'SELECT ' . self::$allowed_logs_fields .
 			' FROM ' . self::logs_table() .
-			$do_search . ' ' .
-			' ORDER BY ' . $order_by . ' ' . $order_asc;
+			( empty( $conditions ) ? '' : ' WHERE ' . implode( ' AND ', $conditions ) ) .
+			' ORDER BY `' . $order_by . '` ' . $order_asc;
+
+		if ( ! empty( $values ) ) {
+			$sql = $wpdb->prepare( $sql, $values ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Reason: $sql contains only placeholders, whitelisted identifiers and the table name.
+		}
 
 		return $sql;
 	}

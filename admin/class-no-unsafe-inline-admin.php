@@ -2846,6 +2846,9 @@ class No_Unsafe_Inline_Admin {
 	 * @return void
 	 */
 	public function _ajax_fetch_logs_callback() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( esc_html__( 'User is not allowed to perform this action', 'no-unsafe-inline' ), 403 );
+		}
 		require_once plugin_dir_path( __FILE__ ) . 'partials/class-no-unsafe-inline-admin-logs-table.php';
 		$wp_log_table = new \NUNIL\admin\partials\No_Unsafe_Inline_Admin_Logs_Table();
 		$wp_log_table->ajax_response();
@@ -2858,6 +2861,9 @@ class No_Unsafe_Inline_Admin {
 	 */
 	public function _ajax_display_logs_callback() {
 		check_ajax_referer( 'ajax-nunil-logs-nonce', '_ajax_nunil_logs_nonce', true );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( esc_html__( 'User is not allowed to perform this action', 'no-unsafe-inline' ), 403 );
+		}
 		require_once plugin_dir_path( __FILE__ ) . 'partials/class-no-unsafe-inline-admin-logs-table.php';
 		$wp_log_table = new \NUNIL\admin\partials\No_Unsafe_Inline_Admin_Logs_Table();
 		$wp_log_table->prepare_items();
