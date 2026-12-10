@@ -76,13 +76,18 @@ add_action(
 				 * a mechanics in another eventual mu-plugin that could open a buffer
 				 * before this one (that will result in a level upper in the stack than
 				 * the one opened by this mu-plugin).
+				 *
+				 * When PHP output_buffering is off and no other buffer was opened
+				 * before this mu-plugin, our level is the outermost one ($key = 0):
+				 * it has to be captured too, so $key is compared with null and not
+				 * evaluated as a boolean.
 				 */
 
 				$key = no_unsafe_inline_search_by_name( 'no_unsafe_inline_mu_plugin_callback' );
 
-				if ( $levels >= 0 && $key ) {
+				if ( null !== $key ) {
 					for ( $i = ( $levels - 1 ); $i >= $key; $i-- ) {
-						if ( $i !== $key && $i >= 0 ) {
+						if ( $i !== $key ) {
 							ob_end_flush();
 						} else {
 							$final .= (string) ob_get_clean();
@@ -148,10 +153,10 @@ function no_unsafe_inline_mu_plugin_callback( $data ) {
 /**
  * Search for callback name in the 2 dimensional array returned by ob_get_status( true )
  *
- * Returns the array key.
+ * Returns the array key (0 is the outermost buffer level).
  *
  * @param string $name The name of the callback.
- * @return int
+ * @return int|null The buffer level, or null if no buffer uses the callback.
  */
 function no_unsafe_inline_search_by_name( $name ) {
 	$ob_status = ob_get_status( true );
@@ -160,5 +165,5 @@ function no_unsafe_inline_search_by_name( $name ) {
 			return intval( $key );
 		}
 	}
-	return 0;
+	return null;
 }
