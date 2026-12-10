@@ -370,7 +370,7 @@ class No_Unsafe_Inline_Admin {
 		$ids = DB::get_last_nunil_ids( $old_ver );
 		if ( $ids ) {
 			foreach ( $ids as $id ) {
-				DB::update_nunil_version( $id->ID, $new_ver, $old_ver );
+				DB::update_nunil_version( $id->ID, $old_ver, $new_ver );
 				try {
 					$sri = new \NUNIL\Nunil_SRI();
 					$sri->put_hashes_in_db( $id->ID, $overwrite = true );

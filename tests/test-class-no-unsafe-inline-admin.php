@@ -163,4 +163,67 @@ final class No_Unsafe_Inline_AdminTest extends \WP_UnitTestCase {
 		 */
 	}
 
+	/**
+	 * The plugin's own assets stay in external_scripts, with the new
+	 * version and new hashes, after renew_plugin_assets().
+	 *
+	 * @dataProvider provide_versions
+	 *
+	 * @param string $old_ver Old plugin version.
+	 * @param string $new_ver New plugin version.
+	 */
+	public function test_renew_plugin_assets( $old_ver, $new_ver ) {
+		global $wpdb;
+
+		$suffix = wp_scripts_get_suffix();
+		$base   = plugins_url( '/', NO_UNSAFE_INLINE_PLUGIN );
+		$assets = array(
+			array( 'script-src', 'script', "includes/js/no-unsafe-inline-fix-style$suffix.js" ),
+			array( 'script-src', 'script', "includes/js/no-unsafe-inline-prefilter-override$suffix.js" ),
+			array( 'script-src', 'script', "includes/js/no-unsafe-inline-mutation-observer$suffix.js" ),
+			array( 'script-src', 'script', "admin/js/no-unsafe-inline-admin$suffix.js" ),
+			array( 'style-src', 'link', "admin/css/no-unsafe-inline-admin$suffix.css" ),
+		);
+		foreach ( $assets as $asset ) {
+			\NUNIL\Nunil_Lib_Db::insert_ext_in_db( $asset[0], $asset[1], $base . $asset[2] . '?ver=' . $old_ver );
+		}
+
+		// The assets are hashed again: answer without network requests.
+		$fake_response = function () {
+			return array(
+				'headers'  => array(),
+				'body'     => 'console.log("asset");',
+				'response' => array(
+					'code'    => 200,
+					'message' => 'OK',
+				),
+				'cookies'  => array(),
+				'filename' => null,
+			);
+		};
+		add_filter( 'pre_http_request', $fake_response );
+
+		$plugin = new \NUNIL\includes\No_Unsafe_Inline();
+		$admin  = new \NUNIL\admin\No_Unsafe_Inline_Admin( $plugin->get_plugin_name(), $plugin->get_version(), $plugin->get_managed_directives() );
+		$admin->renew_plugin_assets( $new_ver, $old_ver );
+
+		remove_filter( 'pre_http_request', $fake_response );
+
+		$rows = $wpdb->get_results( 'SELECT `src_attrib`, `sha256` FROM ' . $wpdb->prefix . 'nunil_external_scripts' );
+
+		$this->assertCount( count( $assets ), $rows );
+		foreach ( $rows as $row ) {
+			$this->assertStringEndsWith( '?ver=' . $new_ver, $row->src_attrib );
+			$this->assertNotEmpty( $row->sha256, $row->src_attrib );
+		}
+	}
+
+	public function provide_versions() {
+		return array(
+			'release'              => array( '1.3.0', '1.3.1' ),
+			'to development'       => array( '1.3.0', '1.3.1-dev' ),
+			'development to final' => array( '1.3.1-dev', '1.3.1' ),
+		);
+	}
+
 }

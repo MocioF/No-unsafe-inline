@@ -1993,6 +1993,9 @@ class Nunil_Lib_Db {
 	/**
 	 * Set current plugin version in plugin's asset strings in external_scripts
 	 *
+	 * Only the ver= query argument is changed, so that the version string is
+	 * not replaced elsewhere in the URL.
+	 *
 	 * @since 1.1.0
 	 * @access public
 	 * @param int    $id The ID of the script in external_scripts.
@@ -2008,8 +2011,8 @@ class Nunil_Lib_Db {
 				. 'SET '
 				. '`src_attrib` = REPLACE(`src_attrib`, %s, %s ) '
 				. 'WHERE (`ID` = %d );',
-				$old_ver,
-				$new_ver,
+				'ver=' . $old_ver,
+				'ver=' . $new_ver,
 				$id
 			)
 		);
@@ -2033,12 +2036,14 @@ class Nunil_Lib_Db {
 				. '`src_attrib` LIKE %s OR '
 				. '`src_attrib` LIKE %s OR '
 				. '`src_attrib` LIKE %s OR '
+				. '`src_attrib` LIKE %s OR '
 				. '`src_attrib` LIKE %s ) AND '
 				. '`src_attrib` NOT LIKE %s;',
 				$wild . $wpdb->esc_like( "no-unsafe-inline-fix-style$suffix.js" ) . $wild,
 				$wild . $wpdb->esc_like( "no-unsafe-inline-prefilter-override$suffix.js" ) . $wild,
 				$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.css" ) . $wild,
 				$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.js" ) . $wild,
+				$wild . $wpdb->esc_like( "no-unsafe-inline-mutation-observer$suffix.js" ) . $wild,
 				$wild . $wpdb->esc_like( 'ver=' . $ver )
 			)
 		);
