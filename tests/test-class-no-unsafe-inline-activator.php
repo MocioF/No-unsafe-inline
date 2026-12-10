@@ -21,7 +21,7 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 			'enable_protection' => 0,
 		);
 
-		$this->assertSame( $tools, $expected );
+		$this->assertSame( $expected, $tools );
 	}
 
 	function test_default_options() {
@@ -76,6 +76,6 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 		$plugin_options['use_trusted-types']                 = 0;
 		$plugin_options['trusted-types']                     = '';
 
-		$this->assertSame( $default, $plugin_options );
+		$this->assertSame( $plugin_options, $default );
 	}
 }
