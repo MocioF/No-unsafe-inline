@@ -2508,6 +2508,23 @@ class No_Unsafe_Inline_Admin {
 	}
 
 	/**
+	 * Stops an admin-ajax request if the current user cannot manage options
+	 *
+	 * The nonces checked by the AJAX callbacks only prove that the request
+	 * comes from a page of the current user: the user's capability has to be
+	 * checked too.
+	 *
+	 * @since 1.3.1
+	 * @access private
+	 * @return void
+	 */
+	private function die_if_user_cannot_manage_options(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'User is not allowed to perform this action', 'no-unsafe-inline' ), '', array( 'response' => 403 ) );
+		}
+	}
+
+	/**
 	 * Trigger Clustering of inline scripts
 	 *
 	 * @since 1.0.0
@@ -2520,6 +2537,7 @@ class No_Unsafe_Inline_Admin {
 		) ) {
 			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
 		}
+		$this->die_if_user_cannot_manage_options();
 
 		$obj = new \NUNIL\Nunil_Clustering();
 
@@ -2547,6 +2565,7 @@ class No_Unsafe_Inline_Admin {
 		) ) {
 			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
 		}
+		$this->die_if_user_cannot_manage_options();
 
 		$tables = array(
 			'event_handlers',
@@ -2598,6 +2617,7 @@ class No_Unsafe_Inline_Admin {
 		) ) {
 			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
 		}
+		$this->die_if_user_cannot_manage_options();
 
 		$prune = new \NUNIL\Nunil_Prune_Db();
 
@@ -2633,6 +2653,8 @@ class No_Unsafe_Inline_Admin {
 	 * @return void
 	 */
 	public function update_summary_tables(): void {
+		$this->die_if_user_cannot_manage_options();
+
 		$result             = array();
 		$result['global']   = DB::get_database_summary_data( 'global' );
 		$result['external'] = DB::get_database_summary_data( 'external_scripts' );
@@ -2824,6 +2846,7 @@ class No_Unsafe_Inline_Admin {
 		) ) {
 			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
 		}
+		$this->die_if_user_cannot_manage_options();
 		$test = new \NUNIL\Nunil_Classification();
 
 		$result_string = $test->test_cases();
