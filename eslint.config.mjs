@@ -3,7 +3,30 @@ import pluginJs from "@eslint/js";
 
 
 export default [
-  {files: ["**/*.js"], languageOptions: {sourceType: "script"}},
-  {languageOptions: { globals: globals.browser }},
+  {
+    ignores: [
+      "**/*.min.js",
+      "vendor/",
+      "src/rubix/",
+      "node_modules/",
+    ],
+  },
   pluginJs.configs.recommended,
+  {
+    files: ["**/*.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: {
+        ...globals.browser,
+        jQuery: "readonly",
+        wp: "readonly",
+      },
+    },
+  },
+  {
+    files: ["Gruntfile.js"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ];

@@ -127,17 +127,6 @@ module.exports = function( grunt ) {
 			}
 		},
 		
-		jshint: {
-			files: {
-				src: [
-				'Gruntfile.js',
-				'admin/**/*.js',
-				'public/**/*.js',
-				'includes/**/*.js'
-				]
-			}
-		},
-		
 		watch: {
 			scripts: {
 				files: ['admin/js/*.js', 'includes/js/*.js'],
@@ -153,7 +142,6 @@ module.exports = function( grunt ) {
 		}
 	} );
 
-    grunt.loadNpmTasks( 'grunt-contrib-jshint' );
     grunt.loadNpmTasks( 'grunt-contrib-sass' );
     grunt.loadNpmTasks( 'grunt-contrib-uglify' );
 	grunt.loadNpmTasks( 'grunt-wp-i18n' );
@@ -162,10 +150,8 @@ module.exports = function( grunt ) {
 	grunt.loadNpmTasks( 'grunt-contrib-cssmin' );
 	grunt.registerTask( 'i18n', ['addtextdomain', 'makepot'] );
 	grunt.registerTask( 'readme', ['wp_readme_to_markdown'] );
-	grunt.registerTask( 'jshint', ['jshint'] );
 
 	grunt.registerTask('default', [
-        'jshint',
         'uglify:dev',
         'uglify:dist',
         'sass:dev',

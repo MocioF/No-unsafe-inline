@@ -5,6 +5,7 @@
 .editorconfig
 .eslintignore
 .eslintrc
+eslint.config.mjs
 .git
 .gitignore
 .github
