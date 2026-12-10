@@ -194,10 +194,10 @@ class No_Unsafe_Inline_Events_List extends \WP_List_Table {
 		$hl = new Highlighter();
 		$hl->setAutodetectLanguages( array( 'javascript', 'css', 'json', 'wasm' ) );
 		$highlighted = $hl->highlightAuto( $item['script'] );
-		$code        = '<div class="nunil-code-wrapper-' . $item['ID'] . '"><div class="code-accordion-' . $item['ID'] . '"><h4>' . esc_html__( 'View code', 'no-unsafe-inline' ) . '</h4>';
-		$code       .= "<div><pre class=\"nunil-script-code\"><code class=\"hljs {$highlighted->language}\">";
+		$code        = '<div class="nunil-code-wrapper-' . $item['ID'] . '"><details class="nunil-accordion code-accordion-' . $item['ID'] . '"><summary><h4>' . esc_html__( 'View code', 'no-unsafe-inline' ) . '</h4></summary>';
+		$code       .= "<div class=\"nunil-accordion-content hljs\"><pre class=\"nunil-script-code\"><code class=\"hljs {$highlighted->language}\">";
 		$code       .= $highlighted->value;
-		$code       .= '</code></pre></div></div></div>';
+		$code       .= '</code></pre></div></details></div>';
 
 		$actions = array();
 		// row action to delete inline script.
@@ -292,10 +292,10 @@ class No_Unsafe_Inline_Events_List extends \WP_List_Table {
 	public function column_pages( $item ) {
 		$hl          = new \Highlight\Highlighter();
 		$highlighted = $hl->highlightAuto( $item['pages'] );
-		$code        = '<div class="pages-wrapper-' . $item['ID'] . '"><div class="pages-accordion-' . $item['ID'] . '"><h5>' . esc_html__( 'View pages', 'no-unsafe-inline' ) . '</h5>';
-		$code       .= "<div><pre class=\"nunil-pages-code\"><code class=\"hljs {$highlighted->language}\">";
+		$code        = '<div class="pages-wrapper-' . $item['ID'] . '"><details class="nunil-accordion pages-accordion-' . $item['ID'] . '"><summary><h5>' . esc_html__( 'View pages', 'no-unsafe-inline' ) . '</h5></summary>';
+		$code       .= "<div class=\"nunil-accordion-content hljs\"><pre class=\"nunil-pages-code\"><code class=\"hljs {$highlighted->language}\">";
 		$code       .= $highlighted->value;
-		$code       .= '</code></pre></div></div></div>';
+		$code       .= '</code></pre></div></details></div>';
 
 		return $code;
 	}

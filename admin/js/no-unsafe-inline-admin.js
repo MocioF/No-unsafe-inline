@@ -5,7 +5,6 @@ jQuery(document).ready(function ($) {
   "use strict";
 
   var a; // Used for endpoints list.
-  var acc_options;
   var ajax_logs_list;
   var getUrlParameter = function getUrlParameter(sParam) {
     var sPageURL = window.location.search.substring(1);
@@ -494,13 +493,25 @@ jQuery(document).ready(function ($) {
     return typeof _token === 'string' && tokenRegex.test(_token);
   }
 
+  // Briefly highlights the background of the elements (replaces the
+  // "highlight" effect of jQuery UI).
+  function nunilHighlight($elements) {
+    $elements.each(function () {
+      this.classList.remove("nunil-highlight");
+      // Reading offsetWidth forces a reflow, so the animation restarts.
+      void this.offsetWidth;
+      this.classList.add("nunil-highlight");
+    }).one("animationend", function () {
+      this.classList.remove("nunil-highlight");
+    });
+  }
+
   function isUniqueNewEndpointKey(_newvalue) {
     var isUnique = true;
     $("input[type='hidden'][name^='no-unsafe-inline[endpoints]'][name$='[name]']").each(function () {
       if (_newvalue === $(this).val()) {
         isUnique = false;
-        //$(this).effect("highlight", {}, 3000);
-        $(this).prev().effect("highlight", "slow");
+        nunilHighlight($(this).prev());
         return false;
       }
     });
@@ -730,32 +741,6 @@ jQuery(document).ready(function ($) {
         .change();
     }
   );
-  // Buttons on operation report.
-  $("#nunil-db-sum-tabs-5").on(
-    "mouseenter",
-    function () {
-      $("#nunil_tools_operation_report_buttons").stop(true).fadeIn(600);
-    }
-  );
-
-  $("#nunil-db-sum-tabs-5").on(
-    "mouseleave",
-    function () {
-      $("#nunil_tools_operation_report_buttons").stop(true).fadeOut(600);
-    }
-  );
-  $("#nunil_tools_operation_report_button_clipboard").tooltip({
-    position: {
-      at: "right center",
-      my: "left+15 center"
-    }
-  });
-  $("#nunil_tools_operation_report_button_clear").tooltip({
-    position: {
-      at: "right center",
-      my: "left+15 center"
-    }
-  });
 
   $("#nunil_tools_operation_report_button_clipboard").on(
     "click",
@@ -813,7 +798,7 @@ jQuery(document).ready(function ($) {
     var notificationTag = $("div.copy-notification");
     if (notificationTag.length == 0) {
       notificationTag = $("<div/>", {
-        "class": "ui-tooltip ui-corner-all ui-widget-shadow ui-widget ui-widget-content copy-notification",
+        "class": "copy-notification",
         text: notificationText
       });
       divToAppend.append(notificationTag);
@@ -827,72 +812,32 @@ jQuery(document).ready(function ($) {
       });
     }
   }
+  // Confirmation dialog to clear the operations report (native <dialog>).
   $("#nunil_tools_operation_report_button_clear").on(
     "click",
-    function (event, notificationText = $(this).data("notification"),
-    mytext = $(this).data("dialog-message")) {
+    function (event) {
+      var dialog = document.getElementById("nunil_tools_operation_report_dialog");
       event.preventDefault();
-      var dialog = $("div.nunil-tools-dialog");
-      dialog = $("<div/>", {
-        "class": "nunil-tools-dialog",
-        text: mytext
-      });
-      $("#nunil_tools_operation_report_container").append(dialog);
-      $(".nunil-tools-dialog").dialog({
-        buttons: {
-          Ok: function () {
-            $(this).dialog("close");
-            dialog.remove();
-            $("#nunil_tools_operation_report").text('');
-            NunilOperationNotify(notificationText,
-              $("#nunil_tools_operation_report_container"));
-          },
-          Cancel: function () {
-            $(this).dialog("close");
-            dialog.remove();
-          }
-        },
-        dialogClass: "no-titlebar",
-        height: "auto",
-        modal: true,
-        resizable: false
-      });
+      if (dialog && !dialog.open) {
+        dialog.returnValue = "";
+        dialog.showModal();
+      }
     }
   );
-
-  // START support box accordion.
-  // Accordion for support box.
-  let accordion_icons = {
-    header: "ui-icon-circle-arrow-e",
-    activeHeader: "ui-icon-circle-arrow-s"
-  };
-  $("#nunil-support-box-accordion").accordion({
-
-    collapsible: true,
-    heightStyle: "content",
-    icons: accordion_icons,
-    active: false
-  });
-  // Buttons on support box.
-  $("#nunil_sys_info_box_container").on(
-    "mouseenter",
+  // The dialog closes with the value of the pressed button: "ok" or
+  // "cancel" (an empty string when it is closed with Esc).
+  $("#nunil_tools_operation_report_dialog").on(
+    "close",
     function () {
-      $("#nunil_admin_support_box_buttons").stop(true).fadeIn(600);
+      if ("ok" === this.returnValue) {
+        $("#nunil_tools_operation_report").text("");
+        NunilOperationNotify($("#nunil_tools_operation_report_button_clear").data("notification"),
+          $("#nunil_tools_operation_report_container"));
+      }
     }
   );
 
-  $("#nunil_sys_info_box_container").on(
-    "mouseleave",
-    function () {
-      $("#nunil_admin_support_box_buttons").stop(true).fadeOut(600);
-    }
-  );
-  $("#nunil_admin_support_box_button_clipboard").tooltip({
-    position: {
-      at: "right center",
-      my: "left+15 center"
-    }
-  });
+  // START support box.
   $("#nunil_admin_support_box_button_clipboard").on(
     "click",
     function (event) {
@@ -905,7 +850,7 @@ jQuery(document).ready(function ($) {
     }
   );
 
-  // END support box accordion.
+  // END support box.
   // START base rules main tab.
   mypage = getUrlParameter("page");
   mytab = getUrlParameter("tab");
@@ -1010,41 +955,8 @@ jQuery(document).ready(function ($) {
   }
   // END base rules main tab.
 
-  // START inline main tab.
-  if ("no-unsafe-inline" === mypage && ("inline" === mytab || "events" === mytab)) {
-
-    acc_options = {
-      active: false,
-      animation: 200,
-      autoHeight: false,
-      classes: {
-        "ui-accordion-content": "hljs"
-      },
-      collapsible: true,
-      heightStyle: "content"
-    };
-    $("div[class^='code-accordion-']").each(function () {
-      $(this).accordion(acc_options);
-    });
-    $("div[class^='pages-accordion-']").each(function () {
-      $(this).accordion(acc_options);
-    });
-  }
-
   // START settings main tab.
   a = $("#nunil-endpoints-list li").length;
-
-  // jquery spinner for max-response-header-size
-  $("input[type='text'][name='no-unsafe-inline[max_response_header_size]']").spinner({
-    classes: {
-      "ui-spinner": "highlight"
-    },
-    max: 24576,
-    min: 512,
-    numberFormat: "n",
-    page: 5,
-    step: 512
-  });
 
   // Create tabs in options page.
   $("[id^=nunil-options-tabs-").addClass("serialtabs-nav-content");
@@ -1212,8 +1124,8 @@ jQuery(document).ready(function ($) {
         // Se è il primo endpoint, il nome del gruppo è il nome del nuovo endpoint.
         // Disabilito il campo nome endpoint.
         if (a === 0) {
-          $("input[type='text'][name='no-unsafe-inline[group_name]']").effect("highlight", "slow");
-          $("input[type='text'][name='no-unsafe-inline[new_endpoint_name]']").effect("highlight", "slow");
+          nunilHighlight($("input[type='text'][name='no-unsafe-inline[group_name]']"));
+          nunilHighlight($("input[type='text'][name='no-unsafe-inline[new_endpoint_name]']"));
           $("input[type='text'][name='no-unsafe-inline[new_endpoint_name]']").prop("disabled", true);
           $("input[type='text'][name='no-unsafe-inline[new_endpoint_name]']").val($("input[type='text'][name='no-unsafe-inline[group_name]']").val().trim());
         } else {
@@ -1381,16 +1293,58 @@ jQuery(document).ready(function ($) {
   // End trusted-types management.
 
   // START tools main tab.
-  $("#nunil-db-sum-tabs").tabs({
-    active: false,
-    classes: {
-      "ui-tabs": "ui-corner-none",
-      "ui-tabs-nav": "ui-corner-none",
-      "ui-tabs-panel": "ui-corner-none",
-      "ui-tabs-tab": "ui-corner-none"
-    },
-    collapsible: true
-  });
+  // Tabs of the database summary (replace the jQuery UI tabs). They are
+  // all closed when the page loads, and clicking the open tab closes it.
+  // The arrow keys, Home and End move the focus between the tabs; Enter
+  // and Space open or close the focused tab.
+  (function () {
+    var $tabs = $("#nunil-db-sum-tabs [role='tab']");
+
+    function toggleTab($tab) {
+      var wasSelected = "true" === $tab.attr("aria-selected");
+      $tabs.each(function () {
+        $(this).attr("aria-selected", "false").removeClass("nav-tab-active");
+        $("#" + $(this).attr("aria-controls")).prop("hidden", true);
+      });
+      if (!wasSelected) {
+        $tab.attr("aria-selected", "true").addClass("nav-tab-active");
+        $("#" + $tab.attr("aria-controls")).prop("hidden", false);
+      }
+    }
+
+    function focusTab(index) {
+      $tabs.attr("tabindex", "-1");
+      $tabs.eq(index).attr("tabindex", "0").trigger("focus");
+    }
+
+    $tabs.on("click", function () {
+      focusTab($tabs.index(this));
+      toggleTab($(this));
+    });
+
+    $tabs.on("keydown", function (event) {
+      var index = $tabs.index(this);
+      var next;
+      switch (event.key) {
+        case "ArrowRight":
+          next = (index + 1) % $tabs.length;
+          break;
+        case "ArrowLeft":
+          next = (index - 1 + $tabs.length) % $tabs.length;
+          break;
+        case "Home":
+          next = 0;
+          break;
+        case "End":
+          next = $tabs.length - 1;
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      focusTab(next);
+    });
+  })();
   // AJAX for Clustering button.
   $("#nunil_trigger_clustering").on("click",
     function (e) {

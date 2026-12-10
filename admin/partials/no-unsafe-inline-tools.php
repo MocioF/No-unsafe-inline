@@ -131,15 +131,15 @@ namespace NUNIL\admin\partials;
 </ul>
 <hr class='nunil-tools-hr'>
 
-<div id="nunil-db-sum-tabs">
-	<ul>
-		<li><a href="#nunil-db-sum-tabs-1"><?php printf( esc_html__( 'Total DB Status', 'no-unsafe-inline' ) ); ?></a></li>
-		<li><a href="#nunil-db-sum-tabs-2"><?php printf( esc_html__( 'External scripts', 'no-unsafe-inline' ) ); ?></a></li>
-		<li><a href="#nunil-db-sum-tabs-3"><?php printf( esc_html__( 'Inline scripts', 'no-unsafe-inline' ) ); ?></a></li>
-		<li><a href="#nunil-db-sum-tabs-4"><?php printf( esc_html__( 'Events scripts', 'no-unsafe-inline' ) ); ?></a></li>
-		<li><a href="#nunil-db-sum-tabs-5"><?php printf( esc_html__( 'Operations Report', 'no-unsafe-inline' ) ); ?></a></li>
-	</ul>
-	<div id="nunil-db-sum-tabs-1">
+<div id="nunil-db-sum-tabs" class="nunil-db-sum-tabs">
+	<div class="nav-tab-wrapper nunil-db-sum-tablist" role="tablist">
+		<button type="button" role="tab" id="nunil-db-sum-tab-1" class="nav-tab" aria-selected="false" aria-controls="nunil-db-sum-tabs-1" tabindex="0"><?php esc_html_e( 'Total DB Status', 'no-unsafe-inline' ); ?></button>
+		<button type="button" role="tab" id="nunil-db-sum-tab-2" class="nav-tab" aria-selected="false" aria-controls="nunil-db-sum-tabs-2" tabindex="-1"><?php esc_html_e( 'External scripts', 'no-unsafe-inline' ); ?></button>
+		<button type="button" role="tab" id="nunil-db-sum-tab-3" class="nav-tab" aria-selected="false" aria-controls="nunil-db-sum-tabs-3" tabindex="-1"><?php esc_html_e( 'Inline scripts', 'no-unsafe-inline' ); ?></button>
+		<button type="button" role="tab" id="nunil-db-sum-tab-4" class="nav-tab" aria-selected="false" aria-controls="nunil-db-sum-tabs-4" tabindex="-1"><?php esc_html_e( 'Events scripts', 'no-unsafe-inline' ); ?></button>
+		<button type="button" role="tab" id="nunil-db-sum-tab-5" class="nav-tab" aria-selected="false" aria-controls="nunil-db-sum-tabs-5" tabindex="-1"><?php esc_html_e( 'Operations Report', 'no-unsafe-inline' ); ?></button>
+	</div>
+	<div id="nunil-db-sum-tabs-1" class="nunil-db-sum-tabpanel" role="tabpanel" aria-labelledby="nunil-db-sum-tab-1" hidden>
 		<div id="nunil_nunil_db_summary_container" class="nunil_nunil_db_summary_container">
 		<?php
 		$nunil_allowed_html = array(
@@ -159,34 +159,43 @@ namespace NUNIL\admin\partials;
 		?>
 		</div>
 	</div>
-	<div id="nunil-db-sum-tabs-2">
+	<div id="nunil-db-sum-tabs-2" class="nunil-db-sum-tabpanel" role="tabpanel" aria-labelledby="nunil-db-sum-tab-2" hidden>
 		<div id="nunil_summary_external_table_container" class="nunil_summary_external_table_container">
 		<?php echo wp_kses( \NUNIL\admin\No_Unsafe_Inline_Admin::output_summary_external_table(), $nunil_allowed_html ); ?>
 		</div>
 	</div>
-	<div id="nunil-db-sum-tabs-3">
+	<div id="nunil-db-sum-tabs-3" class="nunil-db-sum-tabpanel" role="tabpanel" aria-labelledby="nunil-db-sum-tab-3" hidden>
 		<div id="nunil_summary_inline_table_container" class="nunil_summary_inline_table_container">
 		<?php echo wp_kses( \NUNIL\admin\No_Unsafe_Inline_Admin::output_summary_inline_table(), $nunil_allowed_html ); ?>
 		</div>
 	</div>
-	<div id="nunil-db-sum-tabs-4">
+	<div id="nunil-db-sum-tabs-4" class="nunil-db-sum-tabpanel" role="tabpanel" aria-labelledby="nunil-db-sum-tab-4" hidden>
 		<div id="nunil_summary_eventhandlers_table_container" class="nunil_summary_eventhandlers_table_container">
 		<?php echo wp_kses( \NUNIL\admin\No_Unsafe_Inline_Admin::output_summary_eventhandlers_table(), $nunil_allowed_html ); ?>
 		</div>
 	</div>
-	<div id="nunil-db-sum-tabs-5" class="nunil-db-sum-tabs-5">
+	<div id="nunil-db-sum-tabs-5" class="nunil-db-sum-tabpanel nunil-db-sum-tabs-5" role="tabpanel" aria-labelledby="nunil-db-sum-tab-5" hidden>
 		<div id="nunil_tools_operation_report_container" class="nunil_tools_operation_report_container">
 			<p class="nunil_tools_operation_report_title"><?php printf( esc_html__( 'Operations performed in this section', 'no-unsafe-inline' ) ); ?></p>
 			<div id="nunil_tools_operation_report" class="nunil_tools_operation_report">
 			</div>
 			<div id="nunil_tools_operation_report_buttons" class="nunil_tools_operation_report_buttons">
-				<button id="nunil_tools_operation_report_button_clipboard" class="nunil-btn nunil_tools_operation_report_button_clipboard" title="<?php printf( esc_attr__( 'Copy report to clipboard', 'no-unsafe-inline' ) ); ?>" data-notification="<?php printf( esc_attr__( 'Copied to clipboard', 'no-unsafe-inline' ) ); ?>">
+				<button id="nunil_tools_operation_report_button_clipboard" class="nunil-btn nunil-tooltip nunil_tools_operation_report_button_clipboard" aria-label="<?php printf( esc_attr__( 'Copy report to clipboard', 'no-unsafe-inline' ) ); ?>" data-notification="<?php printf( esc_attr__( 'Copied to clipboard', 'no-unsafe-inline' ) ); ?>">
 					<span class="dashicons dashicons-clipboard"> </span>
 				</button>
-				<button id="nunil_tools_operation_report_button_clear" class="nunil-btn nunil_tools_operation_report_button_clear" title="<?php printf( esc_attr__( 'Clear report content', 'no-unsafe-inline' ) ); ?>" data-dialog-message="<?php printf( esc_attr__( 'Clear report content?', 'no-unsafe-inline' ) ); ?>" data-notification="<?php printf( esc_attr__( 'Content cleared', 'no-unsafe-inline' ) ); ?>">
+				<button id="nunil_tools_operation_report_button_clear" class="nunil-btn nunil-tooltip nunil_tools_operation_report_button_clear" aria-label="<?php printf( esc_attr__( 'Clear report content', 'no-unsafe-inline' ) ); ?>" aria-haspopup="dialog" data-notification="<?php printf( esc_attr__( 'Content cleared', 'no-unsafe-inline' ) ); ?>">
 					<span class="dashicons dashicons-trash"> </span>
 				</button>
 			</div>
+			<dialog id="nunil_tools_operation_report_dialog" class="nunil-tools-dialog">
+				<form method="dialog">
+					<p><?php esc_html_e( 'Clear report content?', 'no-unsafe-inline' ); ?></p>
+					<div class="nunil-tools-dialog-buttons">
+						<button type="submit" value="cancel" class="button" autofocus><?php esc_html_e( 'Cancel', 'no-unsafe-inline' ); ?></button>
+						<button type="submit" value="ok" class="button button-primary"><?php esc_html_e( 'OK', 'no-unsafe-inline' ); ?></button>
+					</div>
+				</form>
+			</dialog>
 		</div>
 	</div>
 </div>

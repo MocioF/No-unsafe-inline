@@ -196,12 +196,8 @@ input[type="checkbox"].nunil-ui-toggle:checked:after {
 	width: 5%;
 }
 
-td.column-script div.ui-accordion div.ui-accordion-content {
-	padding: 0px !important;
-}
-
-td.column-script div.ui-widget-content {
-	background: unset;
+td.column-script .nunil-accordion-content {
+	padding: 0;
 }
 
 .nunil-script-code {
@@ -247,8 +243,8 @@ td.column-script div.ui-widget-content {
 	width: 19%;
 }
 
-td.column-pages div.ui-accordion div.ui-accordion-content {
-	padding: 0px !important;
+td.column-pages .nunil-accordion-content {
+	padding: 0;
 }
 
 .nunil-pages-code {
@@ -263,9 +259,6 @@ td.column-pages div.ui-accordion div.ui-accordion-content {
 	width: 7%;
 }
 
-td.column-script div.ui-accordion div.ui-accordion-content {
-	padding: 0px !important;
-}
 
 
 /* smartphones
@@ -696,6 +689,27 @@ div.nunil_temp_div {
 	background-color: #ff9696!important;
 }
 
+/* Replaces the "highlight" effect of jQuery UI. */
+@keyframes nunil-highlight {
+	from {
+		background-color: #ffff99;
+	}
+}
+
+.nunil-highlight {
+	animation: nunil-highlight 0.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nunil-highlight {
+		animation-duration: 0.01s;
+	}
+}
+
+input.nunil-max-response-header-size {
+	width: 8em;
+}
+
 .nunil-text-field{
 	position: relative;
 	margin-top: 20px;
@@ -764,12 +778,79 @@ div.nunil_temp_div {
 	position: relative;
 }
 
+/* Tabs of the database summary (replace the jQuery UI tabs). */
+.nunil-db-sum-tablist button.nav-tab {
+	cursor: pointer;
+	font-family: inherit;
+}
+
+.nunil-db-sum-tabpanel {
+	padding: 1em;
+	border: 1px solid #c3c4c7;
+	border-top: 0;
+	background-color: #fff;
+}
+
 .nunil_tools_operation_report_buttons, .nunil_admin_support_box_buttons {
 	position: absolute;
 	bottom: 0.5em;
 	right: 1.4em;
 	display: flex;
 	flex-direction: row;
+}
+
+/*
+ * On devices with a mouse the buttons appear when the pointer is over
+ * the report, or when a button has the keyboard focus.
+ */
+@media (hover: hover) {
+	.nunil_tools_operation_report_buttons, .nunil_admin_support_box_buttons {
+		opacity: 0;
+		transition: opacity 0.6s;
+	}
+
+	.nunil-db-sum-tabs-5:hover .nunil_tools_operation_report_buttons,
+	.nunil_tools_operation_report_buttons:focus-within,
+	.nunil_sys_info_box_container:hover .nunil_admin_support_box_buttons,
+	.nunil_admin_support_box_buttons:focus-within {
+		opacity: 1;
+	}
+}
+
+/* Collapsible sections (replace the jQuery UI accordion). */
+.nunil-accordion > summary {
+	cursor: pointer;
+	padding: 0.4em 0.7em;
+	border: 1px solid #c3c4c7;
+	border-radius: 3px;
+	background-color: #f6f7f7;
+}
+
+.nunil-accordion > summary:hover,
+.nunil-accordion > summary:focus-visible {
+	background-color: #f0f0f1;
+}
+
+.nunil-accordion[open] > summary {
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.nunil-accordion > summary > h3,
+.nunil-accordion > summary > h4,
+.nunil-accordion > summary > h5 {
+	display: inline;
+	margin: 0;
+}
+
+.nunil-accordion-content {
+	padding: 1em;
+	border: 1px solid #c3c4c7;
+	border-top: 0;
+}
+
+.nunil-support-box .nunil-accordion + .nunil-accordion {
+	margin-top: 2px;
 }
 
 .nunil_tools_operation_report_button_clipboard, .nunil_admin_support_box_button_clipboard {
@@ -799,10 +880,71 @@ div.nunil_temp_div {
 	top: 50%;
 	left: 50%;
 	transform: translate(-50%,-50%);
+	z-index: 10;
+	max-width: 300px;
+	padding: 8px;
+	border: 1px solid #aaa;
+	border-radius: 4px;
+	background-color: #fff;
+	color: #222;
+	box-shadow: 0 0 5px #666;
 }
 
-.no-titlebar .ui-dialog-titlebar {
-	display: none;
+/*
+ * Tooltip of the icon buttons, from their aria-label (replaces the
+ * jQuery UI tooltip). It is shown above the button, aligned to its
+ * right edge, because the buttons sit in the bottom right corner of
+ * their container.
+ */
+.nunil-tooltip {
+	position: relative;
+}
+
+.nunil-tooltip::after {
+	content: attr(aria-label);
+	position: absolute;
+	bottom: calc(100% + 8px);
+	right: 0;
+	z-index: 10;
+	padding: 4px 8px;
+	border-radius: 4px;
+	background-color: #1d2327;
+	color: #fff;
+	font-size: 12px;
+	line-height: 1.4;
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.15s, visibility 0.15s;
+}
+
+.nunil-tooltip:hover::after,
+.nunil-tooltip:focus-visible::after {
+	opacity: 1;
+	visibility: visible;
+}
+
+.nunil-tools-dialog {
+	max-width: 400px;
+	padding: 16px 20px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	box-shadow: 0 3px 30px rgba(0, 0, 0, 0.2);
+}
+
+.nunil-tools-dialog::backdrop {
+	background-color: rgba(0, 0, 0, 0.5);
+}
+
+.nunil-tools-dialog p {
+	margin-top: 0;
+}
+
+.nunil-tools-dialog-buttons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
 }
 
 .serialtabs-nav {

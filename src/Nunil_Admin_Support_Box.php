@@ -36,8 +36,9 @@ class Nunil_Admin_Support_Box {
 		<div class="nunil-support-box">
 			<div class="nunil-tools-support-container">
 				<div id="nunil-support-box-accordion">
-					<h3><?php esc_html_e( 'Software version', 'no-unsafe-inline' ); ?></h3>
-					<div>
+					<details class="nunil-accordion" name="nunil-support-box">
+					<summary><h3><?php esc_html_e( 'Software version', 'no-unsafe-inline' ); ?></h3></summary>
+					<div class="nunil-accordion-content">
 						<table class="rwd-table nunil-software-versions-table">
 							<thead>
 								<tr>
@@ -125,8 +126,10 @@ class Nunil_Admin_Support_Box {
 							</tbody>
 						</table>
 					</div>
-					<h3><?php esc_html_e( 'PHP Extensions Status', 'no-unsafe-inline' ); ?></h3>
-					<div>
+					</details>
+					<details class="nunil-accordion" name="nunil-support-box">
+					<summary><h3><?php esc_html_e( 'PHP Extensions Status', 'no-unsafe-inline' ); ?></h3></summary>
+					<div class="nunil-accordion-content">
 						<table class="rwd-table nunil-extensions-status-table">
 							<thead>
 								<tr>
@@ -163,8 +166,10 @@ class Nunil_Admin_Support_Box {
 							</tbody>
 						</table>
 					</div>
-					<h3><?php esc_html_e( 'Report an issue', 'no-unsafe-inline' ); ?></h3>
-					<div>
+					</details>
+					<details class="nunil-accordion" name="nunil-support-box">
+					<summary><h3><?php esc_html_e( 'Report an issue', 'no-unsafe-inline' ); ?></h3></summary>
+					<div class="nunil-accordion-content">
 						<p><?php esc_html_e( 'If you encounter any issues while using the No unsafe-inline plugin, please report them on our GitHub issue tracker:', 'no-unsafe-inline' ); ?></p>
 						<p><a href="https://github.com/MocioF/No-unsafe-inline/issues/new?template=BUG-REPORT.yml" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'GitHub Issue Tracker', 'no-unsafe-inline' ); ?></a></p>
 						<p><?php esc_html_e( 'When reporting an issue, please include the following system information to help us diagnose the problem:', 'no-unsafe-inline' ); ?></p>
@@ -172,19 +177,22 @@ class Nunil_Admin_Support_Box {
 							<?php
 							echo '<pre id="nunil_sys_info_box" class="nunil_sys_info_box">' . esc_html( self::format_system_informations() ) . '</pre>';
 							?>
-							<div id="nunil_admin_support_box_buttons" class="nunil_admin_support_box_buttons" style="opacity: 1; display: none;">
-								<button id="nunil_admin_support_box_button_clipboard" class="nunil-btn nunil_admin_support_box_button_clipboard" title="<?php esc_attr_e( 'Copy the report to clipboard', 'no-unsafe-inline' ); ?>" data-notification="<?php esc_attr_e( 'Copied to clipboard', 'no-unsafe-inline' ); ?>">
+							<div id="nunil_admin_support_box_buttons" class="nunil_admin_support_box_buttons">
+								<button id="nunil_admin_support_box_button_clipboard" class="nunil-btn nunil-tooltip nunil_admin_support_box_button_clipboard" aria-label="<?php esc_attr_e( 'Copy the report to clipboard', 'no-unsafe-inline' ); ?>" data-notification="<?php esc_attr_e( 'Copied to clipboard', 'no-unsafe-inline' ); ?>">
 								<span class="dashicons dashicons-clipboard"> </span>
 								</button>
 							</div>
 						</div>
 					</div>
-					<h3><?php esc_html_e( 'Get support', 'no-unsafe-inline' ); ?></h3>
-					<div>
+					</details>
+					<details class="nunil-accordion" name="nunil-support-box">
+					<summary><h3><?php esc_html_e( 'Get support', 'no-unsafe-inline' ); ?></h3></summary>
+					<div class="nunil-accordion-content">
 						<p><?php esc_html_e( 'For support and assistance with the No unsafe-inline plugin, please visit our support forum on WordPress.org:', 'no-unsafe-inline' ); ?></p>
 						<p><a href="https://wordpress.org/support/plugin/no-unsafe-inline/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'WordPress.org Support Forum', 'no-unsafe-inline' ); ?></a></p>
 						<p><?php esc_html_e( 'We and community members will try to help you with any questions or issues you may have.', 'no-unsafe-inline' ); ?></p>
 					</div>
+					</details>
 				</div>
 			</div>
 		</div>

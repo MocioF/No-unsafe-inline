@@ -96,19 +96,6 @@ class No_Unsafe_Inline_Admin {
 				$this->version,
 				'all'
 			);
-
-			$wp_scripts = wp_scripts();
-			wp_enqueue_style(
-				'jquery-ui-theme-smoothness',
-				plugin_dir_url( __FILE__ ) .
-				sprintf(
-					"css/jqueryui/%s/themes/smoothness/jquery-ui$suffix.css",
-					$wp_scripts->registered['jquery-ui-core']->ver
-				),
-				array(),
-				$this->version,
-				'all'
-			);
 		}
 	}
 
@@ -128,7 +115,7 @@ class No_Unsafe_Inline_Admin {
 			wp_enqueue_script(
 				$this->plugin_name,
 				plugin_dir_url( __FILE__ ) . "js/no-unsafe-inline-admin$suffix.js",
-				array( 'jquery', 'jquery-ui-dialog', 'jquery-ui-accordion', 'jquery-effects-highlight', 'jquery-ui-tabs', 'jquery-ui-spinner', 'jquery-ui-tooltip', 'wp-i18n' ),
+				array( 'jquery', 'wp-i18n' ),
 				$this->version,
 				false
 			);
@@ -1761,13 +1748,25 @@ class No_Unsafe_Inline_Admin {
 	 */
 	public function print_max_response_header_size(): void {
 		$options = (array) get_option( 'no-unsafe-inline' );
-		$value   = isset( $options['max_response_header_size'] ) ? $options['max_response_header_size'] : 8192;
+		$value   = Utils::safe_intval( isset( $options['max_response_header_size'] ) ? $options['max_response_header_size'] : 8192 );
+
+		/*
+		 * The arrows of the field move by 512 bytes between 512 and 24576.
+		 * A value saved outside those limits, or not a multiple of 512, is
+		 * kept valid: otherwise the browser would refuse to submit the form.
+		 */
+		$min  = min( 512, $value );
+		$max  = max( 24576, $value );
+		$step = ( 0 === ( $value - $min ) % 512 ) ? 512 : 1;
 
 		printf(
-			'<input class="nunil-max-response-header-size" type="text" id="no-unsafe-inline[max_response_header_size]"' .
-			'name="no-unsafe-inline[max_response_header_size]" value="%d" />
+			'<input class="nunil-max-response-header-size" type="number" id="no-unsafe-inline[max_response_header_size]"' .
+			' name="no-unsafe-inline[max_response_header_size]" value="%d" min="%d" max="%d" step="%d" />
 			<label for="no-unsafe-inline[max_response_header_size]">%s %s</label>',
-			esc_html( strval( Utils::safe_intval( $value ) ) ),
+			esc_attr( strval( $value ) ),
+			esc_attr( strval( $min ) ),
+			esc_attr( strval( $max ) ),
+			esc_attr( strval( $step ) ),
 			esc_html__( 'Write here the HTTP Response Header Size Limit allowed by your server (in bytes). See: ', 'no-unsafe-inline' ),
 			'<a href="https://maxchadwick.xyz/blog/http-response-header-size-limits" target="_blank" rel="noopener noreferrer">https://maxchadwick.xyz/blog/http-response-header-size-limits</a>'
 		);
