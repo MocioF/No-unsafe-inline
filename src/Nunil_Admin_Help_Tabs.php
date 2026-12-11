@@ -822,6 +822,7 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'However, this option can present a potential security risk if an attacker may be able to obtain the authorization for some scripts by voluntarily forcing the shape of the cluster to which they are brought back by the classification function.', 'no-unsafe-inline' ) . '<br>'
+			. esc_html__( 'For this reason the option is disabled by default on new installations, and every script added to the database in this way is recorded in the logs (level info).', 'no-unsafe-inline' ) . '<br>'
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'A script is authorized by classification only if its distance from at least one script of the whitelisted cluster is not greater than the radius used to build the clusters (DBSCAN epsilon).', 'no-unsafe-inline' ) . '<br>'

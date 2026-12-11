@@ -194,6 +194,7 @@ No.
 * The public endpoint that receives CSP violation reports while capturing now accepts only reports sent by browsers from pages of the site, with a limit of 300 requests a minute for each IP address (filter no_unsafe_inline_violation_reports_per_minute)
 * Values shown in the admin lists are now escaped
 * Security: a script, style or event handler not in the database is authorized by classification only if it is near (within the DBSCAN radius) to a script of the whitelisted cluster; before, the classifier authorized also contents unrelated to every cluster
+* The option "Add auto-authorized scripts in db" (add_wl_by_cluster_to_db) is now disabled by default on new installations; existing settings are not changed. Scripts added to the database by this option are recorded in the logs
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 * Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md

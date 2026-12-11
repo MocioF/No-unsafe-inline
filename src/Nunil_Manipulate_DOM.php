@@ -1168,6 +1168,16 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 
 		$in_use = $hashes['in_use'];
 
+		Log::info(
+			sprintf(
+				// translators: %1$s is a tag name, %2$s is a hash, %3$s is the name of a cluster.
+				esc_html__( 'Inline %1$s %2$s whitelisted by classification in cluster %3$s and added to the database.', 'no-unsafe-inline' ),
+				esc_html( $tagname ),
+				esc_html( $in_use . '-' . $hashes[ $in_use ] ),
+				esc_html( $predicted_label )
+			)
+		);
+
 		$pageurl = Nunil_Lib_Utils::get_page_url();
 		/* Before inserting, check if the script is in db. */
 		$script_id = DB::get_inl_id( $tagname, $hashes[ $in_use ] );
@@ -1217,6 +1227,17 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$events_rows = wp_cache_delete( $cache_key, $cache_group );
 
 		$in_use = $hashes['in_use'];
+
+		Log::info(
+			sprintf(
+				// translators: %1$s is an event attribute, %2$s is a tag name, %3$s is a hash, %4$s is the name of a cluster.
+				esc_html__( 'Event handler %1$s of %2$s %3$s whitelisted by classification in cluster %4$s and added to the database.', 'no-unsafe-inline' ),
+				esc_html( Utils::safe_strval( $row['event_attribute'] ) ),
+				esc_html( Utils::safe_strval( $row['tagname'] ) ),
+				esc_html( $in_use . '-' . $hashes[ $in_use ] ),
+				esc_html( $predicted_label )
+			)
+		);
 
 		$pageurl = Nunil_Lib_Utils::get_page_url();
 		/* Before inserting, check if the script is in db. */

@@ -59,7 +59,7 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 		$plugin_options['capture_admin']                     = 1;
 		$plugin_options['use_unsafe-hashes']                 = 0;
 		$plugin_options['fix_setattribute_style']            = 1;
-		$plugin_options['add_wl_by_cluster_to_db']           = 1;
+		$plugin_options['add_wl_by_cluster_to_db']           = 0;
 		$plugin_options['log_level']                         = 'error';
 		$plugin_options['log_driver']                        = 'db';
 		$plugin_options['remove_tables']                     = 0;
