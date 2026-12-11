@@ -1,5 +1,9 @@
 parameters:
 	level: 9
+	# Versions of PHP supported by the plugin (Requires PHP: 7.4).
+	phpVersion:
+		min: 70400
+		max: 80599
 	paths:
 		- no-unsafe-inline.php
 		- uninstall.php
@@ -56,6 +60,5 @@ parameters:
 			}
 		'''
 includes:
-	- phar://phpstan.phar/conf/bleedingEdge.neon
 	- phpstan-baseline.neon # Errors related to PHP8.4 code, dynamically enabled only if the running php versione is >= 8.4
 
