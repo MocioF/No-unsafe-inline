@@ -15,7 +15,8 @@ default:
 	@echo "  svnsync: Sync the current code with the SVN upstream repository"
 	@echo "  svnpush: Creates a tag and push it to the SVN repository"
 	@echo ""
-	@echo "Benchmarks (run on the host, PHP >= 8.1, WP_TESTS_DIR set as for phpunit):"
+	@echo "Benchmarks (run on the host, PHP >= 8.1, WP_TESTS_DIR set as for phpunit; Xdebug is turned off;"
+	@echo "choose the PHP binary with PHP=..., e.g. make golden PHP=/usr/lib64/php8.4/bin/php):"
 	@echo "  golden: Checks the output of the plugin against the golden master"
 	@echo "  golden-update: Regenerates the golden master (only on the baseline or for intended changes)"
 	@echo "  bench-counts: Records the counters of every scenario in tests/benchmark/results"
@@ -61,7 +62,10 @@ svnpush:
 	@./bin/run.sh svnpush
 
 # Benchmarks: they run on the host, not in the docker container (PHPBench needs PHP >= 8.1).
+# Xdebug is turned off in every target: in any mode other than off it slows PHP down and
+# makes the times meaningless (counters and golden master do not depend on it).
 PHP ?= php
+NO_XDEBUG = XDEBUG_MODE=off
 PHPBENCH ?= tools/phpbench.phar
 PHPBENCH_VERSION ?= 1.4.1
 BENCH_TAG ?= baseline
@@ -72,21 +76,21 @@ $(PHPBENCH):
 	curl -fsSL -o $(PHPBENCH) https://github.com/phpbench/phpbench/releases/download/$(PHPBENCH_VERSION)/phpbench.phar
 
 golden:
-	vendor/bin/phpunit --group golden-master
+	$(NO_XDEBUG) $(PHP) vendor/bin/phpunit --group golden-master
 
 golden-update:
-	NUNIL_UPDATE_GOLDEN=1 vendor/bin/phpunit --group golden-master
+	$(NO_XDEBUG) NUNIL_UPDATE_GOLDEN=1 $(PHP) vendor/bin/phpunit --group golden-master
 
 bench-counts:
-	$(PHP) tests/benchmark/run-counts.php
+	$(NO_XDEBUG) $(PHP) tests/benchmark/run-counts.php
 
 bench-compare-counts:
 	$(PHP) tests/benchmark/compare-counts.php $(OLD) $(NEW)
 
 bench-baseline: $(PHPBENCH)
-	WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --tag=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
+	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --tag=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
 
 bench: $(PHPBENCH)
-	WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --ref=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
+	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --ref=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
 
 .PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench

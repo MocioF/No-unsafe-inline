@@ -38,6 +38,18 @@ $nunil_old = nunil_read_results( $argv[1] );
 $nunil_new = nunil_read_results( $argv[2] );
 
 printf( "old: %s (%s, PHP %s)\nnew: %s (%s, PHP %s)\n\n", $nunil_old['meta']['commit'], $nunil_old['meta']['dom_method'], $nunil_old['meta']['php'], $nunil_new['meta']['commit'], $nunil_new['meta']['dom_method'], $nunil_new['meta']['php'] );
+foreach ( array( 'old' => $nunil_old, 'new' => $nunil_new ) as $nunil_label => $nunil_file ) {
+	$nunil_xdebug = $nunil_file['meta']['xdebug'] ?? 'not recorded';
+	if ( true === $nunil_xdebug ) {
+		$nunil_xdebug = 'loaded, mode not recorded';
+	}
+	if ( false === $nunil_xdebug ) {
+		$nunil_xdebug = 'not loaded';
+	}
+	if ( ! in_array( $nunil_xdebug, array( 'not loaded', 'off' ), true ) ) {
+		echo "NOTE: Xdebug in $nunil_label file: $nunil_xdebug; its times are not reliable (counters are).\n";
+	}
+}
 if ( $nunil_old['meta']['dom_method'] !== $nunil_new['meta']['dom_method'] ) {
 	echo "WARNING: different HTML parsers, the outputs are not comparable.\n\n";
 }

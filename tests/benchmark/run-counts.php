@@ -23,6 +23,33 @@ if ( 'cli' !== PHP_SAPI ) {
 
 $nunil_args = getopt( '', array( 'filter::', 'out::' ) );
 
+/**
+ * Returns the mode Xdebug is running in.
+ *
+ * @return string 'not loaded', 'off', or the active modes (e.g. 'coverage', 'develop,debug').
+ */
+function nunil_xdebug_mode() {
+	if ( ! extension_loaded( 'xdebug' ) ) {
+		return 'not loaded';
+	}
+	if ( function_exists( 'xdebug_info' ) ) {
+		$modes = xdebug_info( 'mode' );
+		if ( is_array( $modes ) ) {
+			return empty( $modes ) ? 'off' : implode( ',', $modes );
+		}
+	}
+	$mode = getenv( 'XDEBUG_MODE' );
+	if ( false === $mode ) {
+		$mode = (string) ini_get( 'xdebug.mode' );
+	}
+	return '' === $mode ? 'unknown' : $mode;
+}
+
+$nunil_xdebug = nunil_xdebug_mode();
+if ( ! in_array( $nunil_xdebug, array( 'not loaded', 'off' ), true ) ) {
+	fwrite( STDERR, "WARNING: Xdebug is active (mode: $nunil_xdebug), times are not reliable. Run with XDEBUG_MODE=off (make bench-counts does it).\n" );
+}
+
 require __DIR__ . '/bootstrap.php';
 
 $nunil_plugin_dir = dirname( dirname( __DIR__ ) );
@@ -37,7 +64,7 @@ $nunil_result = array(
 		'libxml'      => LIBXML_DOTTED_VERSION,
 		'dom_method'  => Nunil_Bench_Runner::dom_method(),
 		'wp'          => get_bloginfo( 'version' ),
-		'xdebug'      => extension_loaded( 'xdebug' ),
+		'xdebug'      => $nunil_xdebug,
 		'opcache_cli' => (bool) ini_get( 'opcache.enable_cli' ),
 	),
 	'scenarios' => array(),

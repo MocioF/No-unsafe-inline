@@ -5,7 +5,13 @@ for performance do not change its output.
 
 Everything runs on the host (not in the docker container), with PHP >= 8.1 for
 PHPBench, against the same WordPress test library and database used by PHPUnit
-(`WP_TESTS_DIR`). The plugin tables and options created by the benchmarks are
+(`WP_TESTS_DIR`). Choose the PHP binary with `PHP=...` (e.g.
+`make golden PHP=/usr/lib64/php8.4/bin/php`).
+
+The make targets run with `XDEBUG_MODE=off`: Xdebug in any other mode (coverage,
+develop, debug) slows PHP down several times. Counters and golden master do not
+depend on it, times do. `run-counts.php` records the Xdebug mode in the results
+and warns when it is active; PHPBench turns it off in its workers anyway. The plugin tables and options created by the benchmarks are
 dropped when each process ends, so they do not interfere with the tests.
 
 ## Scenarios
