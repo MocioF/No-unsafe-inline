@@ -46,3 +46,6 @@ node_modules
 *.zip
 .wordpress-org
 phpstan.neon.dist
+phpbench.json.dist
+tools
+.phpbench

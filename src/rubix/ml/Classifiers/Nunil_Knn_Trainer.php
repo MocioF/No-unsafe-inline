@@ -295,6 +295,15 @@ class Nunil_Knn_Trainer {
 			} catch ( \Exception $e ) {
 				throw new Nunil_Exception( esc_html__( 'Error saving RBX file: ', 'no-unsafe-inline' ) . $e->getMessage(), 3052, 3 );
 			}
+			/**
+			 * Fires after a trained classifier has been saved on filesystem.
+			 *
+			 * Used by the benchmarks to count the writes of the persistent models.
+			 *
+			 * @since 1.3.1
+			 * @param string $model_type One of 'script', 'style', 'event'.
+			 */
+			do_action( 'no_unsafe_inline_knn_model_saved', $this->model_type );
 		} catch ( Nunil_Exception $ex ) {
 			$ex->logexception();
 		}

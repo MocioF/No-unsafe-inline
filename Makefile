@@ -14,6 +14,14 @@ default:
 	@echo "  bundle: Builds the vendor in production mode and generates the distributable zip file (perfecty-push-notifications.zip)"
 	@echo "  svnsync: Sync the current code with the SVN upstream repository"
 	@echo "  svnpush: Creates a tag and push it to the SVN repository"
+	@echo ""
+	@echo "Benchmarks (run on the host, PHP >= 8.1, WP_TESTS_DIR set as for phpunit):"
+	@echo "  golden: Checks the output of the plugin against the golden master"
+	@echo "  golden-update: Regenerates the golden master (only on the baseline or for intended changes)"
+	@echo "  bench-counts: Records the counters of every scenario in tests/benchmark/results"
+	@echo "  bench-compare-counts: Compares two counters files (OLD=... NEW=...)"
+	@echo "  bench-baseline: Runs PHPBench and stores the results with tag $$(BENCH_TAG)"
+	@echo "  bench: Runs PHPBench and compares the results with tag $$(BENCH_TAG)"
 
 up:
 	@./bin/run.sh up	
@@ -51,3 +59,34 @@ svnsync:
 
 svnpush:
 	@./bin/run.sh svnpush
+
+# Benchmarks: they run on the host, not in the docker container (PHPBench needs PHP >= 8.1).
+PHP ?= php
+PHPBENCH ?= tools/phpbench.phar
+PHPBENCH_VERSION ?= 1.4.1
+BENCH_TAG ?= baseline
+BENCH_ARGS ?=
+
+$(PHPBENCH):
+	@mkdir -p tools
+	curl -fsSL -o $(PHPBENCH) https://github.com/phpbench/phpbench/releases/download/$(PHPBENCH_VERSION)/phpbench.phar
+
+golden:
+	vendor/bin/phpunit --group golden-master
+
+golden-update:
+	NUNIL_UPDATE_GOLDEN=1 vendor/bin/phpunit --group golden-master
+
+bench-counts:
+	$(PHP) tests/benchmark/run-counts.php
+
+bench-compare-counts:
+	$(PHP) tests/benchmark/compare-counts.php $(OLD) $(NEW)
+
+bench-baseline: $(PHPBENCH)
+	WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --tag=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
+
+bench: $(PHPBENCH)
+	WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --ref=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
+
+.PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench

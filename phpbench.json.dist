@@ -1,0 +1,10 @@
+{
+    "runner.bootstrap": "tests/benchmark/bootstrap.php",
+    "runner.path": "tests/benchmark/bench",
+    "runner.file_pattern": "*Bench.php",
+    "runner.php_config": {
+        "xdebug.mode": "off",
+        "memory_limit": "2G"
+    },
+    "storage.xml_storage_path": ".phpbench"
+}

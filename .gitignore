@@ -15,3 +15,7 @@ docs
 nbproject/
 .phplint-cache/
 /phpstan.neon
+/tools/
+/.phpbench/
+/phpbench.json
+/tests/benchmark/cache/

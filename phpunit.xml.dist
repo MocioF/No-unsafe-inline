@@ -13,6 +13,11 @@
 			<exclude>./tests/test-sample.php</exclude>
 		</testsuite>
 	</testsuites>
+	<groups>
+		<exclude>
+			<group>golden-master</group>
+		</exclude>
+	</groups>
         <coverage>
             <include>
                 <directory suffix=".php">./</directory>

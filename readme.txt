@@ -195,6 +195,7 @@ No.
 * Values shown in the admin lists are now escaped
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
+* Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md
 
 = 1.3.0 =
 * Add management of trusted-types' API directives
