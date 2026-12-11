@@ -1,0 +1,574 @@
+{
+    "meta": {
+        "commit": "a284c7d",
+        "date": "2026-12-11T18:18:47+00:00",
+        "php": "8.4.28",
+        "libxml": "2.15.4",
+        "dom_method": "PHP_DOM_HTMLDOC",
+        "wp": "7.2",
+        "xdebug": "off",
+        "opcache_cli": false
+    },
+    "scenarios": {
+        "index_1|protect-nonce|300|warm": {
+            "counters": {
+                "model_saves": 12,
+                "option_update_calls": 12,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 27,
+                "sql_plugin_write": 36
+            },
+            "time_ms": 1165.5,
+            "memory_peak": 48901696,
+            "html_sha256": "92dcdee7255fe2e4ec4b57be303a3cf128093cccf2978e81ae10130dce3863bb",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "index_1|protect-nonce|300|cold": {
+            "counters": {
+                "model_saves": 15,
+                "option_update_calls": 12,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 27,
+                "sql_plugin_write": 36
+            },
+            "time_ms": 1570.5,
+            "memory_peak": 49073288,
+            "html_sha256": "92dcdee7255fe2e4ec4b57be303a3cf128093cccf2978e81ae10130dce3863bb",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "index_1|protect-nonce|2000|warm": {
+            "counters": {
+                "model_saves": 17,
+                "option_update_calls": 17,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 37,
+                "sql_plugin_write": 51
+            },
+            "time_ms": 571.7,
+            "memory_peak": 59614608,
+            "html_sha256": "3f6f8d0dda8249173a5cf15d51486cd814693dd7586d88bffe8b0f9ba128da71",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "index_1|protect-nonce|2000|cold": {
+            "counters": {
+                "model_saves": 20,
+                "option_update_calls": 17,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 37,
+                "sql_plugin_write": 51
+            },
+            "time_ms": 646.9,
+            "memory_peak": 59929384,
+            "html_sha256": "3f6f8d0dda8249173a5cf15d51486cd814693dd7586d88bffe8b0f9ba128da71",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "index_1|protect-sha256|300|warm": {
+            "counters": {
+                "model_saves": 12,
+                "option_update_calls": 12,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 27,
+                "sql_plugin_write": 36
+            },
+            "time_ms": 211.6,
+            "memory_peak": 49069256,
+            "html_sha256": "e32185bc7fbff185188bb689574e9b5684d41608e32813991c53d50b0bf47ee6",
+            "csp_sha256": "1d3c0d8cb1dd85ee2630f4635576dd00c886323ed26f9e3c3c5ae24057001c64"
+        },
+        "index_1|protect-sha256|2000|warm": {
+            "counters": {
+                "model_saves": 17,
+                "option_update_calls": 17,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 37,
+                "sql_plugin_write": 51
+            },
+            "time_ms": 621.2,
+            "memory_peak": 59619272,
+            "html_sha256": "0ba581ca7c363548385bda7f4aa3cb46e99518d362466600536da4573deabeac",
+            "csp_sha256": "02b9d0e136430ba91e7bbb9c16ae9587b793815c663bbdb60246c83fe0f71a28"
+        },
+        "index_1|protect-capture|300|warm": {
+            "counters": {
+                "model_saves": 12,
+                "option_update_calls": 98,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 94,
+                "sql_plugin_write": 120
+            },
+            "time_ms": 429.3,
+            "memory_peak": 49703272,
+            "html_sha256": "92dcdee7255fe2e4ec4b57be303a3cf128093cccf2978e81ae10130dce3863bb",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "index_1|protect-capture|2000|warm": {
+            "counters": {
+                "model_saves": 17,
+                "option_update_calls": 103,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 109,
+                "sql_plugin_write": 130
+            },
+            "time_ms": 786.3,
+            "memory_peak": 60545040,
+            "html_sha256": "3f6f8d0dda8249173a5cf15d51486cd814693dd7586d88bffe8b0f9ba128da71",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "index_1|test-policy|300|warm": {
+            "counters": {
+                "model_saves": 12,
+                "option_update_calls": 12,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 27,
+                "sql_plugin_write": 36
+            },
+            "time_ms": 188.2,
+            "memory_peak": 49091544,
+            "html_sha256": "92dcdee7255fe2e4ec4b57be303a3cf128093cccf2978e81ae10130dce3863bb",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        },
+        "index_1|test-policy|2000|warm": {
+            "counters": {
+                "model_saves": 17,
+                "option_update_calls": 17,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 2,
+                "sql_plugin_select": 37,
+                "sql_plugin_write": 51
+            },
+            "time_ms": 610.6,
+            "memory_peak": 59642224,
+            "html_sha256": "3f6f8d0dda8249173a5cf15d51486cd814693dd7586d88bffe8b0f9ba128da71",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        },
+        "small|protect-nonce|300|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 178.1,
+            "memory_peak": 49259704,
+            "html_sha256": "81e05b000a79f2413c5c65f5b080765fe20e838454d09d09d882218f8283755e",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "small|protect-nonce|300|cold": {
+            "counters": {
+                "model_saves": 19,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 228.1,
+            "memory_peak": 49220000,
+            "html_sha256": "81e05b000a79f2413c5c65f5b080765fe20e838454d09d09d882218f8283755e",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "small|protect-nonce|2000|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 583.1,
+            "memory_peak": 61134424,
+            "html_sha256": "a8d4ed541e1cc68f4187e2d316300b1216413f9053f08a7fb1d8dea2efd6100a",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "small|protect-nonce|2000|cold": {
+            "counters": {
+                "model_saves": 19,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 610,
+            "memory_peak": 61135552,
+            "html_sha256": "a8d4ed541e1cc68f4187e2d316300b1216413f9053f08a7fb1d8dea2efd6100a",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "small|protect-sha256|300|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 182.5,
+            "memory_peak": 49228896,
+            "html_sha256": "d87ec4c2eceabb1435921d63e4253177d9094619cd3b9c727354581c6e8fa153",
+            "csp_sha256": "1e38d4bf3063f6b0b28304136cdf06ee950ebb076c4f53696de037d6690b4190"
+        },
+        "small|protect-sha256|2000|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 620,
+            "memory_peak": 61144416,
+            "html_sha256": "e86dfc8498ff723a2f13dac5158ce6fb31d397c559dbffb61a14e8e48ad4847c",
+            "csp_sha256": "9fd45fb60afb4ae61a13898f7059c600dbfe9124b42c4c3220497727c25ced8a"
+        },
+        "small|protect-capture|300|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 102,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 220,
+                "sql_plugin_write": 169
+            },
+            "time_ms": 388.5,
+            "memory_peak": 49555992,
+            "html_sha256": "81e05b000a79f2413c5c65f5b080765fe20e838454d09d09d882218f8283755e",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "small|protect-capture|2000|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 102,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 220,
+                "sql_plugin_write": 169
+            },
+            "time_ms": 875.6,
+            "memory_peak": 60585424,
+            "html_sha256": "a8d4ed541e1cc68f4187e2d316300b1216413f9053f08a7fb1d8dea2efd6100a",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "small|test-policy|300|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 181.1,
+            "memory_peak": 49228536,
+            "html_sha256": "81e05b000a79f2413c5c65f5b080765fe20e838454d09d09d882218f8283755e",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        },
+        "small|test-policy|2000|warm": {
+            "counters": {
+                "model_saves": 16,
+                "option_update_calls": 16,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 35,
+                "sql_plugin_write": 48
+            },
+            "time_ms": 1462,
+            "memory_peak": 61142704,
+            "html_sha256": "a8d4ed541e1cc68f4187e2d316300b1216413f9053f08a7fb1d8dea2efd6100a",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        },
+        "medium|protect-nonce|300|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 1360.7,
+            "memory_peak": 49384616,
+            "html_sha256": "290ab5aa582d5f279508dcb6a82d832a70653a14487c480cd4a6348681ced600",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "medium|protect-nonce|300|cold": {
+            "counters": {
+                "model_saves": 46,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 527.3,
+            "memory_peak": 49426832,
+            "html_sha256": "290ab5aa582d5f279508dcb6a82d832a70653a14487c480cd4a6348681ced600",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "medium|protect-nonce|2000|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 1673,
+            "memory_peak": 61393784,
+            "html_sha256": "372625627bf58e22985c243d31d566f9bc4a5c73f97f96f4c1d4df9458e4014f",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "medium|protect-nonce|2000|cold": {
+            "counters": {
+                "model_saves": 46,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 1629.8,
+            "memory_peak": 61394912,
+            "html_sha256": "372625627bf58e22985c243d31d566f9bc4a5c73f97f96f4c1d4df9458e4014f",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "medium|protect-sha256|300|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 474.6,
+            "memory_peak": 49445728,
+            "html_sha256": "97cbb9138645057a2723a9877b86d7552a34a64e0bbaf95846c76ed39b9710d9",
+            "csp_sha256": "dc2cdc40bdcd86443e0446b74c2c89b6017faf46b84903c342a4c01a11495763"
+        },
+        "medium|protect-sha256|2000|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 1744.7,
+            "memory_peak": 61410048,
+            "html_sha256": "7c661d4fc71acf23847d0a5dcc917f29de9214bdfdde6bd0a563da6b897bea9d",
+            "csp_sha256": "5829d07c8d3fa214d1505fc93760531131a86d4f093797c89316b867e633b1eb"
+        },
+        "medium|protect-capture|300|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 129,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 680,
+                "sql_plugin_write": 544
+            },
+            "time_ms": 1028.2,
+            "memory_peak": 49933936,
+            "html_sha256": "290ab5aa582d5f279508dcb6a82d832a70653a14487c480cd4a6348681ced600",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "medium|protect-capture|2000|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 129,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 680,
+                "sql_plugin_write": 544
+            },
+            "time_ms": 2421.1,
+            "memory_peak": 61201488,
+            "html_sha256": "372625627bf58e22985c243d31d566f9bc4a5c73f97f96f4c1d4df9458e4014f",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "medium|test-policy|300|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 498.4,
+            "memory_peak": 49434728,
+            "html_sha256": "290ab5aa582d5f279508dcb6a82d832a70653a14487c480cd4a6348681ced600",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        },
+        "medium|test-policy|2000|warm": {
+            "counters": {
+                "model_saves": 43,
+                "option_update_calls": 43,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 89,
+                "sql_plugin_write": 129
+            },
+            "time_ms": 1790.5,
+            "memory_peak": 61401424,
+            "html_sha256": "372625627bf58e22985c243d31d566f9bc4a5c73f97f96f4c1d4df9458e4014f",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        },
+        "large|protect-nonce|300|warm": {
+            "counters": {
+                "model_saves": 79,
+                "option_update_calls": 79,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 161,
+                "sql_plugin_write": 237
+            },
+            "time_ms": 1201.9,
+            "memory_peak": 50668440,
+            "html_sha256": "6ec9ba2cc6f199d885018737f6aa6a0cf053b55cf8a6e9df9dc3d0cb439d2884",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "large|protect-nonce|300|cold": {
+            "counters": {
+                "model_saves": 82,
+                "option_update_calls": 79,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 161,
+                "sql_plugin_write": 237
+            },
+            "time_ms": 1232.9,
+            "memory_peak": 50987232,
+            "html_sha256": "6ec9ba2cc6f199d885018737f6aa6a0cf053b55cf8a6e9df9dc3d0cb439d2884",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "large|protect-nonce|2000|warm": {
+            "counters": {
+                "model_saves": 78,
+                "option_update_calls": 78,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 159,
+                "sql_plugin_write": 234
+            },
+            "time_ms": 7937.6,
+            "memory_peak": 61904344,
+            "html_sha256": "354a8717c3491689a3bfdbcf6a2aca518d0aed5c0348cd4a00d00ecfb92a0d5e",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "large|protect-nonce|2000|cold": {
+            "counters": {
+                "model_saves": 81,
+                "option_update_calls": 78,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 159,
+                "sql_plugin_write": 234
+            },
+            "time_ms": 4770.6,
+            "memory_peak": 61906752,
+            "html_sha256": "354a8717c3491689a3bfdbcf6a2aca518d0aed5c0348cd4a00d00ecfb92a0d5e",
+            "csp_sha256": "c1ba1ce5cd8f7b88939aa10e6f0c3650acc6148e69b67bc014192cf2c9d4fbd7"
+        },
+        "large|protect-sha256|300|warm": {
+            "counters": {
+                "model_saves": 79,
+                "option_update_calls": 79,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 161,
+                "sql_plugin_write": 237
+            },
+            "time_ms": 1160,
+            "memory_peak": 50809568,
+            "html_sha256": "0a70a929540ea876abe86fa3556e1860f9d0ca9c65c1cd9babb8fb1fb56e169f",
+            "csp_sha256": "cee43f70c7b205ee82de7a0db6bab2d0b5c1dda0a1357c449272af693543f4e6"
+        },
+        "large|protect-sha256|2000|warm": {
+            "counters": {
+                "model_saves": 78,
+                "option_update_calls": 78,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 159,
+                "sql_plugin_write": 234
+            },
+            "time_ms": 4830,
+            "memory_peak": 61931344,
+            "html_sha256": "7b9be3bf177381b8b76c6e8d3d7396798cfced6949dedec5d7178245344a8b32",
+            "csp_sha256": "2a672ef758d72d5f0d2aae96e90330ea26beb06cffc6831aee3f3b925c14d3ac"
+        },
+        "large|protect-capture|300|warm": {
+            "counters": {
+                "model_saves": 79,
+                "option_update_calls": 165,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 2271,
+                "sql_plugin_write": 1889
+            },
+            "time_ms": 3572.9,
+            "memory_peak": 51521736,
+            "html_sha256": "6ec9ba2cc6f199d885018737f6aa6a0cf053b55cf8a6e9df9dc3d0cb439d2884",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "large|protect-capture|2000|warm": {
+            "counters": {
+                "model_saves": 78,
+                "option_update_calls": 164,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 2269,
+                "sql_plugin_write": 1886
+            },
+            "time_ms": 19450.4,
+            "memory_peak": 62955192,
+            "html_sha256": "354a8717c3491689a3bfdbcf6a2aca518d0aed5c0348cd4a00d00ecfb92a0d5e",
+            "csp_sha256": "70e5d558927b5118a033d9f0c6c5f0bb9ae82d6c72038411bfd99b5f71d27e1e"
+        },
+        "large|test-policy|300|warm": {
+            "counters": {
+                "model_saves": 79,
+                "option_update_calls": 79,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 161,
+                "sql_plugin_write": 237
+            },
+            "time_ms": 1108.5,
+            "memory_peak": 50814168,
+            "html_sha256": "6ec9ba2cc6f199d885018737f6aa6a0cf053b55cf8a6e9df9dc3d0cb439d2884",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        },
+        "large|test-policy|2000|warm": {
+            "counters": {
+                "model_saves": 78,
+                "option_update_calls": 78,
+                "sql_other_select": 3,
+                "sql_plugin_meta": 3,
+                "sql_plugin_select": 159,
+                "sql_plugin_write": 234
+            },
+            "time_ms": 4412.3,
+            "memory_peak": 61913264,
+            "html_sha256": "354a8717c3491689a3bfdbcf6a2aca518d0aed5c0348cd4a00d00ecfb92a0d5e",
+            "csp_sha256": "de6fc80fa1a7bfa4e8499cd180f1f904cd5cfe2325f8d56db0df381b7f4b0488"
+        }
+    }
+}
