@@ -14,3 +14,4 @@ docs
 /.phpunit.result.cache
 nbproject/
 .phplint-cache/
+/phpstan.neon

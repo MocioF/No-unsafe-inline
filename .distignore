@@ -45,3 +45,4 @@ node_modules
 *.tar.gz
 *.zip
 .wordpress-org
+phpstan.neon.dist
