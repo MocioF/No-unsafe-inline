@@ -13,6 +13,7 @@
 namespace NUNIL;
 
 use NUNIL\Nunil_Lib_Log as Log;
+use NUNIL\Nunil_Lib_Utils as Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -37,9 +38,12 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 	 * @return CSPReportUri|non-empty-list<CSPReportTo>
 	 */
 	private function get_response_body( $request ) {
-		$raw_response = array();
+		$body = $request->get_body();
+		if ( null === $body || '' === $body ) {
+			throw new Nunil_Exception( esc_html__( 'no json in REST response', 'no-unsafe-inline' ), 3006, 3 );
+		}
 		try {
-			$raw_response = json_decode( $request->get_body(), true, 512, JSON_THROW_ON_ERROR );
+			$raw_response = json_decode( $body, true, 512, JSON_THROW_ON_ERROR );
 		} catch ( \JsonException $e ) {
 			throw new Nunil_Exception( esc_html__( 'json could not be decoded: ', 'no-unsafe-inline' ) . esc_html( $e->getMessage() ), 3005, 3 );
 		}
@@ -120,9 +124,9 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 				} elseif ( array_key_exists( 'effectiveDirective', $csp_violation ) ) {
 					$violated_directive = $csp_violation['effectiveDirective'];
 				} elseif ( array_key_exists( 'violated-directive', $csp_violation ) ) {
-					$violated_directive = explode( ' ', $csp_violation['violated-directive'] )[0];
+					$violated_directive = explode( ' ', Utils::safe_strval( $csp_violation['violated-directive'] ) )[0];
 				} elseif ( array_key_exists( 'violatedDirective', $csp_violation ) ) {
-					$violated_directive = explode( ' ', $csp_violation['violatedDirective'] )[0];
+					$violated_directive = explode( ' ', Utils::safe_strval( $csp_violation['violatedDirective'] ) )[0];
 				} else {
 					$violated_directive = '';
 				}
@@ -232,7 +236,7 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 							case 'script-src-elem':
 								$vdm = 'script-src';
 								break;
-							case 'script-src-attrib':
+							case 'script-src-attr':
 								$vdm = 'script-src';
 								break;
 							default:

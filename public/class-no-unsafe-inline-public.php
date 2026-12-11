@@ -354,9 +354,8 @@ class No_Unsafe_Inline_Public {
 						}
 					}
 
-					if ( '' !== $options['group_name'] ) {
-						$group_name = $options['group_name'];
-					} else {
+					$group_name = Utils::safe_strval( $options['group_name'] );
+					if ( '' === $group_name ) {
 						$group_name = 'csp-endpoint';
 					}
 
@@ -455,7 +454,10 @@ class No_Unsafe_Inline_Public {
 				 * 2. We try to reduce size by allowing all img ( = set "img-src *;")
 				 * 3. We Deploy simplified policy to meta tag
 				 */
-				$max_http_header_size             = $options['max_response_header_size'] ? $options['max_response_header_size'] : 8192;
+				$max_http_header_size = Utils::safe_intval( $options['max_response_header_size'] );
+				if ( 0 >= $max_http_header_size ) {
+					$max_http_header_size = 8192;
+				}
 				$res_current_response_header_size = self::response_headers_size();
 
 				// Keep a 100 byte as a security buffer.

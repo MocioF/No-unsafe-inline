@@ -541,11 +541,8 @@ class Nunil_Capture {
 			return 0;
 		}
 
-		if ( true === $a_has_childs && false === $b_has_childs ) {
-			return -1;
-		} else {
-			return 1;
-		}
+		// Here one tag has children and the other has not.
+		return $a_has_childs ? -1 : 1;
 	}
 
 	/**

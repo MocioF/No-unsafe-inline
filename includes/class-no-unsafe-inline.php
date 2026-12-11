@@ -46,7 +46,7 @@ class No_Unsafe_Inline {
 	 *
 	 * @since    1.0.0
 	 * @access   protected
-	 * @var      string    $plugin_name    The string used to uniquely identify this plugin.
+	 * @var      non-empty-string    $plugin_name    The string used to uniquely identify this plugin.
 	 */
 	protected $plugin_name;
 
@@ -349,7 +349,7 @@ class No_Unsafe_Inline {
 	 * WordPress and to define internationalization functionality.
 	 *
 	 * @since     1.0.0
-	 * @return    string    The name of the plugin.
+	 * @return    non-empty-string    The name of the plugin.
 	 */
 	public function get_plugin_name() {
 		return $this->plugin_name;

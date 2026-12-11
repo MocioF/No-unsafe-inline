@@ -15,6 +15,7 @@ use NUNIL\Nunil_Manage_Muplugin;
 use NUNIL\Nunil_Lib_Log as Log;
 use NUNIL\Nunil_Lib_Db as DB;
 use NUNIL\Nunil_Exception;
+use NUNIL\Nunil_Lib_Utils as Utils;
 use SebastianBergmann\CodeCoverage\Report\PHP;
 
 /**
@@ -244,22 +245,22 @@ class No_Unsafe_Inline_Activator {
 		foreach ( $class->managed_directives as $src_directive ) {
 			switch ( $src_directive ) {
 				case 'object-src':
-					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
+					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( Utils::safe_strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
 						$base_rule[ $src_directive . '_base_rule' ] = '\'none\'';
 					}
 					break;
 				case 'prefetch-src':
-					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
+					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( Utils::safe_strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
 						$base_rule[ $src_directive . '_base_rule' ] = '\'none\'';
 					}
 					break;
 				case 'frame-ancestors':
-					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
+					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( Utils::safe_strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
 						$base_rule[ $src_directive . '_base_rule' ] = 'https:';
 					}
 					break;
 				default:
-					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
+					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( Utils::safe_strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
 						$base_rule[ $src_directive . '_base_rule' ] = '\'self\'';
 					}
 			}

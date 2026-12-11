@@ -242,7 +242,7 @@ class Nunil_Admin_Help_Tabs {
 				$this->screen->add_help_tab(
 					array(
 						'id'      => 'nunil-external-sources-base',
-						'title'   => mb_chr( 0x21B3 ) . __( 'External source base identification', 'no-unsafe-inline' ),
+						'title'   => "\u{21B3}" . __( 'External source base identification', 'no-unsafe-inline' ),
 						'content' => $this->content( 'nunil-external-sources-base' ),
 					)
 				);
@@ -250,7 +250,7 @@ class Nunil_Admin_Help_Tabs {
 				$this->screen->add_help_tab(
 					array(
 						'id'      => 'nunil-external-source-mode',
-						'title'   => mb_chr( 0x21B3 ) . __( 'External source csp mode', 'no-unsafe-inline' ),
+						'title'   => "\u{21B3}" . __( 'External source csp mode', 'no-unsafe-inline' ),
 						'content' => $this->content( 'nunil-external-source-mode' ),
 					)
 				);
@@ -258,7 +258,7 @@ class Nunil_Admin_Help_Tabs {
 				$this->screen->add_help_tab(
 					array(
 						'id'      => 'nunil-external-hash-algos',
-						'title'   => mb_chr( 0x21B3 ) . __( 'SHA algos for hashes.', 'no-unsafe-inline' ),
+						'title'   => "\u{21B3}" . __( 'SHA algos for hashes.', 'no-unsafe-inline' ),
 						'content' => $this->content( 'nunil-external-hash-algos' ),
 					)
 				);
@@ -266,7 +266,7 @@ class Nunil_Admin_Help_Tabs {
 				$this->screen->add_help_tab(
 					array(
 						'id'      => 'nunil-use-sri',
-						'title'   => mb_chr( 0x21B3 ) . __( 'Use Subresource Integrity', 'no-unsafe-inline' ),
+						'title'   => "\u{21B3}" . __( 'Use Subresource Integrity', 'no-unsafe-inline' ),
 						'content' => $this->content( 'nunil-use-sri' ),
 					)
 				);

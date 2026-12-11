@@ -165,6 +165,8 @@ class Nunil_Prune_Db {
 				$assets_to_prune = array();
 
 				foreach ( $assets_to_check as $asset ) {
+					$host = null;
+					$path = '';
 					try {
 						$uri       = Uri::createFromString( $asset->src_attrib );
 						$host      = $uri->getHost();
@@ -175,7 +177,7 @@ class Nunil_Prune_Db {
 						$asset_ver = null;
 					}
 					if ( ! is_null( $asset_ver ) ) {
-						if ( isset( $host ) && isset( $path ) ) {
+						if ( null !== $host ) {
 							$index                       = $host . '-' . $path;
 							$assets_to_prune[ $index ][] = array(
 								'ID'         => $asset->ID,

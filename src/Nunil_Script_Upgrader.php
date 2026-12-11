@@ -56,8 +56,8 @@ class Nunil_Script_Upgrader {
 				) {
 				foreach ( $options['themes'] as $theme ) {
 					$info = $upgrader_object->theme_info( $theme );
-					if ( false !== $info ) {
-						$newver = $info->get( 'Version' );
+					$newver = ( false !== $info ) ? $info->get( 'Version' ) : false;
+					if ( is_string( $newver ) && '' !== $newver ) {
 						$oldver = self::get_old_asset_version( $options['type'], $theme );
 						self::update_wp_asset_scripts( $options['type'], $theme, $oldver, $newver );
 					}

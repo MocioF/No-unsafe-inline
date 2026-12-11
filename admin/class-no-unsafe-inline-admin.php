@@ -34,7 +34,7 @@ class No_Unsafe_Inline_Admin {
 	 *
 	 * @since    1.0.0
 	 * @access   private
-	 * @var      string    $plugin_name    The ID of this plugin.
+	 * @var      non-empty-string    $plugin_name    The ID of this plugin.
 	 */
 	private $plugin_name;
 
@@ -69,7 +69,7 @@ class No_Unsafe_Inline_Admin {
 	 * Initialize the class and set its properties.
 	 *
 	 * @since    1.0.0
-	 * @param    string        $plugin_name               The name of this plugin.
+	 * @param    non-empty-string $plugin_name            The name of this plugin.
 	 * @param    string        $version                   The version of this plugin.
 	 * @param    array<string> $managed_directives    The CSP -src directives managed by this plugin.
 	 */

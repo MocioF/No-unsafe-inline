@@ -286,9 +286,9 @@ class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 		/**
 		 * Adds field order and orderby
 		 */
-		echo '<input type="hidden" id="order" name="order" value="' . esc_attr( $this->_pagination_args['order'] ) . '" />';
-		echo '<input type="hidden" id="orderby" name="orderby" value="' . esc_attr( $this->_pagination_args['orderby'] ) . '" />';
-		echo '<input type="hidden" id="per_page" name="per_page" value="' . esc_attr( $this->_pagination_args['per_page'] ) . '" />';
+		echo '<input type="hidden" id="order" name="order" value="' . esc_attr( Utils::safe_strval( $this->_pagination_args['order'] ) ) . '" />';
+		echo '<input type="hidden" id="orderby" name="orderby" value="' . esc_attr( Utils::safe_strval( $this->_pagination_args['orderby'] ) ) . '" />';
+		echo '<input type="hidden" id="per_page" name="per_page" value="' . esc_attr( strval( Utils::safe_intval( $this->_pagination_args['per_page'] ) ) ) . '" />';
 
 		parent::display();
 	}

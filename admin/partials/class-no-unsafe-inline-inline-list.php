@@ -382,7 +382,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 		$user   = get_current_user_id();
 		$screen = get_current_screen();
 		if ( ! is_null( $screen ) ) {
-			$screen_option = $screen->get_option( 'per_page', 'option' );
+			$screen_option = Utils::safe_strval( $screen->get_option( 'per_page', 'option' ) );
 			$per_page      = Utils::safe_intval( get_user_meta( $user, $screen_option, true ) );
 			if ( $per_page < 1 ) {
 				$per_page = intval( $screen->get_option( 'per_page', 'default' ) );
