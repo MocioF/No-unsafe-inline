@@ -279,7 +279,7 @@ class Nunil_Knn_Trainer {
 	 * Saves a trained classifier on filesystem
 	 *
 	 * @return void
-	 * @throws Nunil_Exception
+	 * @throws Nunil_Exception Internally, when serialization or saving fails; it is caught and logged.
 	 */
 	public function save_trained() {
 		$this->train_classifier();
@@ -338,7 +338,7 @@ class Nunil_Knn_Trainer {
 	 * Returns a trained estimator loading a persistable
 	 *
 	 * @return \Rubix\ML\Classifiers\KNearestNeighbors|false
-	 * @throws Nunil_Exception
+	 * @throws Nunil_Exception Internally, when loading or deserialization fails; it is caught and logged.
 	 */
 	private function get_persistent() {
 		try {

@@ -69,9 +69,9 @@ class No_Unsafe_Inline_Admin {
 	 * Initialize the class and set its properties.
 	 *
 	 * @since    1.0.0
-	 * @param    non-empty-string $plugin_name            The name of this plugin.
-	 * @param    string        $version                   The version of this plugin.
-	 * @param    array<string> $managed_directives    The CSP -src directives managed by this plugin.
+	 * @param    non-empty-string $plugin_name        The name of this plugin.
+	 * @param    string           $version            The version of this plugin.
+	 * @param    array<string>    $managed_directives The CSP -src directives managed by this plugin.
 	 */
 	public function __construct( $plugin_name, $version, $managed_directives ) {
 		$this->plugin_name        = $plugin_name;

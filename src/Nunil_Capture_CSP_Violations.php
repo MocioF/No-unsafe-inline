@@ -50,7 +50,11 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 		if ( ! is_array( $raw_response ) ) {
 			throw new Nunil_Exception( esc_html__( 'no json in REST response', 'no-unsafe-inline' ), 3006, 3 );
 		}
-		/** @var CSPReportUri|non-empty-list<CSPReportTo> $raw_response */
+		/**
+		 * A report sent with report-uri or a list of reports sent with report-to.
+		 *
+		 * @var CSPReportUri|non-empty-list<CSPReportTo> $raw_response
+		 */
 		return $raw_response;
 	}
 
@@ -65,7 +69,11 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 	 * @return \WP_REST_Response|void
 	 */
 	public function capture_violations( $request ) {
-		/** @var array<string, int|string> $options */
+		/**
+		 * The plugin options.
+		 *
+		 * @var array<string, int|string> $options
+		 */
 		$options = (array) get_option( 'no-unsafe-inline' );
 		if ( empty( $options ) ) {
 			$message = __( 'The option no-unsafe-inline has to be an array', 'no-unsafe-inline' );
@@ -114,7 +122,6 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 			$csp_violation = $this->get_csp_report_body( $report );
 
 			if ( $csp_violation ) {
-				/** @var Nunil_Capture $capture */
 				$capture = new Nunil_Capture();
 
 				// effective-directory has had a delaied (and inconsistent) implementation.

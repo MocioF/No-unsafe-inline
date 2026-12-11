@@ -51,6 +51,7 @@
 			<element value="nodeName"/>
 			<element value="textContent"/>
 			<element value="hexDigest"/>
+			<element value="namespaceURI"/>
 		</property>
 	</properties>
 	</rule>
