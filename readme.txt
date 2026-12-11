@@ -2,8 +2,8 @@
 Contributors: mociofiletto
 Donate link: https://paypal.me/GiuseppeF77
 Tags: Content Security Policy, unsafe-inline, security, multisite, CSP
-Requires at least: 5.3
-Tested up to: 6.9
+Requires at least: 5.9
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.3.0
 License: GPLv2 or later
@@ -177,6 +177,17 @@ No.
 5. A database summary table at the bottom of tools tab.
 
 == Changelog ==
+= 1.3.1 =
+* Fixed the CSP not being applied when PHP output_buffering is off
+* Fixed the plugin's own scripts and styles being removed from the whitelist after an update made without the WordPress updater (zip upload, file copy)
+* Fixed an SQL injection in the level and date filters of the logs table (reachable only from the plugin's admin page), and the logs search
+* All admin AJAX actions now require the manage_options capability
+* Removed jQuery UI from the admin page, replaced by native HTML elements: this fixes the missing jQuery UI stylesheet on WordPress versions that ship jQuery UI 1.14
+* Fixed duplicate requests to update the database summary while capturing
+* Fixed the handling of empty CSP violation reports
+* Tested up to WordPress 7.2 and PHP 8.6
+* Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
+
 = 1.3.0 =
 * Add management of trusted-types' API directives
 * Bug fix for PHP 8.4
