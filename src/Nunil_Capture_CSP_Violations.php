@@ -28,6 +28,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 
 	/**
+	 * Maximum size of a request body, in bytes.
+	 *
+	 * @since 1.3.1
+	 */
+	const MAX_BODY_SIZE = 262144;
+
+	/**
+	 * Maximum number of reports processed from a single request.
+	 *
+	 * @since 1.3.1
+	 */
+	const MAX_REPORTS_PER_REQUEST = 100;
+
+	/**
+	 * Content types used by browsers to send CSP violation reports.
+	 *
+	 * @since 1.3.1
+	 * @var array<string>
+	 */
+	private static $report_content_types = array(
+		'application/csp-report',     // report-uri.
+		'application/reports+json',   // report-to (Reporting API).
+		'application/json',
+	);
+
+	/**
 	 * Retunrs the CSP violation report in an array
 	 *
 	 * @since 1.2.3
@@ -81,11 +107,27 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 			exit( esc_html( $message ) );
 		}
 
+		/*
+		 * The endpoint is public, as browsers send the reports without
+		 * authentication: accept only requests that look like reports and
+		 * limit how many each client can send.
+		 */
+		$content_type = $request->get_content_type();
+		if ( ! is_array( $content_type ) || ! in_array( strtolower( $content_type['value'] ), self::$report_content_types, true ) ) {
+			return new \WP_REST_Response( null, 415 );
+		}
+		if ( strlen( (string) $request->get_body() ) > self::MAX_BODY_SIZE ) {
+			return new \WP_REST_Response( null, 413 );
+		}
+		if ( $this->is_rate_limited() ) {
+			return new \WP_REST_Response( null, 429 );
+		}
+
 		// Only continue if it's valid JSON that is not just `null`, `0`, `false` or an empty string, i.e. if it could be a CSP violation report.
 		try {
 			$reports = $this->get_response_body( $request );
 			if ( array_is_list( $reports ) ) {
-				foreach ( $reports as $report ) {
+				foreach ( array_slice( $reports, 0, self::MAX_REPORTS_PER_REQUEST ) as $report ) {
 					$this->capture_violation( $report, $options );
 				}
 			} else {
@@ -143,6 +185,11 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 				$blocked_url = array_key_exists( 'blocked-uri', $csp_violation ) ? $csp_violation['blocked-uri'] : ( array_key_exists( 'blockedURL', $csp_violation ) ? $csp_violation['blockedURL'] : '' );
 
 				$document_uri = array_key_exists( 'document-uri', $csp_violation ) ? $csp_violation['document-uri'] : ( array_key_exists( 'documentURL', $csp_violation ) ? $csp_violation['documentURL'] : '' );
+
+				// Ignore reports that do not come from a page of this site.
+				if ( ! $this->is_document_of_this_site( Utils::safe_strval( $document_uri ) ) ) {
+					return new \WP_REST_Response( null, 204 );
+				}
 
 				// to be checked if needed.
 				// https://csplite.com/csp66/#sample-violation-report .
@@ -285,6 +332,70 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 		$response = new \WP_REST_Response( $data );
 		$response->set_status( 204 ); // HTTP 204 No Content.
 		return $response;
+	}
+
+	/**
+	 * Checks and updates the number of reports sent by the client in the current minute
+	 *
+	 * The limit is per IP address (REMOTE_ADDR) and can be changed with the
+	 * no_unsafe_inline_violation_reports_per_minute filter. Behind a reverse
+	 * proxy all clients share the proxy address, and so the limit.
+	 *
+	 * @since 1.3.1
+	 * @access private
+	 * @return bool True if the client has exceeded the limit.
+	 */
+	private function is_rate_limited(): bool {
+		/**
+		 * Filters the number of CSP violation report requests accepted from an IP address in a minute.
+		 *
+		 * @since 1.3.1
+		 * @param int $limit Requests per minute. Default 300.
+		 */
+		$limit = Utils::safe_intval( apply_filters( 'no_unsafe_inline_violation_reports_per_minute', 300 ) );
+		if ( $limit <= 0 ) {
+			return false;
+		}
+
+		// REMOTE_ADDR is set by the web server: forwarded headers are not used, as clients can forge them.
+		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP ) : false; // phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated as an IP address.
+		$key = 'nunil_violation_reports_' . md5( is_string( $ip ) ? $ip : '' );
+		$now = time();
+
+		$window = get_transient( $key );
+		if ( ! is_array( $window ) || ! isset( $window['start'], $window['count'] ) || $now - Utils::safe_intval( $window['start'] ) >= MINUTE_IN_SECONDS ) {
+			$window = array(
+				'start' => $now,
+				'count' => 0,
+			);
+		}
+		$window['count'] = Utils::safe_intval( $window['count'] ) + 1;
+		set_transient( $key, $window, MINUTE_IN_SECONDS );
+
+		return $window['count'] > $limit;
+	}
+
+	/**
+	 * Checks if a report has been sent from a page of this site
+	 *
+	 * @since 1.3.1
+	 * @access private
+	 * @param string $document_uri The document-uri (or documentURL) of the report.
+	 * @return bool
+	 */
+	private function is_document_of_this_site( $document_uri ): bool {
+		if ( 'blob' === $document_uri ) {
+			return true;
+		}
+		$host = wp_parse_url( $document_uri, PHP_URL_HOST );
+		if ( ! is_string( $host ) || '' === $host ) {
+			return false;
+		}
+		$site_hosts = array(
+			wp_parse_url( home_url(), PHP_URL_HOST ),
+			wp_parse_url( site_url(), PHP_URL_HOST ),
+		);
+		return in_array( strtolower( $host ), array_map( 'strtolower', array_filter( $site_hosts, 'is_string' ) ), true );
 	}
 
 	/**

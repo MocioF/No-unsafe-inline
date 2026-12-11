@@ -533,13 +533,14 @@ class No_Unsafe_Inline_Public {
 	 */
 	public function register_capture_routes(): void {
 		$tools = (array) get_option( 'no-unsafe-inline-tools' );
-		if ( 1 === $tools['capture_enabled'] ) {
+		if ( isset( $tools['capture_enabled'] ) && 1 === $tools['capture_enabled'] ) {
 			$capture_1 = new \NUNIL\Nunil_Capture_CSP_Violations();
 			register_rest_route(
 				'no-unsafe-inline/v1',
 				'/capture-by-violation',
 				array(
-					'methods'             => array( 'GET', 'POST' ),
+					// Browsers send the reports with POST.
+					'methods'             => 'POST',
 					'callback'            => array( $capture_1, 'capture_violations' ),
 					'permission_callback' => '__return_true',
 				)
