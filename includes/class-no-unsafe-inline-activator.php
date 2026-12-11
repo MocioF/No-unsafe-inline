@@ -16,7 +16,6 @@ use NUNIL\Nunil_Lib_Log as Log;
 use NUNIL\Nunil_Lib_Db as DB;
 use NUNIL\Nunil_Exception;
 use NUNIL\Nunil_Lib_Utils as Utils;
-use SebastianBergmann\CodeCoverage\Report\PHP;
 
 /**
  * Fired during plugin activation.

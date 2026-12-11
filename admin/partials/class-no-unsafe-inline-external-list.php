@@ -270,7 +270,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 		$delete_ext_script_link                 = esc_url( add_query_arg( $query_args_delete_ext_script, $admin_page_url ) );
 		$actions['delete']                      = '<a href="' . $delete_ext_script_link . '">' . __( 'Delete', 'no-unsafe-inline' ) . '</a>';
 
-		return sprintf( '%1$s %2$s', $item['src_attrib'], $this->row_actions( $actions ) );
+		return sprintf( '%1$s %2$s', esc_html( $item['src_attrib'] ), $this->row_actions( $actions ) );
 	}
 
 	/**
@@ -286,7 +286,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 				return '<span class="dashicons dashicons-minus"></span>';
 			}
 			if ( 44 === strlen( $item['sha256'] ) && base64_decode( $item['sha256'] ) ) {
-				return '<span class="dashicons dashicons-yes" title="$item[\'sha256\']"></span>';
+				return '<span class="dashicons dashicons-yes" title="' . esc_attr( $item['sha256'] ) . '"></span>';
 			} else {
 				return '<span class="dashicons dashicons-no-alt"></span>';
 			}
@@ -308,7 +308,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 				return '<span class="dashicons dashicons-minus"></span>';
 			}
 			if ( 64 === strlen( $item['sha384'] ) && base64_decode( $item['sha384'] ) ) {
-				return '<span class="dashicons dashicons-yes" title="$item[\'sha384\']"></span>';
+				return '<span class="dashicons dashicons-yes" title="' . esc_attr( $item['sha384'] ) . '"></span>';
 			} else {
 				return '<span class="dashicons dashicons-no-alt"></span>';
 			}
@@ -330,7 +330,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 				return '<span class="dashicons dashicons-minus"></span>';
 			}
 			if ( 88 === strlen( $item['sha512'] ) && base64_decode( $item['sha512'] ) ) {
-				return '<span class="dashicons dashicons-yes" title="$item[\'sha512\']"></span>';
+				return '<span class="dashicons dashicons-yes" title="' . esc_attr( $item['sha512'] ) . '"></span>';
 			} else {
 				return '<span class="dashicons dashicons-no-alt"></span>';
 			}
@@ -388,7 +388,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 			case 'sha256':
 			case 'sha384':
 			case 'sha512':
-				return $item[ $column_name ];
+				return esc_html( strval( $item[ $column_name ] ) );
 			default:
 				Log::debug(
 					sprintf(

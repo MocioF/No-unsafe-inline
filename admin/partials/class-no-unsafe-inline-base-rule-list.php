@@ -63,11 +63,11 @@ class No_Unsafe_Inline_Base_Rule_List extends \WP_List_Table {
 	public function column_default( $item, $column_name ) {
 		switch ( $column_name ) {
 			case 'nunil-ext-directive':
-				return $item['directive'];
+				return esc_html( $item['directive'] );
 			case 'nunil-ext-source':
-				return $item['source'];
+				return esc_html( $item['source'] );
 			default:
-				return print_r( $item, true ); // Show the whole array for troubleshooting purposes.
+				return esc_html( print_r( $item, true ) ); // Show the whole array for troubleshooting purposes.
 		}
 	}
 

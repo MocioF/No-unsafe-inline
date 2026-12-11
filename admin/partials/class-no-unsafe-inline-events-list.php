@@ -276,9 +276,9 @@ class No_Unsafe_Inline_Events_List extends \WP_List_Table {
 
 			$actions['uncluster'] = '<a href="' . $uncluster_evh_script_link . '">' . __( 'Uncluster', 'no-unsafe-inline' ) . '</a>';
 
-			return sprintf( '%1$s %2$s', $item['clustername'], $this->row_actions( $actions ) );
+			return sprintf( '%1$s %2$s', esc_html( $item['clustername'] ), $this->row_actions( $actions ) );
 		} else {
-			return $item['clustername'];
+			return esc_html( $item['clustername'] );
 		}
 	}
 
@@ -317,7 +317,7 @@ class No_Unsafe_Inline_Events_List extends \WP_List_Table {
 			case 'whitelist':
 			case 'lastseen':
 			case 'occurences':
-				return $item[ $column_name ];
+				return esc_html( strval( $item[ $column_name ] ) );
 			default:
 				Log::debug(
 					sprintf(
