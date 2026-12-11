@@ -128,6 +128,12 @@ N.B. When you update plugins or themes, if something doesn't work properly on yo
 nunil_output_csp_headers_header_csp is available since version 1.2.3 and can be used to modify the Content-Security-Policy header before it is sent to browser
 * [no_unsafe_inline_not_sri_sources](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/src/Nunil_Manipulate_DOM.php#L930)
 no_unsafe_inline_not_sri_sources can be used to modify the list of external resources that do not support SRI (Subresource Integrity)
+* [no_unsafe_inline_violation_reports_per_minute](https://github.com/MocioF/No-unsafe-inline/blob/c3ad8fd1275ffc4bb8a3a31576f4af7ead0296de/src/Nunil_Capture_CSP_Violations.php#L355)
+no_unsafe_inline_violation_reports_per_minute is available since version 1.3.1 and sets how many requests a minute the endpoint that receives the CSP violation reports, while capturing, accepts from each IP address (default 300; 0 disables the limit). The address is taken from REMOTE_ADDR: behind a reverse proxy or a CDN all visitors share the address of the proxy, so you may need a higher limit:
+
+	add_filter( 'no_unsafe_inline_violation_reports_per_minute', function () {
+		return 1000;
+	} );
 
 * [no_unsafe_inline_final_output](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L100)
 no_unsafe_inline_final_output is an internal filter used to manipulate the output of the WordPress process just before the output is sent to the browser.
@@ -185,6 +191,8 @@ No.
 * Removed jQuery UI from the admin page, replaced by native HTML elements: this fixes the missing jQuery UI stylesheet on WordPress versions that ship jQuery UI 1.14
 * Fixed duplicate requests to update the database summary while capturing
 * Fixed the handling of empty CSP violation reports
+* The public endpoint that receives CSP violation reports while capturing now accepts only reports sent by browsers from pages of the site, with a limit of 300 requests a minute for each IP address (filter no_unsafe_inline_violation_reports_per_minute)
+* Values shown in the admin lists are now escaped
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 
