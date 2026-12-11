@@ -17,6 +17,7 @@ use NUNIL\Nunil_Lib_Db as DB;
 use NUNIL\Nunil_Lib_Log as Log;
 use NUNIL\Nunil_Lib_Utils as Utils;
 use Rubix\ML\Classifiers\Nunil_Knn_Trainer;
+use Rubix\ML\Kernels\Distance\Nunil_Hamming_Distance;
 use NUNIL\Nunil_Exception;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -57,6 +58,15 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @var array<\stdClass>|null Array of event handlers rows.
 	 */
 	private $events_rows;
+
+	/**
+	 * Maximum distances from the samples of a cluster, by type ('inline', 'event').
+	 *
+	 * @since 1.3.1
+	 * @access private
+	 * @var array<string, float>
+	 */
+	private $cluster_max_distance = array();
 
 	/**
 	 * Inline scripts csp mode from user preferences
@@ -1027,6 +1037,24 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
+	 * Maximum distance of a content from the samples of a cluster
+	 *
+	 * It is the radius used by DBSCAN to build the clusters (global settings).
+	 *
+	 * @since 1.3.1
+	 * @access private
+	 * @param string $type 'inline' for scripts and styles, 'event' for event handlers.
+	 * @return float
+	 */
+	private function get_cluster_max_distance( $type ) {
+		if ( ! isset( $this->cluster_max_distance[ $type ] ) ) {
+			$gls                                 = new Nunil_Global_Settings();
+			$this->cluster_max_distance[ $type ] = floatval( 'event' === $type ? $gls->dbscan_epsilon_evh : $gls->dbscan_epsilon_inl );
+		}
+		return $this->cluster_max_distance[ $type ];
+	}
+
+	/**
 	 * Check if a inline script or style is classified in a whitelist cluster
 	 *
 	 * @since 1.0.0
@@ -1069,33 +1097,50 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			return false;
 		}
 
-		if ( is_array( $list ) ) {
-			if ( 'Unclustered' !== $predicted_label ) {
-				if ( null === $event ) {
-					foreach ( $list as $obj ) {
-						if (
-						( 'v-capt' === $obj->tagname || $tagname === $obj->tagname ) &&
-						$predicted_label === $obj->clustername &&
-						'1' === $obj->whitelist
-						) {
-							return $predicted_label;
-						}
-					}
-					return false;
-				} else {
-					foreach ( $list as $obj ) {
-						if (
-						( 'v-capt' === $obj->tagname || $tagname === $obj->tagname ) &&
-						$my_evh === $obj->event_attribute &&
-						$predicted_label === $obj->clustername &&
-						'1' === $obj->whitelist
-						) {
-							return $predicted_label;
-						}
-					}
-					return false;
-				}
+		if ( ! is_array( $list ) || 'Unclustered' === $predicted_label ) {
+			return false;
+		}
+
+		/*
+		 * The classifier always returns the label of the nearest neighbours, however far they are.
+		 * The label is accepted only if the content is within the radius used by DBSCAN to build
+		 * the clusters (dbscan_epsilon_*) from at least one sample of the predicted cluster:
+		 * contents unrelated to every cluster are not whitelisted.
+		 */
+		$max_distance = $this->get_cluster_max_distance( null === $event ? 'inline' : 'event' );
+		$distance     = new Nunil_Hamming_Distance();
+		$whitelisted  = false;
+		$near         = false;
+		$min_distance = INF;
+		foreach ( $list as $obj ) {
+			if ( $predicted_label !== $obj->clustername ) {
+				continue;
 			}
+			if ( null !== $event && $my_evh !== $obj->event_attribute ) {
+				continue;
+			}
+			if ( ! $whitelisted && '1' === $obj->whitelist && ( 'v-capt' === $obj->tagname || $tagname === $obj->tagname ) ) {
+				$whitelisted = true;
+			}
+			if ( ! $near && is_string( $obj->nilsimsa ) && '' !== $obj->nilsimsa ) {
+				$sample_distance = $distance->compute( array( $lsh_hex_digest ), array( $obj->nilsimsa ) );
+				$min_distance    = min( $min_distance, $sample_distance );
+				$near            = ( $sample_distance <= $max_distance );
+			}
+			if ( $whitelisted && $near ) {
+				return $predicted_label;
+			}
+		}
+		if ( $whitelisted ) {
+			Log::debug(
+				sprintf(
+					// translators: %1$s is the name of a cluster, %2$s is a distance, %3$s is the maximum distance.
+					esc_html__( 'Content not whitelisted: classified in cluster %1$s, but its nearest sample is at distance %2$s (maximum %3$s).', 'no-unsafe-inline' ),
+					esc_html( $predicted_label ),
+					esc_html( is_finite( $min_distance ) ? strval( $min_distance ) : '-' ),
+					esc_html( strval( $max_distance ) )
+				)
+			);
 		}
 		return false;
 	}
