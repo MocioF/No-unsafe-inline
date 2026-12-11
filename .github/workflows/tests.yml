@@ -10,39 +10,91 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        # See: https://make.wordpress.org/core/handbook/references/php-compatibility-and-wordpress-versions/
-        wordpress-version: ['5.9', '6.0', '6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8', '6.9']
-        php-versions: ['7.4', '8.0', '8.1', '8.2', '8.3']
-        exclude:
-          - php-versions: '8.2'
-            wordpress-version: '5.9'
-          - php-versions: '8.2'
-            wordpress-version: '6.0'
-          - php-versions: '8.3'
-            wordpress-version: '5.9'
-          - php-versions: '8.3'
-            wordpress-version: '6.0'
-          - php-versions: '8.3'
-            wordpress-version: '6.1'
-          - php-versions: '8.3'
-            wordpress-version: '6.2'
-          - php-versions: '8.3'
-            wordpress-version: '6.3'
+        # Each WordPress version with the oldest PHP version supported by the plugin
+        # and the newest one supported by WordPress, plus the latest WordPress with
+        # every PHP version. See:
+        # https://make.wordpress.org/core/handbook/references/php-compatibility-and-wordpress-versions/
         include:
-          - php-versions: '8.4'
-            wordpress-version: '6.7'
-          - php-versions: '8.4'
-            wordpress-version: '6.8'
-          - php-versions: '8.4'
-            wordpress-version: '6.9'
-          - php-versions: '8.5'
-            wordpress-version: '6.9'
+          - wordpress-version: '5.9'
+            php-versions: '7.4'
+          - wordpress-version: '5.9'
+            php-versions: '8.1'
+          - wordpress-version: '6.0'
+            php-versions: '7.4'
+          - wordpress-version: '6.0'
+            php-versions: '8.1'
+          - wordpress-version: '6.1'
+            php-versions: '7.4'
+          - wordpress-version: '6.1'
+            php-versions: '8.2'
+          - wordpress-version: '6.2'
+            php-versions: '7.4'
+          - wordpress-version: '6.2'
+            php-versions: '8.2'
+          - wordpress-version: '6.3'
+            php-versions: '7.4'
+          - wordpress-version: '6.3'
+            php-versions: '8.2'
+          - wordpress-version: '6.4'
+            php-versions: '7.4'
+          - wordpress-version: '6.4'
+            php-versions: '8.3'
+          - wordpress-version: '6.5'
+            php-versions: '7.4'
+          - wordpress-version: '6.5'
+            php-versions: '8.3'
+          - wordpress-version: '6.6'
+            php-versions: '7.4'
+          - wordpress-version: '6.6'
+            php-versions: '8.3'
+          - wordpress-version: '6.7'
+            php-versions: '7.4'
+          - wordpress-version: '6.7'
+            php-versions: '8.4'
+          - wordpress-version: '6.8'
+            php-versions: '7.4'
+          - wordpress-version: '6.8'
+            php-versions: '8.4'
+          - wordpress-version: '6.9'
+            php-versions: '7.4'
+          - wordpress-version: '6.9'
+            php-versions: '8.5'
+          - wordpress-version: '7.0'
+            php-versions: '7.4'
+          - wordpress-version: '7.0'
+            php-versions: '8.5'
+          - wordpress-version: '7.1'
+            php-versions: '7.4'
+          - wordpress-version: '7.1'
+            php-versions: '8.5'
+          - wordpress-version: '7.2'
+            php-versions: '7.4'
+          - wordpress-version: '7.2'
+            php-versions: '8.0'
+          - wordpress-version: '7.2'
+            php-versions: '8.1'
+          - wordpress-version: '7.2'
+            php-versions: '8.2'
+          - wordpress-version: '7.2'
+            php-versions: '8.3'
+          - wordpress-version: '7.2'
+            php-versions: '8.4'
+          - wordpress-version: '7.2'
+            php-versions: '8.5'
+          - wordpress-version: '7.2'
+            php-versions: '8.6'
+          # Development version of WordPress: failures do not fail the workflow.
+          - wordpress-version: 'trunk'
+            php-versions: '8.6'
+            experimental: true
 
     name: PHP:${{ matrix.php-versions }} / WP:${{ matrix.wordpress-version }}
+    continue-on-error: ${{ matrix.experimental == true }}
     services:
       mysql:
-        image: mysql:5.7
+        image: mysql:8.0
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: false
           MYSQL_ROOT_PASSWORD: password
@@ -53,7 +105,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
@@ -79,21 +131,15 @@ jobs:
       run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
     - name: Cache composer dependencies
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         # path: ${{ steps.composer-cache.outputs.dir }}
         path: ${{ steps.composer-cache.outputs.composer_dir }}
         key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
         restore-keys: ${{ runner.os }}-composer-
 
-    - name: Only for WP >= 5.9 Install Composer dependencies
-      # if: ${{ ( matrix.wordpress-version == '5.9' || matrix.wordpress-version == '6.0' || matrix.wordpress-version == '6.1' || matrix.wordpress-version == '6.2' || matrix.wordpress-version == '6.3' || matrix.wordpress-version == '6.4' ) }}
+    - name: Install Composer dependencies
       run: (composer remove --dev phpunit/phpunit || true ) && composer update --dev yoast/phpunit-polyfills --with-dependencies && composer install --no-progress --prefer-dist --optimize-autoloader --ignore-platform-reqs
-
-    - name: When using PHP 8 and WP <= 5.8
-      # See: https://core.trac.wordpress.org/ticket/50902
-      if: ${{ matrix.php-versions == '8.0' && (matrix.wordpress-version == '5.6' || matrix.wordpress-version == '5.7' || matrix.wordpress-version == '5.8' )}}
-      run: composer install --no-progress --prefer-dist --optimize-autoloader --ignore-platform-reqs
 
     - name: Run the tests
       run: vendor/bin/phpunit --debug
@@ -107,7 +153,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     # PHP 8.3: the PHPStan baseline lists errors that exist only below PHP 8.4.
     - name: Setup PHP
@@ -127,7 +173,7 @@ jobs:
       run: vendor/bin/phpstan analyse -c phpstan.neon.dist --no-progress --memory-limit=1G
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: '22'
         cache: npm
@@ -146,7 +192,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
