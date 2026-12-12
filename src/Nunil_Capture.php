@@ -346,16 +346,16 @@ class Nunil_Capture {
 	private function insert_handler_in_db( $row ): void {
 		switch ( $this->hash_in_use ) {
 			case 'sha256':
-				$hash = self::calculate_hash( 'sha256', $row['script'], $utf8 = true );
+				$hash = self::calculate_hash( 'sha256', $row['script'], true );
 				break;
 			case 'sha384':
-				$hash = self::calculate_hash( 'sha384', $row['script'], $utf8 = true );
+				$hash = self::calculate_hash( 'sha384', $row['script'], true );
 				break;
 			case 'sha512':
-				$hash = self::calculate_hash( 'sha512', $row['script'], $utf8 = true );
+				$hash = self::calculate_hash( 'sha512', $row['script'], true );
 				break;
 			default:
-				$hash = self::calculate_hash( 'sha256', $row['script'], $utf8 = true );
+				$hash = self::calculate_hash( 'sha256', $row['script'], true );
 				break;
 		}
 		if ( $hash ) {
@@ -368,14 +368,14 @@ class Nunil_Capture {
 
 			$event_script_id = Nunil_Lib_Db::insert_evh_in_db( $row );
 
-			$occurrence_id = Nunil_Lib_Db::insert_occ_in_db( $event_script_id, 'event_handlers' );
+			Nunil_Lib_Db::insert_occ_in_db( $event_script_id, 'event_handlers' );
 		} else {
 			// The script is already in the db.
 			// Now check if there is an occurence for the script in the page.
 			$occurrence_id = Nunil_Lib_Db::get_occ_id( $event_script_id, 'event_handlers' );
 
 			if ( is_null( $occurrence_id ) ) {
-				$occurrence_id = Nunil_Lib_Db::insert_occ_in_db( $event_script_id, 'event_handlers' );
+				Nunil_Lib_Db::insert_occ_in_db( $event_script_id, 'event_handlers' );
 			} else {
 
 				// We have alredy recorded the occurence of the script in the page, so just update the timestamp.
@@ -686,12 +686,12 @@ class Nunil_Capture {
 									$srcset = strval( $node->getAttribute( $stored_attr ) );
 									$srcs   = $this->get_srcs_from_srcset( $srcset );
 									foreach ( $srcs as $src_attrib ) {
-										$external_script_id     = $this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
+										$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
 										$processed[ $node_key ] = true;
 									}
 								} else { // $stored_attr is not 'srcset'.
-									$src_attrib             = strval( $node->getAttribute( $stored_attr ) );
-									$external_script_id     = $this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
+									$src_attrib = strval( $node->getAttribute( $stored_attr ) );
+									$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
 									$processed[ $node_key ] = true;
 								}
 							} elseif ( $tag->capture_inline() ) {
@@ -710,12 +710,12 @@ class Nunil_Capture {
 												$srcset = strval( $child_node->getAttribute( $stored_attr ) );
 												$srcs   = $this->get_srcs_from_srcset( $srcset );
 												foreach ( $srcs as $src_attrib ) {
-													$external_script_id     = $this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
+													$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
 													$processed[ $node_key ] = true;
 												}
 											} else {
-												$src_attrib             = strval( $child_node->getAttribute( $stored_attr ) );
-												$external_script_id     = $this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
+												$src_attrib = strval( $child_node->getAttribute( $stored_attr ) );
+												$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
 												$processed[ $node_key ] = true;
 											}
 										}
@@ -846,14 +846,14 @@ class Nunil_Capture {
 			$inline_script_id = Nunil_Lib_Db::insert_inl_in_db( $directive, $tagname, $content, $sticky, $utf8 );
 
 			// Insert row in occurences.
-			$occurrence_id = Nunil_Lib_Db::insert_occ_in_db( $inline_script_id, 'inline_scripts', $page_url );
+			Nunil_Lib_Db::insert_occ_in_db( $inline_script_id, 'inline_scripts', $page_url );
 		} else {
 			// The script is in already in the db.
 			// Now check if there is an occurence for the script in the page.
 			$occurrence_id = Nunil_Lib_Db::get_occ_id( $inline_script_id, 'inline_scripts', $page_url );
 
 			if ( is_null( $occurrence_id ) ) {
-				$occurrence_id = Nunil_Lib_Db::insert_occ_in_db( $inline_script_id, 'inline_scripts', $page_url );
+				Nunil_Lib_Db::insert_occ_in_db( $inline_script_id, 'inline_scripts', $page_url );
 			} else {
 				Nunil_Lib_Db::update_lastseen( $occurrence_id );
 			}
@@ -909,7 +909,7 @@ class Nunil_Capture {
 				// Insert row in occurences.
 				// since 1.1.3: we need occurences only for hashed content.
 				if ( true === $add_hashes_and_occurences ) {
-					$occurrence_id = Nunil_Lib_Db::insert_occ_in_db( $external_script_id, 'external_scripts', $this_page_url );
+					Nunil_Lib_Db::insert_occ_in_db( $external_script_id, 'external_scripts', $this_page_url );
 				}
 			} elseif ( true === $add_hashes_and_occurences ) {
 				// The script is already in the db.
@@ -919,7 +919,7 @@ class Nunil_Capture {
 				$occurrence_id = Nunil_Lib_Db::get_occ_id( $external_script_id, 'external_scripts', $this_page_url );
 
 				if ( is_null( $occurrence_id ) ) {
-					$occurrence_id = Nunil_Lib_Db::insert_occ_in_db( $external_script_id, 'external_scripts', $this_page_url );
+					Nunil_Lib_Db::insert_occ_in_db( $external_script_id, 'external_scripts', $this_page_url );
 				} else {
 					// We have alredy recorded the occurence of the script in the page, so just update the timestamp.
 					Nunil_Lib_Db::update_lastseen( $occurrence_id );
@@ -941,7 +941,7 @@ class Nunil_Capture {
 	protected function insert_hashes_in_db( $external_script_id ): void {
 		try {
 			$sri = new Nunil_SRI();
-			$sri->put_hashes_in_db( $external_script_id, $overwrite = false );
+			$sri->put_hashes_in_db( $external_script_id, false );
 		} catch ( Nunil_Exception $ex ) {
 			$ex->logexception();
 		}

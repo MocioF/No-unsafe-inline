@@ -99,15 +99,33 @@ class No_Unsafe_Inline_Public {
 	}
 
 	/**
+	 * Returns the ID of the plugin
+	 *
+	 * @since 1.3.1
+	 * @return string
+	 */
+	public function get_plugin_name() {
+		return $this->plugin_name;
+	}
+
+	/**
+	 * Returns the version of the plugin
+	 *
+	 * @since 1.3.1
+	 * @return string
+	 */
+	public function get_version() {
+		return $this->version;
+	}
+
+	/**
 	 * Register the JavaScript for the public-facing side of the site
 	 *
 	 * @since    1.0.0
 	 * @return void
 	 */
 	public function enqueue_scripts(): void {
-		$plugin_name = $this->plugin_name; // keep as placeholder.
-		$version     = $this->version; // keep as placeholder.
-		$plugin      = new \NUNIL\includes\No_Unsafe_Inline();
+		$plugin = new \NUNIL\includes\No_Unsafe_Inline();
 		$plugin->enqueue_common_scripts();
 	}
 
@@ -360,8 +378,6 @@ class No_Unsafe_Inline_Public {
 
 					if ( 1 === $options['use_report-to'] ) {
 						$report_to = $group_name;
-					} else {
-						$report_to = '';
 					}
 
 					if ( 1 === $options['add_Report-To'] ) {
@@ -383,12 +399,9 @@ class No_Unsafe_Inline_Public {
 							$header_report_to = '';
 							Log::warning( esc_html__( 'Report-To header could not be encoded in JSON', 'no-unsafe-inline' ) );
 						}
-					} else {
-						$header_report_to = '';
 					}
 
 					if ( 1 === $options['add_Reporting-Endpoints'] ) {
-						$header_reporting_endpoints = '';
 						foreach ( $options['endpoints'] as $endpoint ) {
 							if ( is_array( $endpoint ) && array_key_exists( 'url', $endpoint ) && array_key_exists( 'name', $endpoint ) ) {
 								$header_reporting_endpoints = $header_reporting_endpoints . ' ' .
@@ -397,8 +410,6 @@ class No_Unsafe_Inline_Public {
 						}
 						// rimuovo ultimi due caratteri ', '.
 						$header_reporting_endpoints = substr( $header_reporting_endpoints, 0, strlen( $header_reporting_endpoints ) - 2 );
-					} else {
-						$header_reporting_endpoints = '';
 					}
 				} // se sto utilizzando i reporting endpoints, ma non è abilitata la cattura delle violazioni tramite report.
 			} // non è abilitata la cattura delle violazioni tramite report.

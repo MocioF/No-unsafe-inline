@@ -55,7 +55,7 @@ class Nunil_Script_Upgrader {
 				'theme' === $options['type']
 				) {
 				foreach ( $options['themes'] as $theme ) {
-					$info = $upgrader_object->theme_info( $theme );
+					$info   = $upgrader_object->theme_info( $theme );
 					$newver = ( false !== $info ) ? $info->get( 'Version' ) : false;
 					if ( is_string( $newver ) && '' !== $newver ) {
 						$oldver = self::get_old_asset_version( $options['type'], $theme );
@@ -260,7 +260,7 @@ class Nunil_Script_Upgrader {
 					$sri = new \NUNIL\Nunil_SRI();
 					if ( Utils::is_resource_hash_needed( $script->directive, $script->tagname ) ) {
 						try {
-							$rehashed = $sri->put_hashes_in_db( $script->ID, $overwrite = true );
+							$rehashed = $sri->put_hashes_in_db( $script->ID, true );
 							if ( false !== $rehashed ) {
 								Log::info( $msg_upd . PHP_EOL . $print_src );
 							} else {

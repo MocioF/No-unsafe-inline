@@ -915,7 +915,6 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 						}
 					} else { // The node has got integrity by other way. Just whitelist it.
 						$integrity        = strval( $node->getAttribute( 'integrity' ) );
-						$crossorigin      = strval( $node->getAttribute( 'crossorigin' ) );
 						$integrity_values = preg_split( '/\s+/', $integrity, -1 );
 						if ( $integrity_values && $add_hashes ) {
 							foreach ( $integrity_values as $hash_with_options ) {
@@ -1133,7 +1132,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private function insert_new_inline_in_db( $tagname, $content, $hashes, $nilsimsa, $predicted_label ): void {
 		$cache_key   = 'inline_rows';
 		$cache_group = 'no-unsafe-inline';
-		$inline_rows = wp_cache_delete( $cache_key, $cache_group );
+		wp_cache_delete( $cache_key, $cache_group );
 
 		$in_use = $hashes['in_use'];
 
@@ -1152,14 +1151,14 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$script_id = DB::get_inl_id( $tagname, $hashes[ $in_use ] );
 		if ( ! is_null( $script_id ) ) {
 			// Cluster and whitelist if in DB.
-			$affected = DB::upd_inl_cl_wl( $script_id, $predicted_label );
+			DB::upd_inl_cl_wl( $script_id, $predicted_label );
 
 			$occ_id = DB::get_occ_id( $script_id, 'inline_scripts', $pageurl );
 
 			if ( ! is_null( $occ_id ) ) {
 				DB::update_lastseen( $occ_id );
 			} else {
-				$occ_id = DB::insert_occ_in_db( $script_id, 'inline_scripts', $pageurl );
+				DB::insert_occ_in_db( $script_id, 'inline_scripts', $pageurl );
 			}
 		} else {
 			if ( 'script' === $tagname || 'style' === $tagname ) {
@@ -1167,10 +1166,10 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			} else {
 				$utf8 = false;
 			}
-			$script_id = DB::insert_inl_in_db( $tagname . '-src', $tagname, $content, $sticky = false, $utf8, $nilsimsa );
-			$affected  = DB::upd_inl_cl_wl( $script_id, $predicted_label );
+			$script_id = DB::insert_inl_in_db( $tagname . '-src', $tagname, $content, false, $utf8, $nilsimsa );
+			DB::upd_inl_cl_wl( $script_id, $predicted_label );
 
-			$occ_id = DB::insert_occ_in_db( $script_id, 'inline_scripts' );
+			DB::insert_occ_in_db( $script_id, 'inline_scripts' );
 		}
 		Utils::set_last_modified( 'inline_scripts' );
 	}
@@ -1193,7 +1192,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private function insert_new_event_in_db( $row, $hashes, $nilsimsa, $predicted_label ) {
 		$cache_key   = 'events_rows';
 		$cache_group = 'no-unsafe-inline';
-		$events_rows = wp_cache_delete( $cache_key, $cache_group );
+		wp_cache_delete( $cache_key, $cache_group );
 
 		$in_use = $hashes['in_use'];
 
@@ -1213,22 +1212,22 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$event_id = DB::get_evh_id( $row['tagname'], $row['tagid'], $row['event_attribute'], $hashes[ $in_use ] );
 		if ( ! is_null( $event_id ) ) {
 			// Cluster and whitelist if in DB.
-			$affected = DB::upd_evh_cl_wl( $event_id, $predicted_label );
+			DB::upd_evh_cl_wl( $event_id, $predicted_label );
 
 			$occ_id = DB::get_occ_id( $event_id, 'event_handlers', $pageurl );
 
 			if ( ! is_null( $occ_id ) ) {
 				DB::update_lastseen( $occ_id );
 			} else {
-				$occ_id = DB::insert_occ_in_db( $event_id, 'event_handlers', $pageurl );
+				DB::insert_occ_in_db( $event_id, 'event_handlers', $pageurl );
 			}
 		} else {
 			$row['nilsimsa'] = $nilsimsa;
 
 			$event_id = DB::insert_evh_in_db( $row );
-			$affected = DB::upd_evh_cl_wl( $event_id, $predicted_label );
+			DB::upd_evh_cl_wl( $event_id, $predicted_label );
 
-			$occ_id = DB::insert_occ_in_db( $event_id, 'event_handlers' );
+			DB::insert_occ_in_db( $event_id, 'event_handlers' );
 		}
 		Utils::set_last_modified( 'event_handlers' );
 	}
@@ -1290,7 +1289,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				if ( $node instanceof \DOMElement || $node instanceof \Dom\Element ) {
 					$rows = $this->get_event_handlers_in_node( $node );
 					foreach ( $rows as $row ) {
-						$hashes = $this->get_hashes( $row['script'], $utf8 = true );
+						$hashes = $this->get_hashes( $row['script'], true );
 
 						$index = $this->check_single_whitelist( $hashes, $row['tagname'], $row['event_attribute'] );
 
@@ -1349,7 +1348,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 					$row = $this->get_inline_style_in_node( $node );
 
 					if ( false !== $row ) {
-						$hashes = $this->get_hashes( $row['script'], $utf8 = false );
+						$hashes = $this->get_hashes( $row['script'], false );
 
 						$index = $this->check_single_whitelist( $hashes, $row['tagname'] );
 
@@ -1486,7 +1485,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			$script_node->appendChild( $this->domdocument->createTextNode( $content ) );
 
 			if ( 'nonce' !== $this->inline_scripts_mode ) {
-				$hashes = $this->get_hashes( $content, $utf8 = true );
+				$hashes = $this->get_hashes( $content, true );
 				$in_use = $hashes['in_use'];
 
 				$this->csp_local_whitelist[] = array(
@@ -1528,7 +1527,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			$style_node->appendChild( $this->domdocument->createTextNode( $content ) );
 
 			if ( 'nonce' !== $this->inline_scripts_mode ) {
-				$hashes = $this->get_hashes( $content, $utf8 = false );
+				$hashes = $this->get_hashes( $content, false );
 				$in_use = $hashes['in_use'];
 
 				$this->csp_local_whitelist[] = array(

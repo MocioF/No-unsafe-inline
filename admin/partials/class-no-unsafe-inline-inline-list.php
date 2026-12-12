@@ -112,7 +112,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				}
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
-					$affected  = DB::inl_whitelist( $script_id );
+					DB::inl_whitelist( $script_id );
 				}
 				break;
 
@@ -120,7 +120,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				if ( isset( $_POST['inl-select'] ) ) {
 					$selected = map_deep( wp_unslash( $_POST['inl-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
-						$affected = DB::inl_whitelist( $selected );
+						DB::inl_whitelist( $selected );
 					}
 				}
 				break;
@@ -131,7 +131,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				}
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
-					$affected  = DB::inl_whitelist( $script_id, false );
+					DB::inl_whitelist( $script_id, false );
 				}
 				break;
 
@@ -139,7 +139,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				if ( isset( $_POST['inl-select'] ) ) {
 					$selected = map_deep( wp_unslash( $_POST['inl-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
-						$affected = DB::inl_whitelist( $selected, false );
+						DB::inl_whitelist( $selected, false );
 					}
 				}
 				break;
@@ -150,7 +150,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				}
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
-					$affected  = DB::inl_delete( $script_id );
+					DB::inl_delete( $script_id );
 				}
 				break;
 
@@ -158,7 +158,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				if ( isset( $_POST['inl-select'] ) ) {
 					$selected = map_deep( wp_unslash( $_POST['inl-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
-						$affected = DB::inl_delete( $selected );
+						DB::inl_delete( $selected );
 					}
 				}
 				break;
@@ -169,7 +169,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				}
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
-					$affected  = DB::inl_uncluster( $script_id );
+					DB::inl_uncluster( $script_id );
 				}
 				break;
 
@@ -428,7 +428,6 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 
 		$data = DB::get_inline_list( $orderby, $per_page, $paged, $search );
 
-		$current_page = $this->get_pagenum();
 
 		if ( ! is_null( $data ) ) {
 			$this->items = $data;

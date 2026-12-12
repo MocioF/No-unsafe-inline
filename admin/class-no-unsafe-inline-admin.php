@@ -141,9 +141,8 @@ class No_Unsafe_Inline_Admin {
 	 */
 	public function nunil_get_extra_meta_links( $meta, $file ) {
 		if ( NO_UNSAFE_INLINE_PLUGIN_BASENAME === $file ) {
-			$plugin_page = admin_url( 'admin.php?page=no-unsafe-inline' );
-			$meta[]      = '<a href="https://wordpress.org/support/plugin/no-unsafe-inline/" target="_blank" rel="noopener noreferrer" title="' . __( 'Support', 'no-unsafe-inline' ) . '">' . __( 'Support', 'no-unsafe-inline' ) . '</a>';
-			$meta[]      = '<style>
+			$meta[] = '<a href="https://wordpress.org/support/plugin/no-unsafe-inline/" target="_blank" rel="noopener noreferrer" title="' . __( 'Support', 'no-unsafe-inline' ) . '">' . __( 'Support', 'no-unsafe-inline' ) . '</a>';
+			$meta[] = '<style>
 			.nunil-stars{display:inline-block;color:#ffb900;position:relative;top:3px}
 			.nunil-stars svg{fill:#ffb900}
 			.nunil-stars svg:hover{fill:#ffb900}
@@ -373,7 +372,7 @@ class No_Unsafe_Inline_Admin {
 				DB::update_nunil_version( $id->ID, $old_ver, $new_ver );
 				try {
 					$sri = new \NUNIL\Nunil_SRI();
-					$sri->put_hashes_in_db( $id->ID, $overwrite = true );
+					$sri->put_hashes_in_db( $id->ID, true );
 				} catch ( Nunil_Exception $ex ) {
 					$ex->logexception();
 				}

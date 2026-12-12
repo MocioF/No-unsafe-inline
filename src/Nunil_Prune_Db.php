@@ -225,7 +225,7 @@ class Nunil_Prune_Db {
 									$end_message = $end_message . $message . '<br>';
 									Log::info( $message );
 								}
-								$upd_occurences = DB::ext_occurences_update( Utils::safe_strval( $id ), Utils::safe_strval( $value['ID'] ) );
+								DB::ext_occurences_update( Utils::safe_strval( $id ), Utils::safe_strval( $value['ID'] ) );
 							} elseif ( 0 === $k ) {
 								$message = sprintf(
 									// translators: %1$s is the asset url..

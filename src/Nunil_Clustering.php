@@ -116,8 +116,6 @@ class Nunil_Clustering {
 
 		$clusters_numbers = count( $clusternames );
 
-		$dbscan_array = array();
-
 		$has_noise = false;
 
 		foreach ( $dbscan_results as $hash_index => $cluster ) {

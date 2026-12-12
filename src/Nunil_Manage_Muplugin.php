@@ -51,31 +51,25 @@ class Nunil_Manage_Muplugin {
 		$source = NO_UNSAFE_INLINE_PLUGIN_DIR . '/mu-plugin/no-unsafe-inline-output-buffering.php';
 		$dest   = $mu_dir . '/no-unsafe-inline-output-buffering.php';
 
-		$result = array(
-			'status' => 'OK',
-			'error'  => '',
-		);
 		if ( ! self::is_nunil_muplugin_installed() ) {
 			// INSTALL.
 			if ( ! wp_mkdir_p( $mu_dir ) ) {
-				$result['error'] = sprintf(
+				$error = sprintf(
 					// translators: %s is the path to mu-plugin dir.
 					__( 'Error in plugin activation! The following directory could not be created: %s.', 'no-unsafe-inline' ),
 					$mu_dir
 				);
-				$result['status'] = 'ERROR';
-				throw new Nunil_Exception( esc_html( $result['error'] ), 3001, 3 );
-			} if ( ! copy( $source, $dest ) ) {
+				throw new Nunil_Exception( esc_html( $error ), 3001, 3 );
+			}
+			if ( ! copy( $source, $dest ) ) {
 				// translators: %1$s is the source directory;  %2$s is the dest directory.
-				$result['error']  = sprintf( __( 'Error in plugin activation! Could not copy the No unsafe-inline\'s mu-plugin from %1$s to %2$s.', 'no-unsafe-inline' ), $source, $dest );
-				$result['status'] = 'ERROR';
-				throw new Nunil_Exception( esc_html( $result['error'] ), 3002, 3 );
+				$error = sprintf( __( 'Error in plugin activation! Could not copy the No unsafe-inline\'s mu-plugin from %1$s to %2$s.', 'no-unsafe-inline' ), $source, $dest );
+				throw new Nunil_Exception( esc_html( $error ), 3002, 3 );
 			}
 		} elseif ( file_exists( $dest ) && ! unlink( $dest ) ) {
-				// translators: %s is the path to mu-plugin dir.
-				$result['error']  = sprintf( __( 'Error in plugin deactivation! Could not remove the No unsafe-inline\'s mu-plugin from %s.', 'no-unsafe-inline' ), $dest );
-				$result['status'] = 'ERROR';
-				throw new Nunil_Exception( esc_html( $result['error'] ), 3003, 3 );
+			// translators: %s is the path to mu-plugin dir.
+			$error = sprintf( __( 'Error in plugin deactivation! Could not remove the No unsafe-inline\'s mu-plugin from %s.', 'no-unsafe-inline' ), $dest );
+			throw new Nunil_Exception( esc_html( $error ), 3003, 3 );
 		}
 	}
 }

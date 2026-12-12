@@ -479,9 +479,9 @@ class Nunil_Lib_Db {
 			'tagid'           => $row['tagid'],
 			'event_attribute' => $row['event_attribute'],
 			'script'          => $row['script'],
-			'sha256'          => Nunil_Capture::calculate_hash( 'sha256', $row['script'], $utf8 = true ),
-			'sha384'          => Nunil_Capture::calculate_hash( 'sha384', $row['script'], $utf8 = true ),
-			'sha512'          => Nunil_Capture::calculate_hash( 'sha512', $row['script'], $utf8 = true ),
+			'sha256'          => Nunil_Capture::calculate_hash( 'sha256', $row['script'], true ),
+			'sha384'          => Nunil_Capture::calculate_hash( 'sha384', $row['script'], true ),
+			'sha512'          => Nunil_Capture::calculate_hash( 'sha512', $row['script'], true ),
 			'nilsimsa'        => $lsh->hexDigest(),
 		);
 
@@ -929,7 +929,7 @@ class Nunil_Lib_Db {
 					);
 					if ( true === $delete_occurences ) {
 						$del_sc_occ = 'DELETE FROM ' . self::occurences_table() . ' WHERE `itemid` = %d AND dbtable = %s';
-						$del_occur  = $wpdb->query(
+						$wpdb->query(
 							$wpdb->prepare(
 								$del_sc_occ,
 								$id,
@@ -964,7 +964,7 @@ class Nunil_Lib_Db {
 						$in_str = $in_str . ')';
 
 						$del_cl_occur = 'DELETE FROM ' . self::occurences_table() . ' WHERE (`dbtable`,`itemid`) IN ' . $in_str;
-						$del_occur    = $wpdb->query( $del_cl_occur );
+						$wpdb->query( $del_cl_occur );
 					}
 				}
 			} else {

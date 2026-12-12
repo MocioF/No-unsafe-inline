@@ -213,7 +213,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 10
+			count: 9
 			path: src/Nunil_Manipulate_DOM.php
 
 		-

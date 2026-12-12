@@ -89,15 +89,15 @@ class Nunil_SRI {
 					$body = wp_remote_retrieve_body( $response );
 					if ( true === $overwrite ) {
 						$new_data = (object) array(
-							'sha256' => strval( Nunil_Capture::calculate_hash( 'sha256', $body, $utf8 = false ) ),
-							'sha384' => strval( Nunil_Capture::calculate_hash( 'sha384', $body, $utf8 = false ) ),
-							'sha512' => strval( Nunil_Capture::calculate_hash( 'sha512', $body, $utf8 = false ) ),
+							'sha256' => strval( Nunil_Capture::calculate_hash( 'sha256', $body, false ) ),
+							'sha384' => strval( Nunil_Capture::calculate_hash( 'sha384', $body, false ) ),
+							'sha512' => strval( Nunil_Capture::calculate_hash( 'sha512', $body, false ) ),
 						);
 					} else {
 						$new_data = (object) array(
-							'sha256' => ( is_null( $data->sha256 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha256', $body, $utf8 = false ) ) : $data->sha256,
-							'sha384' => ( is_null( $data->sha384 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha384', $body, $utf8 = false ) ) : $data->sha384,
-							'sha512' => ( is_null( $data->sha512 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha512', $body, $utf8 = false ) ) : $data->sha512,
+							'sha256' => ( is_null( $data->sha256 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha256', $body, false ) ) : $data->sha256,
+							'sha384' => ( is_null( $data->sha384 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha384', $body, false ) ) : $data->sha384,
+							'sha512' => ( is_null( $data->sha512 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha512', $body, false ) ) : $data->sha512,
 						);
 					}
 
@@ -121,17 +121,15 @@ class Nunil_SRI {
 						}
 					}
 					if ( isset( $filtered_data ) ) {
-						$affected = DB::update_ext_hashes( $filtered_data, $id, $format );
+						DB::update_ext_hashes( $filtered_data, $id, $format );
 					} else {
 						$returned = false;
 					}
 				} else {
-					$returned = false;
 					// translators: %s is the URL of the resource to fetch.
 					throw new Nunil_Exception( sprintf( esc_html__( 'Unable to fetch %s', 'no-unsafe-inline' ), esc_html( Utils::safe_strval( $data->src_attrib ) ) ), 2003, 2 );
 				}
 			} else {
-				$returned = false;
 				// translators: %s is the internal ID of the script.
 				throw new Nunil_Exception( sprintf( esc_html__( 'Unable to get hashes of script with ID: %s', 'no-unsafe-inline' ), esc_html( strval( $id ) ) ), 2004, 2 );
 			}
