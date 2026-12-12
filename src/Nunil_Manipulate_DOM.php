@@ -938,39 +938,8 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 						// Adding nonce to node.
 						$node->setAttribute( 'nonce', $this->page_nonce );
 					}
-				} elseif ( (
-					( 'script' === strtolower( $node->nodeName ) && 1 === $options['sri_script'] ) ||
-					( 'link' === strtolower( $node->nodeName ) && 1 === $options['sri_link'] ) )
-					&& ( ! $node->hasAttribute( 'integrity' ) )
-					&& ( ! is_null( $this->external_rows ) )
-					) { // The node is not whitelisted. Just add integrity if we know it and it doesn't have.
-
-						$integrity_string = '';
-					if ( $use256 && ! empty( $this->external_rows[ $index ]->sha256 ) ) {
-						$hash_with_options = 'sha256-' . Utils::safe_strval( $this->external_rows[ $index ]->sha256 );
-						$integrity_string  = $integrity_string . $hash_with_options . ' ';
-					}
-					if ( $use384 && ! empty( $this->external_rows[ $index ]->sha384 ) ) {
-						$hash_with_options = 'sha384-' . Utils::safe_strval( $this->external_rows[ $index ]->sha384 );
-						$integrity_string  = $integrity_string . $hash_with_options . ' ';
-					}
-					if ( $use512 && ! empty( $this->external_rows[ $index ]->sha512 ) ) {
-						$hash_with_options = 'sha512-' . Utils::safe_strval( $this->external_rows[ $index ]->sha512 );
-						$integrity_string  = $integrity_string . $hash_with_options . ' ';
-					}
-
-					if ( 'script' === strtolower( $node->nodeName ) ) {
-						$sourcestr = strval( $node->getAttribute( 'src' ) );
-					} else {
-						$sourcestr = strval( $node->getAttribute( 'href' ) );
-					}
-					if ( '' !== $sourcestr && true === $this->api_support_integrity( $sourcestr ) ) {
-						$node->setAttribute( 'integrity', trim( $integrity_string ) );
-						if ( ! $node->hasAttribute( 'crossorigin' ) ) {
-							$node->setAttribute( 'crossorigin', 'anonymous' );
-						}
-					}
 				}
+				// A node that is not whitelisted is left unchanged: integrity is added only to whitelisted resources.
 			}
 		}
 	}
