@@ -199,6 +199,7 @@ No.
 * Fixed the removal of the random parameters (rand, random) from the URLs of external resources: only "random" was removed
 * Fixed an external script or stylesheet that is not whitelisted getting the integrity attribute of another resource, which made the browser block it
 * When hashes are used for external scripts (script-src_mode = hash), Subresource Integrity for scripts is enabled automatically: browsers allow an external script by hash only if it has an integrity attribute
+* Security: in the script that replaces the event handlers, element ids and event names are now escaped, and the code of the handlers can no longer close the <script> element
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 * Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md

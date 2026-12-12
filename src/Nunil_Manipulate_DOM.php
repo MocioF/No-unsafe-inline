@@ -1393,10 +1393,20 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			$node->setAttribute( 'id', $tag_id );
 		}
 
-		$script = $node->getAttribute( $evh );
+		$script = strval( $node->getAttribute( $evh ) );
 		$node->removeAttribute( $evh );
 		$event_listener = substr( $evh, 2 );
-		$line           = "document.getElementById(\"$tag_id\").addEventListener(\"$event_listener\", function() {\n\t$script;\n});\n";
+
+		/*
+		 * The id and the event name are inserted as JavaScript string literals.
+		 * The code of the handler cannot be escaped, but it must not close the
+		 * <script> element: the HTML serializer writes the content of a script as it is.
+		 */
+		$json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+		$js_id      = Utils::safe_strval( wp_json_encode( strval( $tag_id ), $json_flags ) );
+		$js_event   = Utils::safe_strval( wp_json_encode( $event_listener, $json_flags ) );
+		$script     = self::escape_script_content( $script );
+		$line       = "document.getElementById($js_id).addEventListener($js_event, function() {\n\t$script;\n});\n";
 
 		$this->injected_inline_script = $this->injected_inline_script . $line;
 	}
@@ -1437,6 +1447,23 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$line = '.' . $cssclass . '{' . $style . ' }' . PHP_EOL;
 
 		$this->injected_inline_style = $this->injected_inline_style . $line;
+	}
+
+	/**
+	 * Makes code safe to be written inside a <script> element
+	 *
+	 * The content of a <script> ends at the first "</script" and "<!--" changes how the
+	 * parser looks for the end: both are written with a backslash, which inside JavaScript
+	 * strings, template literals and regular expressions does not change their value.
+	 *
+	 * @since 1.3.1
+	 * @access private
+	 * @param string $code JavaScript code.
+	 * @return string
+	 */
+	private static function escape_script_content( $code ) {
+		$escaped = preg_replace( array( '#</(script)#i', '#<!--#' ), array( '<\\/$1', '<\\!--' ), $code );
+		return is_string( $escaped ) ? $escaped : $code;
 	}
 
 	/**
