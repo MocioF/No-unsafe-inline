@@ -38,307 +38,513 @@ class Nunil_Captured_Tags {
 		if ( 1 === $options['script-src_enabled'] ) {
 			$directive = 'script-src';
 
-			$tag          = 'script';
-			$stored_attrs = 'src';
-			$needed_attrs = array(
-				array( 'type' => '! text/html' ),
-				array( 'type' => '! text/template' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'script',
+				'src',
+				array(
+					array( 'type' => '! text/html' ),
+					array( 'type' => '! text/template' ),
+				),
+				null,
+				true
 			);
-			$inline       = true;
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'script' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'script' ),
+				),
+				null,
+				false
 			);
-			$inline       = false;
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'script' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'script' ),
+				),
+				null,
+				false
 			);
-			$inline       = false;
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 		}
 
 		if ( 1 === $options['style-src_enabled'] ) {
 			$directive = 'style-src';
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'stylesheet' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'stylesheet' ),
+				),
+				null,
+				true
 			);
-			$inline       = true;
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'style' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'style' ),
+				),
+				null,
+				true
 			);
-			$inline       = true;
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'style' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'style' ),
+				),
+				null,
+				true
 			);
-			$inline       = true;
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag    = 'style';
-			$inline = true;
-			$tags[] = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs = null, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'style',
+				null,
+				null,
+				null,
+				true
+			);
 		}
 
-		$inline = false;
 
 		if ( 1 === $options['img-src_enabled'] ) {
 			$directive = 'img-src';
 
-			$tag          = 'img';
-			$stored_attrs = array( 'src', 'srcset' );
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
-
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'icon' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'img',
+				array( 'src', 'srcset' ),
+				null,
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'apple-touch-icon' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'icon' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'image' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'apple-touch-icon' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'image' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'image' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'picture';
-			$stored_attrs = array( 'src', 'srcset' );
-			$childs       = array( 'source', 'img' );
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'image' ),
+				),
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'picture',
+				array( 'src', 'srcset' ),
+				null,
+				array( 'source', 'img' ),
+				false
+			);
 		}
 
 		if ( 1 === $options['frame-src_enabled'] ) {
 			$directive = 'frame-src';
 
-			$tag          = 'frame';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'frame',
+				'src',
+				null,
+				null,
+				false
+			);
 
-			$tag          = 'iframe';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'iframe',
+				'src',
+				null,
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['child-src_enabled'] ) {
 			$directive = 'child-src';
 
-			$tag          = 'frame';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'frame',
+				'src',
+				null,
+				null,
+				false
+			);
 
-			$tag          = 'iframe';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'iframe',
+				'src',
+				null,
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['media-src_enabled'] ) {
 			$directive = 'media-src';
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'video' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'video' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'video' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'video' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'audio' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'audio' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'audio' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'audio' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'track' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'track' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'track' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'track' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$tag          = 'audio';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'audio',
+				'src',
+				null,
+				null,
+				false
+			);
 
-			$tag          = 'audio';
-			$stored_attrs = 'src';
-			$childs       = 'source, track';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'audio',
+				'src',
+				null,
+				'source, track',
+				false
+			);
 
-			$tag          = 'video';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'video',
+				'src',
+				null,
+				null,
+				false
+			);
 
-			$tag          = 'video';
-			$stored_attrs = 'src';
-			$childs       = 'source, track';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'video',
+				'src',
+				null,
+				'source, track',
+				false
+			);
 
-			$tag          = 'track';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'track',
+				'src',
+				null,
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['object-src_enabled'] ) {
 			$directive = 'object-src';
 
-			$tag          = 'object';
-			$stored_attrs = 'data';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
-
-			$tag          = 'embed';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
-
-			$tag          = 'applet';
-			$stored_attrs = 'archive';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
-
-			$tag          = 'applet';
-			$stored_attrs = 'code';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
-
-			$tag          = 'applet';
-			$stored_attrs = 'codebase';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
-
-			$tag          = 'applet';
-			$stored_attrs = 'src';
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs = null, $childs = null, $inline );
-
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'embed' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'object',
+				'data',
+				null,
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'embed' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'embed',
+				'src',
+				null,
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'object' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'applet',
+				'archive',
+				null,
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'object' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'applet',
+				'code',
+				null,
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'applet',
+				'codebase',
+				null,
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'applet',
+				'src',
+				null,
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'embed' ),
+				),
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'embed' ),
+				),
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'object' ),
+				),
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'object' ),
+				),
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['connect-src_enabled'] ) {
 			$directive = 'connect-src';
 
-			$tag          = 'a';
-			$stored_attrs = 'ping';
-			$needed_attrs = array(
-				array( 'ping' => '*' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'a',
+				'ping',
+				array(
+					array( 'ping' => '*' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 		}
 
 		if ( 1 === $options['font-src_enabled'] ) {
 			$directive = 'font-src';
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'preload' ),
-				array( 'as' => 'font' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'font' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
-				array( 'as' => 'font' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => 'font' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 		}
 
 		if ( 1 === $options['manifest-src_enabled'] ) {
 			$directive = 'manifest-src';
 
-			$tag          = 'link';
-			$stored_attrs = 'href';
-			$needed_attrs = array(
-				array( 'rel' => 'manifest' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'manifest' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 		}
 
 		if ( 1 === $options['prefetch-src_enabled'] ) {
 			$directive = 'prefetch-src';
 
-			$tag          = 'link';
-			$stored_attrs = 'src';
-			$needed_attrs = array(
-				array( 'rel' => 'prefetch' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'src',
+				array(
+					array( 'rel' => 'prefetch' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 
-			$needed_attrs = array(
-				array( 'rel' => 'prerender' ),
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'src',
+				array(
+					array( 'rel' => 'prerender' ),
+				),
+				null,
+				false
 			);
-			$tags[]       = new Nunil_HTML_Tag( $directive, $tag, $stored_attrs, $needed_attrs, $childs = null, $inline );
 		}
 
 		return $tags;
