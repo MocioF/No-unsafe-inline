@@ -348,8 +348,13 @@ class Nunil_Bench_Fixtures {
 	public static function seed_db( $size ) {
 		global $wpdb;
 		$rows = self::db_rows( $size );
+		/*
+		 * DELETE, not TRUNCATE: TRUNCATE causes an implicit commit (also on temporary tables),
+		 * that would make permanent the changes made by a test before this point, such as the
+		 * options set by configure(), and they would be seen by the tests that follow.
+		 */
 		foreach ( array( 'inline_scripts', 'event_handlers', 'external_scripts', 'occurences', 'logs' ) as $table ) {
-			\NUNIL\Nunil_Lib_Db::truncate_table( $table );
+			$wpdb->query( 'DELETE FROM `' . esc_sql( $wpdb->prefix . 'nunil_' . $table ) . '`' ); // phpcs:ignore WordPress.DB
 		}
 		self::bulk_insert( $wpdb->prefix . 'nunil_inline_scripts', $rows['inline'] );
 		self::bulk_insert( $wpdb->prefix . 'nunil_event_handlers', $rows['events'] );
