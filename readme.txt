@@ -5,7 +5,7 @@ Tags: Content Security Policy, unsafe-inline, security, multisite, CSP
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ Content Security Policy (CSP) is a computer security standard introduced to prev
 Cross-site scripting (XSS) is a type of security vulnerability that can be found in some web applications.
 XSS attacks enable attackers to inject client-side scripts into web pages viewed by other users.
 A cross-site scripting vulnerability may be used by attackers to bypass access controls like the same-origin policy.
-Looking at National Vulnerability Database run by US NIST, *more than 1100 (November 2025) vulnerabilities* are reported as [XSS for Wordpress' plugins and themes](https://nvd.nist.gov/vuln/search#/nvd/home?vulnRevisionStatusList=published&keyword=XSS%20Wordpress&resultType=records).
+Looking at National Vulnerability Database run by US NIST, *more than 1200 (December 2026) vulnerabilities* are reported as [XSS for Wordpress' plugins and themes](https://nvd.nist.gov/vuln/search#/nvd/home?vulnRevisionStatusList=published&keyword=XSS%20Wordpress&resultType=records).
 
 *Keeping your site up-to-date* with the latest versions of plugins and themes is the **first** line of defense to ensure your site's security.
 
@@ -203,20 +203,20 @@ No.
 * Values shown in the admin lists are now escaped
 * Security: a script, style or event handler not in the database is authorized by classification only if it is near (within the DBSCAN radius) to a script of the whitelisted cluster; before, the classifier authorized also contents unrelated to every cluster
 * The option "Add auto-authorized scripts in db" (add_wl_by_cluster_to_db) is now disabled by default on new installations; existing settings are not changed. Scripts added to the database by this option are recorded in the logs
-* When the CSP is too long for the response header, a report-only policy (test policy) is no longer turned into an enforced policy via <meta http-equiv>: it is not sent, and a warning is logged. The <meta> of an enforced policy is now inserted at the beginning of <head> (after <meta charset>), so that it applies to the whole page, and its content is escaped
+* When the CSP is too long for the response header, a report-only policy (test policy) is no longer turned into an enforced policy via `<meta http-equiv>`: it is not sent, and a warning is logged. The `<meta>` of an enforced policy is now inserted at the beginning of `<head>` (after `<meta charset>`), so that it applies to the whole page, and its content is escaped
 * Fixed the removal of the random parameters (rand, random) from the URLs of external resources: only "random" was removed
 * Fixed an external script or stylesheet that is not whitelisted getting the integrity attribute of another resource, which made the browser block it
 * When hashes are used for external scripts (script-src_mode = hash), Subresource Integrity for scripts is enabled automatically: browsers allow an external script by hash only if it has an integrity attribute
 * Security: with external_host_mode = domain, the domain of a host is now found with the Public Suffix List: before, the last two labels of the host were used, so a resource on sub.example.co.uk suggested *.co.uk (every site under co.uk) and one on someone.github.io suggested *.github.io. IP addresses, hosts without dots and public suffixes are suggested without wildcard, and the domain itself is suggested together with its subdomains (example.org and *.example.org). New filter no_unsafe_inline_public_suffix_list to add suffixes
-* Security: in the script that replaces the event handlers, element ids and event names are now escaped, and the code of the handlers can no longer close the <script> element
-* Fixed the capture of prefetch-src: the URL was read from the src attribute of <link rel="prefetch|prerender">, that has none, instead of href
-* The rel attribute of <link> is now matched by keyword and without regard to case, as browsers do: <link rel="shortcut icon"> (img-src) and <link rel="alternate stylesheet"> (style-src) are now captured
-* New captured tags: <link rel="modulepreload"> (script-src, used by WordPress 6.5+ for script modules), <link rel="preload" as="fetch"> (connect-src) and <input type="image"> (img-src)
-* A tag is now captured once for each directive that uses it: before, a tag captured for a directive was skipped by the others. So <iframe> and <frame> are now captured for child-src too (they were captured only for frame-src), and the new captured attribute poster of <video> (img-src) is captured also when the video has a source
-* Fixed the capture of the ping attribute (connect-src): it is a list of URLs separated by spaces, that was stored as a single source. Each URL is now captured and checked on its own. The ping attribute of <area> is now captured too
-* New captured tags for the form-action directive (<form action>, <button formaction>, <input formaction>) and for the base-uri directive (<base href>): before, the sources of these directives were found only by the CSP violation reports (form-action) or not found (base-uri)
+* Security: in the script that replaces the event handlers, element ids and event names are now escaped, and the code of the handlers can no longer close the `<script>` element
+* Fixed the capture of prefetch-src: the URL was read from the src attribute of `<link rel="prefetch|prerender">`, that has none, instead of href
+* The rel attribute of `<link>` is now matched by keyword and without regard to case, as browsers do: `<link rel="shortcut icon">` (img-src) and `<link rel="alternate stylesheet">` (style-src) are now captured
+* New captured tags: `<link rel="modulepreload">` for script-src (WordPress 6.5+ uses it for script modules), `<link rel="preload" as="fetch">` for connect-src and `<input type="image">` for img-src
+* A tag is now captured once for each directive that uses it: before, a tag captured for a directive was skipped by the others. So `<iframe>` and `<frame>` are now captured for child-src too (they were captured only for frame-src), and the new captured attribute poster of `<video>` (img-src) is captured also when the video has a source
+* Fixed the capture of the ping attribute (connect-src): it is a list of URLs separated by spaces, that was stored as a single source. Each URL is now captured and checked on its own. The ping attribute of `<area>` is now captured too
+* New captured tags for the form-action directive (`<form action>`, `<button formaction>`, `<input formaction>`) and for the base-uri directive (`<base href>`): before, the sources of these directives were found only by the CSP violation reports (form-action) or not found (base-uri)
 * javascript: URLs are no longer captured as sources: they run inline code, that is governed by script-src
-* <script> data blocks (a type that is not JavaScript, module, importmap or speculationrules, e.g. application/ld+json or text/template) are no longer captured nor get a nonce or hash: browsers do not run them and the CSP does not apply to them. Before, only text/html and text/template were left out
+* `<script>` data blocks (a type that is not JavaScript, module, importmap or speculationrules, e.g. application/ld+json or text/template) are no longer captured nor get a nonce or hash: browsers do not run them and the CSP does not apply to them. Before, only text/html and text/template were left out
 * Fixed the table of suggested sources in the "Base rules" tab: with the table markup of recent WordPress versions the sources already set were not checked and ticking a source did not change the base rules; the sources already set were not checked for child-src and prefetch-src, a disabled directive stopped the check for all the others, and removing a source could delete part of another one. Updated the help of the capture, base rules, external and inline tabs
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
