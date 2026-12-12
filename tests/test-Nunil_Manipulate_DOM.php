@@ -68,7 +68,7 @@ final class Nunil_Manipulate_DOMTest extends \WP_UnitTestCase
 
 	public function tagProvider_2(): array {
 		$data = [
-			'style-src'  => [ "//link[(@href) and (@rel='preload') and (@as='script')]" ]
+			'style-src'  => [ "//link[(@href) and (contains(concat(' ', translate(normalize-space(@rel), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), ' '), ' preload ')) and (@as='script')]" ]
 		];
 
 		return $data;

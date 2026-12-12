@@ -73,6 +73,18 @@ class Nunil_Captured_Tags {
 				null,
 				false
 			);
+
+			// Script modules (WordPress 6.5+ preloads their dependencies).
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'modulepreload' ),
+				),
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['style-src_enabled'] ) {
@@ -86,7 +98,7 @@ class Nunil_Captured_Tags {
 					array( 'rel' => 'stylesheet' ),
 				),
 				null,
-				true
+				false
 			);
 
 			$tags[] = new Nunil_HTML_Tag(
@@ -98,7 +110,7 @@ class Nunil_Captured_Tags {
 					array( 'as' => 'style' ),
 				),
 				null,
-				true
+				false
 			);
 
 			$tags[] = new Nunil_HTML_Tag(
@@ -110,7 +122,7 @@ class Nunil_Captured_Tags {
 					array( 'as' => 'style' ),
 				),
 				null,
-				true
+				false
 			);
 
 			$tags[] = new Nunil_HTML_Tag(
@@ -188,6 +200,17 @@ class Nunil_Captured_Tags {
 				array( 'src', 'srcset' ),
 				null,
 				array( 'source', 'img' ),
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'input',
+				'src',
+				array(
+					array( 'type' => 'image' ),
+				),
+				null,
 				false
 			);
 		}
@@ -476,6 +499,18 @@ class Nunil_Captured_Tags {
 				null,
 				false
 			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'preload' ),
+					array( 'as' => 'fetch' ),
+				),
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['font-src_enabled'] ) {
@@ -527,7 +562,7 @@ class Nunil_Captured_Tags {
 			$tags[] = new Nunil_HTML_Tag(
 				$directive,
 				'link',
-				'src',
+				'href',
 				array(
 					array( 'rel' => 'prefetch' ),
 				),
@@ -538,7 +573,7 @@ class Nunil_Captured_Tags {
 			$tags[] = new Nunil_HTML_Tag(
 				$directive,
 				'link',
-				'src',
+				'href',
 				array(
 					array( 'rel' => 'prerender' ),
 				),

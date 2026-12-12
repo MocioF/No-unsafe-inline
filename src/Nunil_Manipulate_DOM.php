@@ -583,9 +583,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				foreach ( $tag->get_neededattrs() as $needed_attr ) {
 					foreach ( $needed_attr as $attr => $value ) {
 						if ( '!' === substr( trim( $value ), 0, 1 ) ) {
-							$query_attrs[] = 'not(@' . $attr . '=\'' . preg_replace( '/\s*\!\s*/', '', $value, 1 ) . '\')';
+							$query_attrs[] = self::xpath_attribute_condition( $attr, Utils::safe_strval( preg_replace( '/\s*\!\s*/', '', $value, 1 ) ), true );
 						} else {
-							$query_attrs[] = '(@' . $attr . '=\'' . trim( $value ) . '\')';
+							$query_attrs[] = self::xpath_attribute_condition( $attr, $value );
 						}
 					}
 				}
@@ -625,9 +625,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 						foreach ( $tag->get_neededattrs() as $needed_attr ) {
 							foreach ( $needed_attr as $attr => $value ) {
 								if ( '!' === substr( trim( $value ), 0, 1 ) ) {
-									$query_attrs[] = 'not(@' . $attr . '=\'' . preg_replace( '/\s*\!\s*/', '', $value, 1 ) . '\')';
+									$query_attrs[] = self::xpath_attribute_condition( $attr, Utils::safe_strval( preg_replace( '/\s*\!\s*/', '', $value, 1 ) ), true );
 								} else {
-									$query_attrs[] = '(@' . $attr . '=\'' . trim( $value ) . '\')';
+									$query_attrs[] = self::xpath_attribute_condition( $attr, $value );
 								}
 							}
 						}

@@ -209,6 +209,9 @@ No.
 * When hashes are used for external scripts (script-src_mode = hash), Subresource Integrity for scripts is enabled automatically: browsers allow an external script by hash only if it has an integrity attribute
 * Security: with external_host_mode = domain, the domain of a host is now found with the Public Suffix List: before, the last two labels of the host were used, so a resource on sub.example.co.uk suggested *.co.uk (every site under co.uk) and one on someone.github.io suggested *.github.io. IP addresses, hosts without dots and public suffixes are suggested without wildcard, and the domain itself is suggested together with its subdomains (example.org and *.example.org). New filter no_unsafe_inline_public_suffix_list to add suffixes
 * Security: in the script that replaces the event handlers, element ids and event names are now escaped, and the code of the handlers can no longer close the <script> element
+* Fixed the capture of prefetch-src: the URL was read from the src attribute of <link rel="prefetch|prerender">, that has none, instead of href
+* The rel attribute of <link> is now matched by keyword and without regard to case, as browsers do: <link rel="shortcut icon"> (img-src) and <link rel="alternate stylesheet"> (style-src) are now captured
+* New captured tags: <link rel="modulepreload"> (script-src, used by WordPress 6.5+ for script modules), <link rel="preload" as="fetch"> (connect-src) and <input type="image"> (img-src)
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 * Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md

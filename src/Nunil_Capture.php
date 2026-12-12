@@ -616,6 +616,60 @@ class Nunil_Capture {
 	}
 
 	/**
+	 * Attributes whose value is a set of space-separated keywords
+	 *
+	 * For these attributes a needed value matches if it is one of the keywords, without
+	 * regard to case: <link rel="shortcut icon"> has the keyword "icon".
+	 *
+	 * @since 1.3.1
+	 * @var array<string>
+	 */
+	const KEYWORD_ATTRIBUTES = array( 'rel' );
+
+	/**
+	 * Checks if an attribute value matches a needed value
+	 *
+	 * @since 1.3.1
+	 * @access protected
+	 * @param string $node_value The value of the attribute in the node.
+	 * @param string $attr       The name of the attribute.
+	 * @param string $value      The needed value.
+	 * @return bool
+	 */
+	protected static function attribute_has_value( $node_value, $attr, $value ) {
+		if ( in_array( strtolower( $attr ), self::KEYWORD_ATTRIBUTES, true ) ) {
+			$keywords = preg_split( '/\s+/', strtolower( trim( $node_value ) ), -1, PREG_SPLIT_NO_EMPTY );
+			return is_array( $keywords ) && in_array( strtolower( trim( $value ) ), $keywords, true );
+		}
+		return $node_value === $value;
+	}
+
+	/**
+	 * Returns the XPath condition for a needed attribute value
+	 *
+	 * Same rules of attribute_has_value(): '*' matches any value, the attributes in
+	 * KEYWORD_ATTRIBUTES match by keyword.
+	 *
+	 * @since 1.3.1
+	 * @access protected
+	 * @param string $attr   The name of the attribute.
+	 * @param string $value  The needed value.
+	 * @param bool   $negate True to select the nodes that do not match.
+	 * @return string
+	 */
+	protected static function xpath_attribute_condition( $attr, $value, $negate = false ) {
+		$value = trim( $value );
+		if ( '*' === $value ) {
+			$condition = '@' . $attr;
+		} elseif ( in_array( strtolower( $attr ), self::KEYWORD_ATTRIBUTES, true ) ) {
+			$condition = 'contains(concat(\' \', translate(normalize-space(@' . $attr . '), \'ABCDEFGHIJKLMNOPQRSTUVWXYZ\', \'abcdefghijklmnopqrstuvwxyz\'), \' \'), \' ' . strtolower( $value ) . ' \')';
+		} else {
+			$condition = '@' . $attr . '=\'' . $value . '\'';
+		}
+		return ( $negate ? 'not(' : '(' ) . $condition . ')';
+	}
+
+	/**
 	 * Checks if node has the attrs and values in $attrs array.
 	 *
 	 * @since  1.0.0
@@ -637,13 +691,13 @@ class Nunil_Capture {
 				if ( '!' === substr( trim( $value ), 0, 1 ) ) {
 					$excluded_value = trim( substr( trim( $value ), 1 ) );
 					if ( $node->hasAttribute( $key ) ) {
-						if ( $excluded_value === $node->getAttribute( $key ) ) {
+						if ( self::attribute_has_value( strval( $node->getAttribute( $key ) ), $key, $excluded_value ) ) {
 							$check_attrs = false;
 						}
 					}
 				} elseif ( ! $node->hasAttribute( $key ) ) {
 						$check_attrs = false;
-				} elseif ( $node->getAttribute( $key ) !== $value && '*' !== $value ) {
+				} elseif ( '*' !== $value && ! self::attribute_has_value( strval( $node->getAttribute( $key ) ), $key, $value ) ) {
 						$check_attrs = false;
 				}
 			}
