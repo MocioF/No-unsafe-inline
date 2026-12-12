@@ -1074,7 +1074,7 @@ class Nunil_Lib_Db {
 	 */
 	public static function get_database_summary_data( $table ) {
 		global $wpdb;
-		$result = wp_json_encode( array() );
+		$result = null;
 		switch ( $table ) {
 			case 'global':
 			case 'nunil_global':

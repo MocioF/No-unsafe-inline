@@ -135,7 +135,7 @@ class Nunil_Knn_Trainer {
 		if ( in_array( $model_type, $this->model_types, true ) ) {
 			$this->model_type = $model_type;
 		} else {
-			$model_type = 'script';
+			$this->model_type = 'script';
 		}
 		$this->get_gls();
 		$this->set_page_size( $this->gls->knn_train_batch_size );

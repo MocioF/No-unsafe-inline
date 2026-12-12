@@ -229,9 +229,9 @@ class Nunil_Admin_Support_Box {
 					}
 				}
 				if ( $found_alternative ) {
-					foreach ( $alternatives as $alt ) {
+					foreach ( $alternatives as $key => $alt ) {
 						if ( 'not installed' === $alt['status'] ) {
-							$alt['status'] = 'not needed';
+							$alternatives[ $key ]['status'] = 'not needed';
 						}
 					}
 				}

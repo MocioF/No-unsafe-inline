@@ -31,6 +31,20 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
 class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 	private const MAX_LENGTH = 1500;
 
+	/**
+	 * Column used to sort the logs, written in the form by display().
+	 *
+	 * @var string
+	 */
+	private $orderby = 'created_at';
+
+	/**
+	 * Sort order of the logs, written in the form by display().
+	 *
+	 * @var string
+	 */
+	private $order = 'desc';
+
 	/** Class constructor */
 	public function __construct() {
 		global $status, $page;
@@ -251,6 +265,9 @@ class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 		$orderby = ( isset( $_REQUEST['orderby'] ) && in_array( $_REQUEST['orderby'], array_keys( $this->get_sortable_columns() ), true ) ) ? sanitize_text_field( wp_unslash( $_REQUEST['orderby'] ) ) : 'created_at';
 		$order   = ( isset( $_REQUEST['order'] ) && in_array( $_REQUEST['order'], array( 'asc', 'desc' ) ) ) ? Utils::sanitize_text( $_REQUEST['order'], false ) : 'desc';
 
+		$this->orderby = Utils::safe_strval( $orderby );
+		$this->order   = Utils::safe_strval( $order );
+
 		try {
 			$logs        = Db::get_logs( $paged * $per_page, $per_page, $orderby, $order, $search, $level, $date );
 			$this->items = (array) $logs;
@@ -263,8 +280,6 @@ class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 				'total_items' => $total_items,
 				'per_page'    => $per_page,
 				'total_pages' => intval( ceil( $total_items / $per_page ) ),
-				'orderby'     => $orderby,
-				'order'       => $order,
 			)
 		);
 	}
@@ -286,8 +301,8 @@ class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 		/**
 		 * Adds field order and orderby
 		 */
-		echo '<input type="hidden" id="order" name="order" value="' . esc_attr( Utils::safe_strval( $this->_pagination_args['order'] ) ) . '" />';
-		echo '<input type="hidden" id="orderby" name="orderby" value="' . esc_attr( Utils::safe_strval( $this->_pagination_args['orderby'] ) ) . '" />';
+		echo '<input type="hidden" id="order" name="order" value="' . esc_attr( $this->order ) . '" />';
+		echo '<input type="hidden" id="orderby" name="orderby" value="' . esc_attr( $this->orderby ) . '" />';
 		echo '<input type="hidden" id="per_page" name="per_page" value="' . esc_attr( strval( Utils::safe_intval( $this->_pagination_args['per_page'] ) ) ) . '" />';
 
 		parent::display();
