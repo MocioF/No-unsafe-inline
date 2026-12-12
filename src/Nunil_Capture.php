@@ -989,10 +989,7 @@ class Nunil_Capture {
 			throw new Nunil_Exception( 'Invalid url in DOM: ' . esc_html( $uri_string ) . PHP_EOL . esc_html( $e ), 2001, 2 );
 		}
 
-		foreach ( $removed_params as $param ) {
-			$new_uri = UriModifier::removeParams( $uri, $param );
-		}
-		return $new_uri->__toString();
+		return UriModifier::removeParams( $uri, ...$removed_params )->__toString();
 	}
 
 	/**

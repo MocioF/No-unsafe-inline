@@ -196,6 +196,7 @@ No.
 * Security: a script, style or event handler not in the database is authorized by classification only if it is near (within the DBSCAN radius) to a script of the whitelisted cluster; before, the classifier authorized also contents unrelated to every cluster
 * The option "Add auto-authorized scripts in db" (add_wl_by_cluster_to_db) is now disabled by default on new installations; existing settings are not changed. Scripts added to the database by this option are recorded in the logs
 * When the CSP is too long for the response header, a report-only policy (test policy) is no longer turned into an enforced policy via <meta http-equiv>: it is not sent, and a warning is logged. The <meta> of an enforced policy is now inserted at the beginning of <head> (after <meta charset>), so that it applies to the whole page, and its content is escaped
+* Fixed the removal of the random parameters (rand, random) from the URLs of external resources: only "random" was removed
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 * Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md
