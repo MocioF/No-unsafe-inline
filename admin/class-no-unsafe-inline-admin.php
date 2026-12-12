@@ -1225,6 +1225,7 @@ class No_Unsafe_Inline_Admin {
 		} else {
 			$new_input['script-src_mode'] = 'nonce';
 		}
+
 		/*
 		 * In CSP3 a hash allows an external script only if the script has an integrity attribute
 		 * with the same hash: with script-src_mode = hash the integrity has to be added to scripts.
