@@ -856,9 +856,6 @@ jQuery(document).ready(function ($) {
   mytab = getUrlParameter("tab");
   tb = $("table.nunil-ext-sources tbody");
   if ("no-unsafe-inline" === mypage && "base-rule" === mytab) {
-    const matrix = [];
-    const row = [];
-
     // The text field of the base rules of a directive (only enabled directives have one).
     function baseRuleField(directive) {
       return $(document.getElementById("no-unsafe-inline-base-rule[" + directive + "_base_rule]"));
@@ -873,28 +870,33 @@ jQuery(document).ready(function ($) {
       );
     }
 
+    // The directive and the source of a row of the suggestions table.
+    // Cells are found by column class: depending on the WordPress version the
+    // primary column (directive) is a <td> or a <th>.
+    function suggestion($row) {
+      return {
+        directive: $row.find(".column-nunil-ext-directive").first().clearText().trim(),
+        source: $row.find(".column-nunil-ext-source").first().clearText().trim()
+      };
+    }
+
     // Populate -src input field on checkbox check.
-    $("input[type='checkbox'][name*='bulk-select[]']").on("change",
+    tb.find("input[type='checkbox'][name='bulk-select[]']").on("change",
       function () {
         var $chk = $(this);
-        var directive = $chk
-          .parent()
-          .parent()
-          .find("td:nth-child(2)")
-          .clearText();
-        var source = $chk.parent().parent().find("td:nth-child(3)").clearText();
-        var $field = baseRuleField(directive);
-        if (0 === $field.length) {
+        var item = suggestion($chk.closest("tr"));
+        var $field = baseRuleField(item.directive);
+        if (0 === $field.length || "" === item.source) {
           return;
         }
         var sources = baseRuleSources($field);
         if ($chk.prop("checked")) {
-          sources.push(source);
+          sources.push(item.source);
         } else {
           // Remove the whole source, not a part of another one.
           sources = sources.filter(
-            function (item) {
-              return item !== source;
+            function (source) {
+              return source !== item.source;
             }
           );
         }
@@ -902,43 +904,15 @@ jQuery(document).ready(function ($) {
       }
     );
 
+    // Check the suggested sources already in the base rules.
     tb.find("tr").each(
-      function (index, element) {
-        $(element)
-          .find("td")
-          .each(
-            function (index, element) {
-              var colVal = $(element).clearText();
-              row.push(colVal);
-            }
-          );
-        matrix.push([row[0], row[1]]);
-        row.length = 0;
-      }
-    );
-
-    // Check the suggested sources already in the base rules, for every directive shown in the page.
-    $("input[type='text'][id^='no-unsafe-inline-base-rule[']").each(
       function () {
-        var $field = $(this);
-        var directive = String($field.attr("id"))
-          .replace(/^no-unsafe-inline-base-rule\[/, "")
-          .replace(/_base_rule\]$/, "");
-        baseRuleSources($field).forEach(
-          function (source) {
-            matrix.forEach(
-              function (element, index) {
-                if (element[0] === directive && element[1] === source) {
-                  $(
-                    "input[type='checkbox'][name*='bulk-select[]'][value='" +
-                    (index + 1) +
-                    "']"
-                  ).prop("checked", true);
-                }
-              }
-            );
-          }
-        );
+        var $row = $(this);
+        var item = suggestion($row);
+        var $field = baseRuleField(item.directive);
+        if (0 < $field.length && -1 !== baseRuleSources($field).indexOf(item.source)) {
+          $row.find("input[type='checkbox'][name='bulk-select[]']").prop("checked", true);
+        }
       }
     );
   }
