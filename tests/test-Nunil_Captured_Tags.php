@@ -4,7 +4,7 @@
  */
 final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 
-	const PAGE = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>T</title>'
+	const PAGE = '<!DOCTYPE html><html><head><meta charset="utf-8"><base href="https://base.example.org/dir/"><title>T</title>'
 		. '<link rel="shortcut icon" href="https://cdn.example.org/favicon.ico">'
 		. '<link rel="Alternate Stylesheet" href="https://cdn.example.org/alt.css">'
 		. '<link rel="modulepreload" href="https://cdn.example.org/module.js">'
@@ -19,13 +19,17 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 		. '<video src="https://media.example.org/movie.mp4" poster="https://img.example.org/poster.jpg"></video>'
 		. '<video poster="https://img.example.org/poster2.jpg"><source src="https://media.example.org/movie2.webm" type="video/webm"></video>'
 		. '<iframe src="https://frame.example.org/embed"></iframe>'
+		. '<form action="https://forms.example.org/submit" method="post"><input type="text" name="q">'
+		. '<button type="submit" formaction="https://forms2.example.org/alt">Alt</button>'
+		. '<input type="submit" formaction="https://forms3.example.org/other" value="Other"></form>'
+		. '<form action="javascript:void(0)"></form><form action="mailto:info@example.org"></form><form></form>'
 		. '</body></html>';
 
 	public function set_up(): void {
 		parent::set_up();
 		\NUNIL\no_unsafe_inline_activate( false );
 		$options = (array) get_option( 'no-unsafe-inline' );
-		foreach ( array( 'script-src', 'style-src', 'img-src', 'connect-src', 'prefetch-src', 'media-src', 'frame-src', 'child-src' ) as $directive ) {
+		foreach ( array( 'script-src', 'style-src', 'img-src', 'connect-src', 'prefetch-src', 'media-src', 'frame-src', 'child-src', 'form-action', 'base-uri' ) as $directive ) {
 			$options[ $directive . '_enabled' ] = 1;
 		}
 		update_option( 'no-unsafe-inline', $options );
@@ -74,11 +78,17 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			'img-src video https://img.example.org/poster2.jpg',
 			'frame-src iframe https://frame.example.org/embed',
 			'child-src iframe https://frame.example.org/embed',
+			'form-action form https://forms.example.org/submit',
+			'form-action button https://forms2.example.org/alt',
+			'form-action input https://forms3.example.org/other',
+			'base-uri base https://base.example.org/dir/',
+			'form-action form mailto:info@example.org',
 		) as $expected ) {
 			$this->assertContains( $expected, $list );
 		}
 		foreach ( $list as $source ) {
 			$this->assertCount( 3, preg_split( '/\s+/', $source ), 'A ping attribute is a list of URLs: ' . $source );
+			$this->assertStringNotContainsString( 'javascript:', $source, 'javascript: URLs are not sources' );
 			$this->assertStringNotContainsString( 'canonical', $source, 'Links that do not fetch resources must not be captured' );
 		}
 	}
@@ -118,5 +128,67 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			'rel is not a substring'     => array( 'link', array( array( 'rel' => 'load' ) ), array() ),
 			'any value'                  => array( 'a', array( array( 'ping' => '*' ) ), array( 'https://ping.example.org/track', " https://ping.example.org/one\thttps://ping2.example.org/two " ) ),
 		);
+	}
+
+	/**
+	 * <script> elements, and whether browsers run them.
+	 */
+	public function scriptProvider(): array {
+		return array(
+			'no type'                  => array( '<script>a()</script>', true ),
+			'empty type'               => array( '<script type="">a()</script>', true ),
+			'text/javascript'          => array( '<script type="text/javascript">a()</script>', true ),
+			'upper case, spaces'       => array( '<script type=" Text/JavaScript ">a()</script>', true ),
+			'application/javascript'   => array( '<script type="application/javascript">a()</script>', true ),
+			'module'                   => array( '<script type="module">a()</script>', true ),
+			'importmap'                => array( '<script type="importmap">{"imports":{}}</script>', true ),
+			'speculationrules'         => array( '<script type="speculationrules">{"prerender":[]}</script>', true ),
+			'language'                 => array( '<script language="JavaScript1.2">a()</script>', true ),
+			'empty language'           => array( '<script language="">a()</script>', true ),
+			'type wins over language'  => array( '<script type="text/javascript" language="vbscript">a()</script>', true ),
+			'ld+json'                  => array( '<script type="application/ld+json">{"@context":"https://schema.org"}</script>', false ),
+			'text/template'            => array( '<script type="text/template"><div></div></script>', false ),
+			'text/html'                => array( '<script type="text/html"><div></div></script>', false ),
+			'parameters'               => array( '<script type="text/javascript; charset=utf-8">a()</script>', false ),
+			'unknown language'         => array( '<script language="vbscript">a()</script>', false ),
+			'external data block'      => array( '<script type="text/x-template" src="https://cdn.example.org/t.html"></script>', false ),
+		);
+	}
+
+	/**
+	 * @dataProvider scriptProvider
+	 */
+	public function test_data_blocks_are_not_captured( string $script, bool $run ): void {
+		global $wpdb;
+		$page    = '<!DOCTYPE html><html><head><title>T</title>' . $script . '</head><body></body></html>';
+		$capture = new \NUNIL\Nunil_Capture();
+		$capture->load_html( $page );
+		$capture->capture_tags( \NUNIL\Nunil_Captured_Tags::get_captured_tags() );
+		$count = intval( $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $wpdb->prefix . "nunil_inline_scripts WHERE tagname = 'script'" ) )
+			+ intval( $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $wpdb->prefix . "nunil_external_scripts WHERE tagname = 'script'" ) );
+		$this->assertSame( $run ? 1 : 0, $count );
+
+		// The XPath query used to change the page selects the same elements.
+		$ref = new ReflectionClass( \NUNIL\Nunil_Manipulate_DOM::class );
+		$dom = $ref->newInstanceWithoutConstructor();
+		$doc = new \DOMDocument();
+		libxml_use_internal_errors( true );
+		$doc->loadHTML( $page );
+		libxml_clear_errors();
+		$xpath = new \DOMXPath( $doc );
+		$found = 0;
+		foreach ( \NUNIL\Nunil_Captured_Tags::get_captured_tags() as $tag ) {
+			if ( 'script' === $tag->get_name() ) {
+				$found += $xpath->query( $dom->build_xpath_query( $tag ) )->length;
+			}
+		}
+		$found += $xpath->query( '//script[not(@src) and ' . $this->script_run_condition() . ']' )->length;
+		$this->assertSame( $run ? 1 : 0, $found );
+	}
+
+	private function script_run_condition(): string {
+		$method = new ReflectionMethod( \NUNIL\Nunil_Capture::class, 'xpath_script_run_condition' );
+		$method->setAccessible( true );
+		return $method->invoke( null );
 	}
 }

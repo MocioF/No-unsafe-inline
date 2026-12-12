@@ -470,7 +470,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
-	 * Select all script element without src attribute and with type != text/html
+	 * Select all script elements without src attribute that browsers run (not data blocks)
 	 *
 	 * @since 1.0.0
 	 * @access private
@@ -483,13 +483,13 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			$ns_uri = $root->namespaceURI;
 			if ( $ns_uri ) {
 				$x->registerNamespace( 'xhtml', 'http://www.w3.org/1999/xhtml' );
-				$x_path_query = "//xhtml:script[not(@src) and not(@type='text/html') and not(@type='text/template')]";
+				$x_path_query = '//xhtml:script[not(@src) and ' . self::xpath_script_run_condition() . ']';
 			} else {
-				$x_path_query = "//script[not(@src) and not(@type='text/html') and not(@type='text/template')]";
+				$x_path_query = '//script[not(@src) and ' . self::xpath_script_run_condition() . ']';
 			}
 		} else {
 			$x            = new \DOMXPath( $this->domdocument );
-			$x_path_query = "//script[not(@src) and not(@type='text/html') and not(@type='text/template')]";
+			$x_path_query = '//script[not(@src) and ' . self::xpath_script_run_condition() . ']';
 		}
 		$nodelist = $x->query( $x_path_query );
 		return $nodelist;
@@ -589,6 +589,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 						}
 					}
 				}
+			}
+			if ( 'script' === strtolower( $tag->get_name() ) ) {
+				$query_attrs[] = self::xpath_script_run_condition();
 			}
 			$attrlen = count( $query_attrs );
 			$attrs   = '';

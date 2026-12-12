@@ -620,6 +620,89 @@ class Nunil_Capture {
 	}
 
 	/**
+	 * Values of the type attribute of the <script> elements run by browsers
+	 *
+	 * The JavaScript MIME type essences (classic scripts) and the types module, importmap
+	 * and speculationrules. A <script> with another type is a data block: browsers do not
+	 * run it and the CSP does not apply to it (e.g. application/ld+json, text/template).
+	 *
+	 * @see https://html.spec.whatwg.org/multipage/scripting.html#prepare-the-script-element
+	 * @see https://mimesniff.spec.whatwg.org/#javascript-mime-type
+	 * @since 1.3.1
+	 * @var array<string>
+	 */
+	const SCRIPT_TYPES = array(
+		'application/ecmascript',
+		'application/javascript',
+		'application/x-ecmascript',
+		'application/x-javascript',
+		'text/ecmascript',
+		'text/javascript',
+		'text/javascript1.0',
+		'text/javascript1.1',
+		'text/javascript1.2',
+		'text/javascript1.3',
+		'text/javascript1.4',
+		'text/javascript1.5',
+		'text/jscript',
+		'text/livescript',
+		'text/x-ecmascript',
+		'text/x-javascript',
+		'module',
+		'importmap',
+		'speculationrules',
+	);
+
+	/**
+	 * Checks if a <script> element is run by browsers, or is a data block
+	 *
+	 * As in the HTML standard: without type (or with an empty type) the type is given by the
+	 * legacy language attribute ("text/" + language), if not empty; then the type, trimmed and
+	 * case-insensitive, has to be one of SCRIPT_TYPES.
+	 *
+	 * @since 1.3.1
+	 * @access public
+	 * @param \DOMElement|\Dom\Element $node The <script> element.
+	 * @return bool
+	 */
+	public static function is_script_run( $node ) {
+		$type = $node->hasAttribute( 'type' ) ? strval( $node->getAttribute( 'type' ) ) : null;
+		if ( is_null( $type ) ) {
+			$language = $node->hasAttribute( 'language' ) ? strval( $node->getAttribute( 'language' ) ) : '';
+			if ( '' === $language ) {
+				return true;
+			}
+			$type = 'text/' . $language;
+		}
+		$type = strtolower( trim( $type, " \t\n\f\r" ) );
+		return '' === $type || in_array( $type, self::SCRIPT_TYPES, true );
+	}
+
+	/**
+	 * Returns the XPath condition that selects the <script> elements run by browsers
+	 *
+	 * Same rules of is_script_run().
+	 *
+	 * @since 1.3.1
+	 * @access protected
+	 * @return string
+	 */
+	protected static function xpath_script_run_condition() {
+		$lower = static function ( $expr ) {
+			return 'translate(normalize-space(' . $expr . '), \'ABCDEFGHIJKLMNOPQRSTUVWXYZ\', \'abcdefghijklmnopqrstuvwxyz\')';
+		};
+		$in_types = static function ( $expr ) {
+			$conditions = array();
+			foreach ( array_merge( array( '' ), self::SCRIPT_TYPES ) as $type ) {
+				$conditions[] = $expr . '=\'' . $type . '\'';
+			}
+			return '(' . implode( ' or ', $conditions ) . ')';
+		};
+		return '((not(@type) and (not(@language) or @language=\'\' or ' . $in_types( $lower( 'concat(\'text/\', @language)' ) ) . '))'
+			. ' or (@type and ' . $in_types( $lower( '@type' ) ) . '))';
+	}
+
+	/**
 	 * Attributes whose value is a set of space-separated keywords
 	 *
 	 * For these attributes a needed value matches if it is one of the keywords, without
@@ -683,6 +766,11 @@ class Nunil_Capture {
 	 * @return bool True if the node has all attrs and values or if $attrs is empty.
 	 */
 	private function check_attrs( $attrs, $node ) {
+		// Data blocks are not scripts: browsers do not run them and the CSP does not apply.
+		if ( 'script' === strtolower( $node->nodeName ) && ! self::is_script_run( $node ) ) {
+			return false;
+		}
+
 		if ( is_null( $attrs ) ) {
 			return true;
 		}
@@ -996,6 +1084,9 @@ class Nunil_Capture {
 	 *
 	 * Most attributes hold one URL, srcset holds a list of image candidates (URL and
 	 * descriptor, separated by commas) and ping a list of URLs separated by spaces.
+	 * javascript: URLs are left out: they run inline code, that is allowed by script-src,
+	 * and they are not sources of the directive of the tag (a form with
+	 * action="javascript:..." does not need form-action).
 	 *
 	 * @since  1.3.1
 	 * @access protected
@@ -1006,13 +1097,23 @@ class Nunil_Capture {
 	protected function get_urls_from_attribute( $attr, $value ) {
 		switch ( strtolower( $attr ) ) {
 			case 'srcset':
-				return $this->get_srcs_from_srcset( $value );
+				$urls = $this->get_srcs_from_srcset( $value );
+				break;
 			case 'ping':
 				$urls = preg_split( '/[\t\n\f\r ]+/', trim( $value ), -1, PREG_SPLIT_NO_EMPTY );
-				return is_array( $urls ) ? $urls : array();
+				$urls = is_array( $urls ) ? $urls : array();
+				break;
 			default:
-				return array( $value );
+				$urls = array( $value );
 		}
+		return array_values(
+			array_filter(
+				$urls,
+				function ( $url ) {
+					return 0 !== stripos( trim( $url ), 'javascript:' );
+				}
+			)
+		);
 	}
 
 	/**

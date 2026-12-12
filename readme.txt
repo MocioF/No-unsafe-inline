@@ -214,6 +214,9 @@ No.
 * New captured tags: <link rel="modulepreload"> (script-src, used by WordPress 6.5+ for script modules), <link rel="preload" as="fetch"> (connect-src) and <input type="image"> (img-src)
 * A tag is now captured once for each directive that uses it: before, a tag captured for a directive was skipped by the others. So <iframe> and <frame> are now captured for child-src too (they were captured only for frame-src), and the new captured attribute poster of <video> (img-src) is captured also when the video has a source
 * Fixed the capture of the ping attribute (connect-src): it is a list of URLs separated by spaces, that was stored as a single source. Each URL is now captured and checked on its own. The ping attribute of <area> is now captured too
+* New captured tags for the form-action directive (<form action>, <button formaction>, <input formaction>) and for the base-uri directive (<base href>): before, the sources of these directives were found only by the CSP violation reports (form-action) or not found (base-uri)
+* javascript: URLs are no longer captured as sources: they run inline code, that is governed by script-src
+* <script> data blocks (a type that is not JavaScript, module, importmap or speculationrules, e.g. application/ld+json or text/template) are no longer captured nor get a nonce or hash: browsers do not run them and the CSP does not apply to them. Before, only text/html and text/template were left out
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 * Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md

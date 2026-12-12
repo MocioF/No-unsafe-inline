@@ -121,10 +121,10 @@ final class Nunil_CaptureTest extends \WP_UnitTestCase {
 			// string $tagname, array $taglist, int $num_ext, int $num_inl, string $source ) .
 			'script_1' => array( 'script', $tags_script, 1, 2, 'index_1.html' ),
 			'style_1'  => array( 'style', $tags_style, 0, 32, 'index_1.html' ),
-			'script_2' => array( 'script', $tags_script, 6, 6, 'index_2.html' ),
+			'script_2' => array( 'script', $tags_script, 6, 5, 'index_2.html' ), // The application/ld+json data block is not captured.
 			'style_2'  => array( 'style', $tags_style, 0, 21, 'index_2.html' ),
 			'link_2'   => array( 'link', $tags_style, 9, 0, 'index_2.html' ),
-			'script_3' => array( 'script', $tags_script, 3, 6, 'index_3.html' ),
+			'script_3' => array( 'script', $tags_script, 3, 5, 'index_3.html' ), // The application/ld+json data block is not captured.
 			'link_3'   => array( 'link', $tags_style, 1, 0, 'index_3.html' ),
 			'img_1'    => array( 'img', $tags_img, 1, 0, 'index_1.html' ),
 			'img_2'    => array( 'img', $tags_img, 8, 0, 'index_2.html' ),

@@ -42,10 +42,7 @@ class Nunil_Captured_Tags {
 				$directive,
 				'script',
 				'src',
-				array(
-					array( 'type' => '! text/html' ),
-					array( 'type' => '! text/template' ),
-				),
+				null, // Data blocks (e.g. type="application/ld+json") are left out by Nunil_Capture::is_script_run().
 				null,
 				true
 			);
@@ -598,6 +595,51 @@ class Nunil_Captured_Tags {
 				array(
 					array( 'rel' => 'prerender' ),
 				),
+				null,
+				false
+			);
+		}
+
+		if ( 1 === $options['form-action_enabled'] ) {
+			$directive = 'form-action';
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'form',
+				'action',
+				null,
+				null,
+				false
+			);
+
+			// The formaction attribute of a submit button overrides the action of its form.
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'button',
+				'formaction',
+				null,
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'input',
+				'formaction',
+				null,
+				null,
+				false
+			);
+		}
+
+		if ( 1 === $options['base-uri_enabled'] ) {
+			$directive = 'base-uri';
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'base',
+				'href',
+				null,
 				null,
 				false
 			);

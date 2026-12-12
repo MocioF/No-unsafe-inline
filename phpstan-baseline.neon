@@ -9,7 +9,7 @@ parameters:
 		-
 			rawMessage: Access to property $nodeName on an unknown class Dom\Element.
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: src/Nunil_Capture.php
 
 		-
@@ -21,7 +21,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 7
+			count: 9
 			path: src/Nunil_Capture.php
 
 		-
@@ -39,7 +39,7 @@ parameters:
 		-
 			rawMessage: 'Call to method hasAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 4
+			count: 6
 			path: src/Nunil_Capture.php
 
 		-
@@ -122,6 +122,12 @@ parameters:
 
 		-
 			rawMessage: 'Parameter $node of method NUNIL\Nunil_Capture::get_event_handlers_in_node() has invalid type Dom\Element.'
+			identifier: class.notFound
+			count: 1
+			path: src/Nunil_Capture.php
+
+		-
+			rawMessage: 'Parameter $node of method NUNIL\Nunil_Capture::is_script_run() has invalid type Dom\Element.'
 			identifier: class.notFound
 			count: 1
 			path: src/Nunil_Capture.php
