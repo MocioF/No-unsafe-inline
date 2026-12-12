@@ -213,6 +213,16 @@ class Nunil_Captured_Tags {
 				null,
 				false
 			);
+
+			// The image shown until the video is played.
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'video',
+				'poster',
+				null,
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['frame-src_enabled'] ) {

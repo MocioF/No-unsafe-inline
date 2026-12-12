@@ -14,13 +14,16 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 		. '</head><body>'
 		. '<form><input type="image" src="https://img.example.org/submit.png" alt="Send"></form>'
 		. '<a href="https://example.org/" ping="https://ping.example.org/track">Link</a>'
+		. '<video src="https://media.example.org/movie.mp4" poster="https://img.example.org/poster.jpg"></video>'
+		. '<video poster="https://img.example.org/poster2.jpg"><source src="https://media.example.org/movie2.webm" type="video/webm"></video>'
+		. '<iframe src="https://frame.example.org/embed"></iframe>'
 		. '</body></html>';
 
 	public function set_up(): void {
 		parent::set_up();
 		\NUNIL\no_unsafe_inline_activate( false );
 		$options = (array) get_option( 'no-unsafe-inline' );
-		foreach ( array( 'script-src', 'style-src', 'img-src', 'connect-src', 'prefetch-src' ) as $directive ) {
+		foreach ( array( 'script-src', 'style-src', 'img-src', 'connect-src', 'prefetch-src', 'media-src', 'frame-src', 'child-src' ) as $directive ) {
 			$options[ $directive . '_enabled' ] = 1;
 		}
 		update_option( 'no-unsafe-inline', $options );
@@ -60,12 +63,24 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			'prefetch-src link https://next.example.org/page.html',
 			'img-src input https://img.example.org/submit.png',
 			'connect-src a https://ping.example.org/track',
+			'media-src video https://media.example.org/movie.mp4',
+			'img-src video https://img.example.org/poster.jpg',
+			'media-src video https://media.example.org/movie2.webm',
+			'img-src video https://img.example.org/poster2.jpg',
+			'frame-src iframe https://frame.example.org/embed',
+			'child-src iframe https://frame.example.org/embed',
 		) as $expected ) {
 			$this->assertContains( $expected, $list );
 		}
 		foreach ( $list as $source ) {
 			$this->assertStringNotContainsString( 'canonical', $source, 'Links that do not fetch resources must not be captured' );
 		}
+	}
+
+	public function test_a_node_is_captured_once_for_each_directive(): void {
+		$list = $this->capture_page();
+		$this->assertSame( count( $list ), count( array_unique( $list ) ) );
+		$this->assertCount( 2, preg_grep( '/^(media|img)-src video https:\/\/[a-z.]+\/(movie\.mp4|poster\.jpg)$/', $list ) );
 	}
 
 	/**

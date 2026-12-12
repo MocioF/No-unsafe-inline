@@ -75,9 +75,13 @@ class Nunil_Capture {
 	/**
 	 * A temporary counter to avoid double processing tags
 	 *
+	 * For each directive, the nodes already captured by a tag of that directive. A node is
+	 * captured once for each directive: <video src poster> gives a source to media-src and
+	 * one to img-src, an <iframe> to frame-src and to child-src.
+	 *
 	 * @since  1.0.0
 	 * @access private
-	 * @var    array<bool> An associative array of bool to keep track if a node has been processed
+	 * @var    array<string, array<string, bool>> For each directive, an associative array of bool to keep track if a node has been processed
 	 */
 	private $processed;
 
@@ -716,7 +720,7 @@ class Nunil_Capture {
 	 */
 	private function put_tags_in_database( $tag ): void {
 		$nodelist  = $this->matches;
-		$processed = $this->processed;
+		$processed = $this->processed[ $tag->get_directive() ] ?? array();
 
 		$node_index = 0;
 
@@ -796,7 +800,7 @@ class Nunil_Capture {
 			}
 			++$node_index;
 		}
-		$this->processed = array_merge( $this->processed, $processed );
+		$this->processed[ $tag->get_directive() ] = $processed;
 		Utils::set_last_modified( 'external_scripts' );
 		Utils::set_last_modified( 'inline_scripts' );
 	}
