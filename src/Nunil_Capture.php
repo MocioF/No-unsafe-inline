@@ -740,15 +740,8 @@ class Nunil_Capture {
 					if ( ! $tag->has_childs() && is_array( $stored_attrs ) ) { // Tag hasn't childs.
 						foreach ( $stored_attrs as $stored_attr ) {
 							if ( $node->hasAttribute( $stored_attr ) ) {
-								if ( 'srcset' === $stored_attr ) {
-									$srcset = strval( $node->getAttribute( $stored_attr ) );
-									$srcs   = $this->get_srcs_from_srcset( $srcset );
-									foreach ( $srcs as $src_attrib ) {
-										$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
-										$processed[ $node_key ] = true;
-									}
-								} else { // $stored_attr is not 'srcset'.
-									$src_attrib = strval( $node->getAttribute( $stored_attr ) );
+								$srcs = $this->get_urls_from_attribute( $stored_attr, strval( $node->getAttribute( $stored_attr ) ) );
+								foreach ( $srcs as $src_attrib ) {
 									$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
 									$processed[ $node_key ] = true;
 								}
@@ -764,15 +757,8 @@ class Nunil_Capture {
 								foreach ( $stored_attrs as $stored_attr ) {
 									foreach ( $child_nodes as $child_node ) {
 										if ( $child_node->hasAttribute( $stored_attr ) ) {
-											if ( 'srcset' === $stored_attr ) {
-												$srcset = strval( $child_node->getAttribute( $stored_attr ) );
-												$srcs   = $this->get_srcs_from_srcset( $srcset );
-												foreach ( $srcs as $src_attrib ) {
-													$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
-													$processed[ $node_key ] = true;
-												}
-											} else {
-												$src_attrib = strval( $child_node->getAttribute( $stored_attr ) );
+											$srcs = $this->get_urls_from_attribute( $stored_attr, strval( $child_node->getAttribute( $stored_attr ) ) );
+											foreach ( $srcs as $src_attrib ) {
 												$this->insert_external_tag_in_db( $directive, $tagname, $src_attrib );
 												$processed[ $node_key ] = true;
 											}
@@ -1002,6 +988,30 @@ class Nunil_Capture {
 			$sri->put_hashes_in_db( $external_script_id, false );
 		} catch ( Nunil_Exception $ex ) {
 			$ex->logexception();
+		}
+	}
+
+	/**
+	 * Get the URLs in the value of an attribute
+	 *
+	 * Most attributes hold one URL, srcset holds a list of image candidates (URL and
+	 * descriptor, separated by commas) and ping a list of URLs separated by spaces.
+	 *
+	 * @since  1.3.1
+	 * @access protected
+	 * @param  string $attr  The name of the attribute.
+	 * @param  string $value The value of the attribute.
+	 * @return array<string>
+	 */
+	protected function get_urls_from_attribute( $attr, $value ) {
+		switch ( strtolower( $attr ) ) {
+			case 'srcset':
+				return $this->get_srcs_from_srcset( $value );
+			case 'ping':
+				$urls = preg_split( '/[\t\n\f\r ]+/', trim( $value ), -1, PREG_SPLIT_NO_EMPTY );
+				return is_array( $urls ) ? $urls : array();
+			default:
+				return array( $value );
 		}
 	}
 

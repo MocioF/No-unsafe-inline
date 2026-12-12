@@ -21,7 +21,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 8
+			count: 7
 			path: src/Nunil_Capture.php
 
 		-
@@ -213,7 +213,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 9
+			count: 8
 			path: src/Nunil_Manipulate_DOM.php
 
 		-

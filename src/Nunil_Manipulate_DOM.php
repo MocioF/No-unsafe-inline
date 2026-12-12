@@ -709,17 +709,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				foreach ( $stored_attrs as $stored_attr ) {
 					if ( is_null( $tag_childs ) ) {
 						if ( $node->hasAttribute( $stored_attr ) ) {
-							$src_attrib = strval( $node->getAttribute( $stored_attr ) );
-							if ( 'srcset' === $stored_attr ) {
-								$srcs = $this->get_srcs_from_srcset( strval( $node->getAttribute( 'srcset' ) ) );
-								foreach ( $srcs as $single_src ) {
-									$res = $this->check_res_wl( $single_src );
-									if ( false !== $res && ! in_array( $res, $int_result, true ) ) {
-										$int_result[] = intval( $res );
-									}
-								}
-							} else {
-								$res = $this->check_res_wl( $src_attrib );
+							$srcs = $this->get_urls_from_attribute( $stored_attr, strval( $node->getAttribute( $stored_attr ) ) );
+							foreach ( $srcs as $single_src ) {
+								$res = $this->check_res_wl( $single_src );
 								if ( false !== $res && ! in_array( $res, $int_result, true ) ) {
 									$int_result[] = intval( $res );
 								}
@@ -730,17 +722,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 							$child_nodes = $node->getElementsByTagName( $tag_child );
 							foreach ( $child_nodes as $child_node ) {
 								if ( $child_node->hasAttribute( $stored_attr ) ) {
-									$src_attrib = strval( $child_node->getAttribute( $stored_attr ) );
-									if ( 'srcset' === $stored_attr ) {
-										$srcs = $this->get_srcs_from_srcset( strval( $child_node->getAttribute( 'srcset' ) ) );
-										foreach ( $srcs as $single_src ) {
-											$res = $this->check_res_wl( $single_src );
-											if ( false !== $res && ! in_array( $res, $int_result, true ) ) {
-												$int_result[] = intval( $res );
-											}
-										}
-									} else {
-										$res = $this->check_res_wl( $src_attrib );
+									$srcs = $this->get_urls_from_attribute( $stored_attr, strval( $child_node->getAttribute( $stored_attr ) ) );
+									foreach ( $srcs as $single_src ) {
+										$res = $this->check_res_wl( $single_src );
 										if ( false !== $res && ! in_array( $res, $int_result, true ) ) {
 											$int_result[] = intval( $res );
 										}

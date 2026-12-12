@@ -512,6 +512,17 @@ class Nunil_Captured_Tags {
 
 			$tags[] = new Nunil_HTML_Tag(
 				$directive,
+				'area',
+				'ping',
+				array(
+					array( 'ping' => '*' ),
+				),
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
 				'link',
 				'href',
 				array(

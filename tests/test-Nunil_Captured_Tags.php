@@ -14,6 +14,8 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 		. '</head><body>'
 		. '<form><input type="image" src="https://img.example.org/submit.png" alt="Send"></form>'
 		. '<a href="https://example.org/" ping="https://ping.example.org/track">Link</a>'
+		. '<a href="https://example.org/2" ping=" https://ping.example.org/one	https://ping2.example.org/two ">Link</a>'
+		. '<map name="m"><area shape="rect" coords="0,0,1,1" href="https://example.org/3" ping="https://ping3.example.org/area"></map>'
 		. '<video src="https://media.example.org/movie.mp4" poster="https://img.example.org/poster.jpg"></video>'
 		. '<video poster="https://img.example.org/poster2.jpg"><source src="https://media.example.org/movie2.webm" type="video/webm"></video>'
 		. '<iframe src="https://frame.example.org/embed"></iframe>'
@@ -63,6 +65,9 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			'prefetch-src link https://next.example.org/page.html',
 			'img-src input https://img.example.org/submit.png',
 			'connect-src a https://ping.example.org/track',
+			'connect-src a https://ping.example.org/one',
+			'connect-src a https://ping2.example.org/two',
+			'connect-src area https://ping3.example.org/area',
 			'media-src video https://media.example.org/movie.mp4',
 			'img-src video https://img.example.org/poster.jpg',
 			'media-src video https://media.example.org/movie2.webm',
@@ -73,6 +78,7 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			$this->assertContains( $expected, $list );
 		}
 		foreach ( $list as $source ) {
+			$this->assertCount( 3, preg_split( '/\s+/', $source ), 'A ping attribute is a list of URLs: ' . $source );
 			$this->assertStringNotContainsString( 'canonical', $source, 'Links that do not fetch resources must not be captured' );
 		}
 	}
@@ -110,7 +116,7 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			'rel keyword, any case'      => array( 'link', array( array( 'rel' => 'stylesheet' ) ), array( 'https://cdn.example.org/alt.css' ) ),
 			'rel and as'                 => array( 'link', array( array( 'rel' => 'preload' ), array( 'as' => 'fetch' ) ), array( 'https://api.example.org/data.json' ) ),
 			'rel is not a substring'     => array( 'link', array( array( 'rel' => 'load' ) ), array() ),
-			'any value'                  => array( 'a', array( array( 'ping' => '*' ) ), array( 'https://ping.example.org/track' ) ),
+			'any value'                  => array( 'a', array( array( 'ping' => '*' ) ), array( 'https://ping.example.org/track', " https://ping.example.org/one\thttps://ping2.example.org/two " ) ),
 		);
 	}
 }

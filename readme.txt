@@ -213,6 +213,7 @@ No.
 * The rel attribute of <link> is now matched by keyword and without regard to case, as browsers do: <link rel="shortcut icon"> (img-src) and <link rel="alternate stylesheet"> (style-src) are now captured
 * New captured tags: <link rel="modulepreload"> (script-src, used by WordPress 6.5+ for script modules), <link rel="preload" as="fetch"> (connect-src) and <input type="image"> (img-src)
 * A tag is now captured once for each directive that uses it: before, a tag captured for a directive was skipped by the others. So <iframe> and <frame> are now captured for child-src too (they were captured only for frame-src), and the new captured attribute poster of <video> (img-src) is captured also when the video has a source
+* Fixed the capture of the ping attribute (connect-src): it is a list of URLs separated by spaces, that was stored as a single source. Each URL is now captured and checked on its own. The ping attribute of <area> is now captured too
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 * Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md
