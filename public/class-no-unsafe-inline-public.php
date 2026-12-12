@@ -262,12 +262,11 @@ class No_Unsafe_Inline_Public {
 		}
 
 		if ( $deploy_policy ) {
-			if ( 1 === $tools['test_policy'] ) {
+			$report_only = ( 1 === $tools['test_policy'] || 1 !== $tools['enable_protection'] );
+			if ( $report_only ) {
 				$header_csp = 'Content-Security-Policy-Report-Only: ';
-			} elseif ( 1 === $tools['enable_protection'] ) {
-				$header_csp = 'Content-Security-Policy: ';
 			} else {
-				$header_csp = 'Content-Security-Policy-Report-Only: ';
+				$header_csp = 'Content-Security-Policy: ';
 			}
 
 			// The Content Security Policy directive 'upgrade-insecure-requests' is ignored when delivered in a report-only policy.
@@ -445,15 +444,7 @@ class No_Unsafe_Inline_Public {
 
 			if ( ! headers_sent( $filename, $linenum ) ) {
 
-				/**
-				 * Apache set a limit to max size of header sent.
-				 * Its default is 8190.
-				 * We need a strategy to send the CSP when hashes are too long.
-				 * In order:
-				 * 1. We remove optional ascii white spaces
-				 * 2. We try to reduce size by allowing all img ( = set "img-src *;")
-				 * 3. We Deploy simplified policy to meta tag
-				 */
+				// Web servers limit the size of the headers: see fit_csp_in_size().
 				$max_http_header_size = Utils::safe_intval( $options['max_response_header_size'] );
 				if ( 0 >= $max_http_header_size ) {
 					$max_http_header_size = 8192;
@@ -463,49 +454,15 @@ class No_Unsafe_Inline_Public {
 				// Keep a 100 byte as a security buffer.
 				$max_csp_allowed_size = $max_http_header_size - $res_current_response_header_size - 100;
 
-				$csp_size = strlen( $header_csp );
-				if ( $csp_size > $max_csp_allowed_size ) {
-					if ( 'nonce' !== $options['inline_scripts_mode'] ) {
-						Log::warning( esc_html__( 'CSP header is too long: please try to use \'nonce\' for inline_scripts_mode', 'no-unsafe-inline' ) );
-					}
-
-					// 1. We remove optional-ascii-whitespace
-					$header_csp = str_replace( '  ', ' ', $header_csp );
-					$header_csp = str_replace( ' ;', ';', $header_csp );
-					$header_csp = str_replace( '; ', ';', $header_csp );
-					Log::warning( esc_html__( 'CSP header is too long: removed optional-ascii-whitespace', 'no-unsafe-inline' ) );
-				}
-
-				$csp_size = strlen( $header_csp );
-				if ( $csp_size > $max_csp_allowed_size ) {
-					// 2. We reduce img-src to *;
-					$header_csp = preg_replace( '/img-src(.*?);/m', 'img-src *;', $header_csp );
-					Log::warning( esc_html__( 'CSP header is too long: img-src was reduced to * (every image allowed)', 'no-unsafe-inline' ) );
-				}
-
-				if ( ! is_null( $header_csp ) ) {
-					$csp_size = strlen( $header_csp );
-					if ( $csp_size > $max_csp_allowed_size ) {
-						// 3. Moving policy to meta
-						$csp_meta_fallback = preg_replace(
-							array(
-								'/report-uri(.*?);/m',
-								'/report-to(.*?);/m',
-								'/frame-ancestors(.*?);/m',
-								'/sandbox(.*?);/m',
-								'/Content-Security-Policy-Report-Only: /',
-								'/Content-Security-Policy: /',
-							),
-							array( '', '', '', '', '', '' ),
-							$header_csp
-						);
-						$nunil_csp_meta    = '<meta http-equiv="Content-Security-Policy" content="' . $csp_meta_fallback . '">';
-						// translators: %s is &lt;meta http-equiv&gt;.
-						Log::warning( sprintf( esc_html__( 'CSP header is too long: reduced CSP was deployed via %s', 'no-unsafe-inline' ), '&lt;meta http-equiv&gt;' ) );
-					}
-				}
-				if ( '' === $nunil_csp_meta && ( ! is_null( $header_csp ) ) ) {
-					header( $header_csp );
+				$fitted         = self::fit_csp_in_size(
+					$header_csp,
+					$max_csp_allowed_size,
+					$report_only,
+					Utils::safe_strval( $options['inline_scripts_mode'] )
+				);
+				$nunil_csp_meta = $fitted['meta'];
+				if ( null !== $fitted['header'] ) {
+					header( $fitted['header'] );
 				}
 			} else {
 				\NUNIL\Nunil_Lib_Log::warning(
@@ -562,8 +519,123 @@ class No_Unsafe_Inline_Public {
 		if ( '' === $nunil_csp_meta || $this->is_json( $htmlsource ) ) {
 			return $htmlsource;
 		}
-		$htmlsource_with_meta = str_replace( '</head>', $nunil_csp_meta . '</head>', $htmlsource );
-		return $htmlsource_with_meta;
+		return self::inject_csp_meta( $htmlsource, $nunil_csp_meta );
+	}
+
+	/**
+	 * Inserts the <meta> with the CSP at the beginning of <head>
+	 *
+	 * A policy delivered with <meta> applies only to the content that follows it, so the
+	 * <meta> is inserted right after the opening tag of <head>, or right after the
+	 * <meta charset> if it is the first element of <head> (the charset declaration has to
+	 * be in the first 1024 bytes of the document). Only the first <head> is changed.
+	 *
+	 * @since 1.3.1
+	 * @access public
+	 * @param string $htmlsource The page.
+	 * @param string $meta       The <meta> element.
+	 * @return string The page with the <meta>, or the page unchanged if it has no <head>.
+	 */
+	public static function inject_csp_meta( $htmlsource, $meta ) {
+		if ( 1 !== preg_match( '/<head(?:\s[^>]*)?>/i', $htmlsource, $head, PREG_OFFSET_CAPTURE ) ) {
+			// translators: %s is &lt;meta http-equiv&gt;.
+			Log::warning( sprintf( esc_html__( 'CSP could not be deployed via %s: the page has no <head>', 'no-unsafe-inline' ), '&lt;meta http-equiv&gt;' ) );
+			return $htmlsource;
+		}
+		$position = $head[0][1] + strlen( $head[0][0] );
+
+		// Keep a <meta charset> (or http-equiv="Content-Type") that opens <head> before the CSP.
+		$after_head = substr( $htmlsource, $position );
+		if ( 1 === preg_match( '/^\s*<meta\s[^>]*(?:charset\s*=|http-equiv\s*=\s*["\']?content-type)[^>]*>/i', $after_head, $charset ) ) {
+			$position += strlen( $charset[0] );
+		}
+
+		return substr( $htmlsource, 0, $position ) . $meta . substr( $htmlsource, $position );
+	}
+
+	/**
+	 * Fits the CSP in the maximum size allowed for the header
+	 *
+	 * Web servers limit the size of the response headers (Apache: 8190 bytes by default).
+	 * When the CSP is too long, in order:
+	 * 1. optional ASCII white spaces are removed;
+	 * 2. img-src is reduced to * (every image allowed);
+	 * 3. a simplified policy is deployed via <meta http-equiv>, without the directives
+	 *    that are not supported there (report-uri, report-to, frame-ancestors, sandbox).
+	 * A report-only policy cannot be deployed via <meta>: if it is still too long after
+	 * step 2, it is not deployed at all.
+	 *
+	 * @since 1.3.1
+	 * @access public
+	 * @param string $header_csp          The header, with its name (Content-Security-Policy: ...).
+	 * @param int    $max_size            The maximum size allowed for the header.
+	 * @param bool   $report_only         True if the policy is report-only.
+	 * @param string $inline_scripts_mode The value of the option inline_scripts_mode.
+	 * @return array{header: string|null, meta: string} The header to send (null: none) and the <meta> to inject ('': none).
+	 */
+	public static function fit_csp_in_size( $header_csp, $max_size, $report_only, $inline_scripts_mode ) {
+		if ( strlen( $header_csp ) <= $max_size ) {
+			return array(
+				'header' => $header_csp,
+				'meta'   => '',
+			);
+		}
+
+		if ( 'nonce' !== $inline_scripts_mode ) {
+			Log::warning( esc_html__( 'CSP header is too long: please try to use \'nonce\' for inline_scripts_mode', 'no-unsafe-inline' ) );
+		}
+
+		// 1. We remove optional-ascii-whitespace.
+		$header_csp = str_replace( '  ', ' ', $header_csp );
+		$header_csp = str_replace( ' ;', ';', $header_csp );
+		$header_csp = str_replace( '; ', ';', $header_csp );
+		Log::warning( esc_html__( 'CSP header is too long: removed optional-ascii-whitespace', 'no-unsafe-inline' ) );
+		if ( strlen( $header_csp ) <= $max_size ) {
+			return array(
+				'header' => $header_csp,
+				'meta'   => '',
+			);
+		}
+
+		// 2. We reduce img-src to *.
+		$reduced = preg_replace( '/img-src(.*?);/m', 'img-src *;', $header_csp );
+		if ( is_string( $reduced ) ) {
+			$header_csp = $reduced;
+		}
+		Log::warning( esc_html__( 'CSP header is too long: img-src was reduced to * (every image allowed)', 'no-unsafe-inline' ) );
+		if ( strlen( $header_csp ) <= $max_size ) {
+			return array(
+				'header' => $header_csp,
+				'meta'   => '',
+			);
+		}
+
+		// 3. Moving policy to meta, if it is not report-only.
+		if ( $report_only ) {
+			// translators: %s is &lt;meta http-equiv&gt;.
+			Log::warning( sprintf( esc_html__( 'CSP header is too long: a report-only policy cannot be deployed via %s, so the policy was not sent', 'no-unsafe-inline' ), '&lt;meta http-equiv&gt;' ) );
+			return array(
+				'header' => null,
+				'meta'   => '',
+			);
+		}
+		$csp_meta_fallback = preg_replace(
+			array(
+				'/report-uri(.*?);/m',
+				'/report-to(.*?);/m',
+				'/frame-ancestors(.*?);/m',
+				'/sandbox(.*?);/m',
+				'/Content-Security-Policy: /',
+			),
+			array( '', '', '', '', '' ),
+			$header_csp
+		);
+		// translators: %s is &lt;meta http-equiv&gt;.
+		Log::warning( sprintf( esc_html__( 'CSP header is too long: reduced CSP was deployed via %s', 'no-unsafe-inline' ), '&lt;meta http-equiv&gt;' ) );
+		return array(
+			'header' => null,
+			'meta'   => '<meta http-equiv="Content-Security-Policy" content="' . esc_attr( trim( Utils::safe_strval( $csp_meta_fallback ) ) ) . '">',
+		);
 	}
 
 	/**
