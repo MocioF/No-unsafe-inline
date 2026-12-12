@@ -1225,6 +1225,25 @@ class No_Unsafe_Inline_Admin {
 		} else {
 			$new_input['script-src_mode'] = 'nonce';
 		}
+		/*
+		 * In CSP3 a hash allows an external script only if the script has an integrity attribute
+		 * with the same hash: with script-src_mode = hash the integrity has to be added to scripts.
+		 */
+		if ( 'hash' === $new_input['script-src_mode'] && 1 !== $new_input['sri_script'] ) {
+			$new_input['sri_script'] = 1;
+			if ( 0 === $new_input['sri_sha256'] && 0 === $new_input['sri_sha384'] && 0 === $new_input['sri_sha512'] ) {
+				$new_input['sri_sha256'] = 1;
+			}
+			if ( function_exists( 'add_settings_error' ) ) {
+				add_settings_error(
+					'no-unsafe-inline',
+					'nunil-sri-script-for-hash',
+					esc_html__( 'Subresource Integrity for scripts has been enabled: with hashes for external scripts, browsers allow a script only if it has an integrity attribute with the same hash.', 'no-unsafe-inline' ),
+					'info'
+				);
+			}
+		}
+
 		$style_src_mode = array( 'nonce', 'none' );
 		if ( in_array( $input['style-src_mode'], $style_src_mode, true ) ) {
 			$new_input['style-src_mode'] = $input['style-src_mode'];
