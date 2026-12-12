@@ -200,48 +200,51 @@ class Nunil_Base_Src_Rules {
 		}
 		foreach ( $parsed_urls as $parsed_url ) {
 			$site_url = $parsed_url['scheme'] . '://' . $parsed_url['host'];
+			$hosts    = array();
 
 			if ( $local_home_url === $site_url ) {
-				$host = '\'self\'';
+				$hosts[] = '\'self\'';
 			} elseif ( ! isset( $parsed_url['host'] ) ) {
 				switch ( $parsed_url['path'] ) {
 					case '\'unsafe-eval\'':
-						$host = '\'unsafe-eval\'';
+						$hosts[] = '\'unsafe-eval\'';
 						break;
 					case '\'strict-dynamic\'':
-						$host = '\'strict-dynamic\'';
+						$hosts[] = '\'strict-dynamic\'';
 						break;
 					case 'data':
-						$host = 'data:';
+						$hosts[] = 'data:';
 						break;
 					default:
-						$host = '\'self\'';
+						$hosts[] = '\'self\'';
 				}
 			} else {
 				switch ( $mode ) {
 					case 'host':
-						$host = $parsed_url['host'];
+						$hosts[] = $parsed_url['host'];
 						break;
 					case 'domain':
-						$host = '*.' . $this->get_domain_from_host( $parsed_url['host'] );
+						$hosts = $this->get_domain_sources( $parsed_url['host'] );
 						break;
 					case 'sch-host':
 						if ( isset( $parsed_url['scheme'] ) ) {
-							$host = $site_url;
+							$hosts[] = $site_url;
 						} else {
-							$host = $parsed_url['host'];
+							$hosts[] = $parsed_url['host'];
 						}
 						break;
 					case 'resource':
-						$host = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
+						$hosts[] = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
 						break;
 				}
 			}
-			if ( empty( $host ) ) {
-				$host = '\'self\'';
+			if ( empty( $hosts ) ) {
+				$hosts[] = '\'self\'';
 			}
-			if ( ! in_array( $host, $host_sources, true ) ) {
-				array_push( $host_sources, $host );
+			foreach ( $hosts as $host ) {
+				if ( ! empty( $host ) && ! in_array( $host, $host_sources, true ) ) {
+					array_push( $host_sources, $host );
+				}
 			}
 		}
 		return $host_sources;
@@ -249,19 +252,29 @@ class Nunil_Base_Src_Rules {
 
 
 	/**
-	 * Return a domain name from hostname
+	 * Return the host sources for the whole domain of a host
 	 *
-	 * @since    1.0.0
+	 * The domain is the registrable domain of the host, found with the Public Suffix
+	 * List: www.example.co.uk gives example.co.uk and *.example.co.uk (in CSP the
+	 * wildcard does not match the domain itself). The host is returned unchanged when
+	 * a domain cannot be found: IP addresses, names of one label (localhost) and hosts
+	 * that are public suffixes themselves (a wildcard would allow the sites of others).
+	 *
+	 * @since    1.3.1
 	 * @access   private
 	 *
 	 * @param string $host An hostname.
-	 * @return string
+	 * @return array<string>
 	 */
-	private function get_domain_from_host( $host ) {
-		$host_names       = explode( '.', $host );
-		$bottom_host_name = $host_names[ count( $host_names ) - 2 ] . '.' . $host_names[ count( $host_names ) - 1 ];
-
-		return $bottom_host_name;
+	private function get_domain_sources( $host ) {
+		if ( Nunil_Public_Suffix::is_ip( $host ) ) {
+			return array( $host );
+		}
+		$domain = Nunil_Public_Suffix::registrable_domain( $host );
+		if ( null === $domain ) {
+			return array( Nunil_Public_Suffix::normalize_host( $host ) );
+		}
+		return array( $domain, '*.' . $domain );
 	}
 
 	/**

@@ -661,6 +661,9 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'This option does not prevent you from manually entering sources in, using a scheme other than the one selected.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'With \'domain\', a source is suggested for the registrable domain of each host and its subdomains (www.example.co.uk gives example.co.uk and *.example.co.uk): the domain is found with the Public Suffix List. IP addresses, hosts without dots and hosts that are public suffixes themselves (such as github.io) are suggested as they are, because a wildcard would allow the sites of other owners.', 'no-unsafe-inline' )
 			. '</p>';
 		$content['nunil-external-source-mode']  = '<h1>' . esc_html__( 'External source csp mode', 'no-unsafe-inline' ) . '</h1>'
 			. '<pre>'

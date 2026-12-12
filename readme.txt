@@ -135,6 +135,14 @@ no_unsafe_inline_violation_reports_per_minute is available since version 1.3.1 a
 		return 1000;
 	} );
 
+* [no_unsafe_inline_public_suffix_list](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Public_Suffix.php)
+no_unsafe_inline_public_suffix_list is available since version 1.3.1 and adds rules to the Public Suffix List used when external hosts are grouped by domain (external_host_mode = domain). Use it for a domain under which different owners have their sites and that is not in the list, so that no wildcard covering all of them is suggested. Rules use the syntax of the list ('example.net', '*.example.net', '!www.example.net'):
+
+	add_filter( 'no_unsafe_inline_public_suffix_list', function ( $rules ) {
+		$rules[] = 'sites.example.net';
+		return $rules;
+	} );
+
 * [no_unsafe_inline_final_output](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L100)
 no_unsafe_inline_final_output is an internal filter used to manipulate the output of the WordPress process just before the output is sent to the browser.
 * [no_unsafe_inline_meta_injector](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L107)
@@ -199,6 +207,7 @@ No.
 * Fixed the removal of the random parameters (rand, random) from the URLs of external resources: only "random" was removed
 * Fixed an external script or stylesheet that is not whitelisted getting the integrity attribute of another resource, which made the browser block it
 * When hashes are used for external scripts (script-src_mode = hash), Subresource Integrity for scripts is enabled automatically: browsers allow an external script by hash only if it has an integrity attribute
+* Security: with external_host_mode = domain, the domain of a host is now found with the Public Suffix List: before, the last two labels of the host were used, so a resource on sub.example.co.uk suggested *.co.uk (every site under co.uk) and one on someone.github.io suggested *.github.io. IP addresses, hosts without dots and public suffixes are suggested without wildcard, and the domain itself is suggested together with its subdomains (example.org and *.example.org). New filter no_unsafe_inline_public_suffix_list to add suffixes
 * Security: in the script that replaces the event handlers, element ids and event names are now escaped, and the code of the handlers can no longer close the <script> element
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
@@ -312,7 +321,8 @@ This version of the plugin uses:
   * [Masterminds\HTML5](https://github.com/Masterminds/html5-php) on PHP<8.4 and libxml>2.13.09
   * [\Dom\HTMLDocument](https://www.php.net/manual/en/migration84.new-features.php#migration84.new-features.dom): The new ext-dom features with HTML5 support on PHP>8.4
 * [RubixML](https://rubixml.com/) for machine learning ***from version 1.1.0*** - _[PHP-ML](https://php-ml.readthedocs.io/en/latest/) was used in versions 1.0.x_;
-* [opctim/php-nilsimsa](https://github.com/opctim/php-nilsimsa) to calculate and compare Nilsimsa digests.
+* [opctim/php-nilsimsa](https://github.com/opctim/php-nilsimsa) to calculate and compare Nilsimsa digests;
+* the [Public Suffix List](https://publicsuffix.org/) maintained by Mozilla, to find the registrable domain of external hosts. It is distributed under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/); a copy of the rules, converted to PHP, is in src/data/public-suffix-list.php ***from version 1.3.1***.
 
 The log functions have been taken from
 * [perfectyorg/perfecty-push-wp](https://github.com/perfectyorg/perfecty-push-wp), ***something you should [really try](https://wordpress.org/plugins/perfecty-push-notifications/) if you want to implement web Push notifications in your site.***

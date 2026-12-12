@@ -14,6 +14,7 @@ default:
 	@echo "  bundle: Builds the vendor in production mode and generates the distributable zip file (perfecty-push-notifications.zip)"
 	@echo "  svnsync: Sync the current code with the SVN upstream repository"
 	@echo "  svnpush: Creates a tag and push it to the SVN repository"
+	@echo "  psl: Updates src/data/public-suffix-list.php from publicsuffix.org (run before every release)"
 	@echo ""
 	@echo "Benchmarks (run on the host, PHP >= 8.1, WP_TESTS_DIR set as for phpunit; Xdebug is turned off;"
 	@echo "choose the PHP binary with PHP=..., e.g. make golden PHP=/usr/lib64/php8.4/bin/php):"
@@ -94,3 +95,9 @@ bench: $(PHPBENCH)
 	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --ref=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
 
 .PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench
+
+# Public Suffix List: regenerates src/data/public-suffix-list.php (needs the intl extension).
+psl:
+	$(PHP) bin/update-psl.php
+
+.PHONY: psl
