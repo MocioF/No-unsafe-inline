@@ -14,6 +14,27 @@ depend on it, times do. `run-counts.php` records the Xdebug mode in the results
 and warns when it is active; PHPBench turns it off in its workers anyway. The plugin tables and options created by the benchmarks are
 dropped when each process ends, so they do not interfere with the tests.
 
+### Database of the benchmarks
+
+With the default `innodb_flush_log_at_trx_commit = 1` every commit waits for the disk.
+The pipeline writes to the database many times a page, and on some machines (laptops,
+SSDs with power saving, copy-on-write filesystems) these waits sometimes stall a whole
+iteration for seconds: a single iteration ten times slower than the others is enough to
+make the rstdev meaningless. On the database instance used by the tests set:
+
+    [mysqld]
+    innodb_flush_log_at_trx_commit = 2
+
+(or `SET GLOBAL innodb_flush_log_at_trx_commit = 2;`, until the server restarts) and
+check it with `SELECT @@innodb_flush_log_at_trx_commit;`. The setting trades the
+durability of the last second of transactions for speed: use it only on the test
+instance, never on a production database. It does not change counters or golden
+master.
+
+If PHPBench reports `xdebug ✔`, the extension is loaded even if its mode is off; it
+still slows PHP down a little. For the best figures use a PHP binary that does not
+load Xdebug, and in any case the same binary for baseline and candidate.
+
 ## Scenarios
 
 `Nunil_Bench_Runner::scenarios()` combines:
@@ -59,6 +80,9 @@ single run and only indicative.
     make bench              # on the candidate: runs and compares with "baseline"
     make bench BENCH_ARGS="--variant='large'"     # a subset of scenarios
 
+Iterations farther than 10% from the mean are run again (`--retry-threshold`, change it
+with `BENCH_RETRY=...`; `BENCH_RETRY=` (empty) turns it off).
+
 PHPBench is used as a phar (`tools/phpbench.phar`, downloaded by make, ignored by
 git), not as a composer dependency: composer.json pins the platform to PHP 7.4,
 PHPBench needs PHP >= 8.1.
@@ -69,9 +93,11 @@ PHPBench needs PHP >= 8.1.
   lookup by hash, lookup of external resources) with 300, 2000 and 5000 rows. They call
   private methods: when a method changes, adapt the call and keep the subject name.
 
-Protocol: same machine, Xdebug off, run baseline and candidate alternately (A/B/A/B)
-when the difference is small. A difference counts if it is above 5% with rstdev below
-3% in both runs. Repeat with every HTML parser that matters (PHP 8.3 and PHP 8.4).
+Protocol: same machine, same PHP binary, Xdebug off, database set up as above, AC
+power and CPU governor `performance`; run baseline and candidate alternately (A/B/A/B)
+when the difference is small. Compare the modes (`Mo`), which a stray iteration does
+not move. A difference counts if it is above 5% and above twice the higher rstdev of
+the two runs; when in doubt, compare the raw samples (`--dump-file`). Repeat with every HTML parser that matters (PHP 8.3 and PHP 8.4).
 Timings are not committed: they belong to the machine they were measured on.
 
 ## Golden master

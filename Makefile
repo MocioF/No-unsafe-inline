@@ -71,6 +71,9 @@ PHPBENCH ?= tools/phpbench.phar
 PHPBENCH_VERSION ?= 1.4.1
 BENCH_TAG ?= baseline
 BENCH_ARGS ?=
+# Iterations farther than BENCH_RETRY % from the mean are run again: a single stall
+# (e.g. the database waiting for the disk) does not end up in the results.
+BENCH_RETRY ?= 10
 
 $(PHPBENCH):
 	@mkdir -p tools
@@ -89,10 +92,10 @@ bench-compare-counts:
 	$(PHP) tests/benchmark/compare-counts.php $(OLD) $(NEW)
 
 bench-baseline: $(PHPBENCH)
-	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --tag=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
+	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --tag=$(BENCH_TAG) $(if $(BENCH_RETRY),--retry-threshold=$(BENCH_RETRY)) --report=aggregate $(BENCH_ARGS)
 
 bench: $(PHPBENCH)
-	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --ref=$(BENCH_TAG) --report=aggregate $(BENCH_ARGS)
+	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --ref=$(BENCH_TAG) $(if $(BENCH_RETRY),--retry-threshold=$(BENCH_RETRY)) --report=aggregate $(BENCH_ARGS)
 
 .PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench
 
