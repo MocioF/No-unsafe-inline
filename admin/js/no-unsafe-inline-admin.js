@@ -859,6 +859,20 @@ jQuery(document).ready(function ($) {
     const matrix = [];
     const row = [];
 
+    // The text field of the base rules of a directive (only enabled directives have one).
+    function baseRuleField(directive) {
+      return $(document.getElementById("no-unsafe-inline-base-rule[" + directive + "_base_rule]"));
+    }
+
+    // The sources in a base rule field.
+    function baseRuleSources($field) {
+      return String($field.val()).split(/\s+/).filter(
+        function (source) {
+          return "" !== source;
+        }
+      );
+    }
+
     // Populate -src input field on checkbox check.
     $("input[type='checkbox'][name*='bulk-select[]']").on("change",
       function () {
@@ -869,31 +883,22 @@ jQuery(document).ready(function ($) {
           .find("td:nth-child(2)")
           .clearText();
         var source = $chk.parent().parent().find("td:nth-child(3)").clearText();
-        var textboxId =
-          "no-unsafe-inline-base-rule\\[" + directive + "_base_rule\\]";
+        var $field = baseRuleField(directive);
+        if (0 === $field.length) {
+          return;
+        }
+        var sources = baseRuleSources($field);
         if ($chk.prop("checked")) {
-          $("#" + textboxId).val($("#" + textboxId).val() + " " + source);
-          $("#" + textboxId).val(
-            uniqueOrdered(
-              $("#" + textboxId)
-                .val()
-                .trim()
-            )
-          );
+          sources.push(source);
         } else {
-          $("#" + textboxId).val(
-            $("#" + textboxId)
-              .val()
-              .replace(source, "")
-          );
-          $("#" + textboxId).val(
-            uniqueOrdered(
-              $("#" + textboxId)
-                .val()
-                .trim()
-            )
+          // Remove the whole source, not a part of another one.
+          sources = sources.filter(
+            function (item) {
+              return item !== source;
+            }
           );
         }
+        $field.val(uniqueOrdered(sources.join(" ")));
       }
     );
 
@@ -912,30 +917,14 @@ jQuery(document).ready(function ($) {
       }
     );
 
-    const managedDirectives = [
-      "base-uri",
-      "default-src",
-      "script-src",
-      "style-src",
-      "font-src",
-      "img-src",
-      "frame-src",
-      "media-src",
-      "object-src",
-      "connect-src",
-      "manifest-src",
-      "worker-src",
-      "form-action"
-    ];
-    var srcDirectiveId;
-    managedDirectives.forEach(
-      function (directive) {
-        srcDirectiveId =
-          "no-unsafe-inline-base-rule\\[" + directive + "_base_rule\\]";
-        const SetSources = $("#" + srcDirectiveId)
-          .val()
-          .split(" ");
-        SetSources.forEach(
+    // Check the suggested sources already in the base rules, for every directive shown in the page.
+    $("input[type='text'][id^='no-unsafe-inline-base-rule[']").each(
+      function () {
+        var $field = $(this);
+        var directive = String($field.attr("id"))
+          .replace(/^no-unsafe-inline-base-rule\[/, "")
+          .replace(/_base_rule\]$/, "");
+        baseRuleSources($field).forEach(
           function (source) {
             matrix.forEach(
               function (element, index) {

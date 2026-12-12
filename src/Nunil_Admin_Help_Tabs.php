@@ -349,7 +349,7 @@ class Nunil_Admin_Help_Tabs {
 			. '</b></p>';
 
 		$content['nunil-tools-capture']    = '<p>'
-			. esc_html__( 'By enabling the option to capture tags, the pages of your site will be processed before being sent to the browser and the scripts and style sheets contained in them are extracted from the pages.', 'no-unsafe-inline' )
+			. esc_html__( 'By enabling the option to capture tags, the pages of your site will be processed before being sent to the browser and the inline scripts and styles and the external resources they load (scripts, style sheets, images, fonts, media, frames, form destinations and the other sources of the enabled directives) are extracted from the pages.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'During this phase, the server will have to withstand a higher than normal workload and the use of the site may be slowed down.', 'no-unsafe-inline' )
@@ -443,7 +443,7 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'For each CSP directive there is a link to the "Content Security Policy Level 3" specification section which I invite you to consult if in doubt.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
-			. esc_html__( 'In the table at the bottom of the page you will find some suggested sources which, if included in your CSP policy, would authorize the execution of external scripts captured while viewing the pages of your site; selecting the records of the table, these sources will be respectively inserted and removed from the corresponding directives.', 'no-unsafe-inline' )
+			. esc_html__( 'In the table at the bottom of the page you will find some suggested sources which, if included in your CSP policy, would authorize the external resources captured while viewing the pages of your site (for every enabled directive: scripts, styles, images, frames, form destinations and so on); selecting the records of the table, these sources will be respectively inserted and removed from the corresponding directives.', 'no-unsafe-inline' )
 			. '<br>'
 			. esc_html__( 'The format of the sources is determined by the "External hosts identification" option which, however, does not limit the ability to manually insert elements in directives not listed in the table.', 'no-unsafe-inline' )
 			. '<p>'
@@ -458,12 +458,16 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'We cannot detect every needed source for all active directives, so if you have known sources you need (for worker-src connect-src frame-ancestors etc..) please add them here manually.', 'no-unsafe-inline' )
+			. '<br>'
+			. esc_html__( 'For connect-src, the pages only show the URLs in the ping attribute of links and the resources preloaded with <link rel="preload" as="fetch">: the requests made by scripts (fetch, XMLHttpRequest, WebSocket) are found only by the violation reports, while the test policy is active.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p><b>'
 			. esc_html__( 'Remember to save your settings before exiting this tab.', 'no-unsafe-inline' )
 			. '</b></p>';
 		$content['nunil-external-main']           = '<p>'
 			. esc_html__( 'In the table on this page you can view all the scripts and styles inserted in your site as files external to the html page.', 'no-unsafe-inline' )
+			. '<br>'
+			. esc_html__( 'The table also lists the other external resources found in your pages for the enabled directives: images (also the poster of videos), fonts, media, frames, objects, preloaded and prefetched resources, form destinations (form-action), the base URL (base-uri) and the URLs pinged by links (connect-src). The tag "v-capt" marks the resources found by the violation reports.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'The table shows the CSP directive used to authorize the execution of the script or the insertion of the style, the html tag used for this purpose in your pages, the URI of the resource (including the query) with which it is inserted in yours pages, if and which SHA hashes have been calculated on the resource and if the resource is included in the whitelist of those authorized by you or not.', 'no-unsafe-inline' )
@@ -477,6 +481,9 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'If the browser supports CSP3, the presence of the hashes will cause the browser to ignore the <host-source> entered in base-src (necessary for backwards compatibility with browsers that do not support CSP3).', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'The whitelist is used for the hashes and the Subresource Integrity of external scripts and style sheets. Resources of the other directives (images, frames, form destinations etc.) are allowed by the sources set in the "Base rules" tab, where the table at the bottom of the page suggests them.', 'no-unsafe-inline' )
 			. '</p>';
 		$content['nunil-external-hash']           = '<p>'
 			. esc_html__( 'Content Security Policy Level 3 requires browsers to use Subresource Integrity (SRI) for external styles and scripts.', 'no-unsafe-inline' )
@@ -525,6 +532,7 @@ class Nunil_Admin_Help_Tabs {
 			. '</ul></p>'
 			. '<p>'
 			. esc_html__( 'In the "Script" column, you can see the script or style detected in the pages of your site.', 'no-unsafe-inline' ) . '<br>'
+			. esc_html__( 'The <script> elements that browsers do not run are not captured: their type is not JavaScript, module, importmap or speculationrules (for example application/ld+json or text/template), so they hold data and the CSP does not apply to them. Data blocks captured by versions of the plugin before 1.3.1 can be deleted.', 'no-unsafe-inline' ) . '<br>'
 			. esc_html__( 'By examining its contents, you can make certain it is a legitimate script or style and not code injected by an attacker when the capture option is on.', 'no-unsafe-inline' ) . '</strong>'
 			. '</p>'
 			. '<p>'

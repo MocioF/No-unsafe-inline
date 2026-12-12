@@ -217,6 +217,7 @@ No.
 * New captured tags for the form-action directive (<form action>, <button formaction>, <input formaction>) and for the base-uri directive (<base href>): before, the sources of these directives were found only by the CSP violation reports (form-action) or not found (base-uri)
 * javascript: URLs are no longer captured as sources: they run inline code, that is governed by script-src
 * <script> data blocks (a type that is not JavaScript, module, importmap or speculationrules, e.g. application/ld+json or text/template) are no longer captured nor get a nonce or hash: browsers do not run them and the CSP does not apply to them. Before, only text/html and text/template were left out
+* Fixed the table of suggested sources in the "Base rules" tab: the sources already set were not checked for child-src and prefetch-src, a disabled directive stopped the check for all the others, and removing a source could delete part of another one. Updated the help of the capture, base rules, external and inline tabs
 * Tested up to WordPress 7.2 and PHP 8.6
 * Development: replaced JSHint with ESLint; CI now runs PHPCS, PHPStan, ESLint and the multisite tests; updated npm dependencies
 * Development: added benchmarks (deterministic counters and PHPBench) and a golden master test of the output, see tests/benchmark/README.md

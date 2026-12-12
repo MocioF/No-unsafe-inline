@@ -1,14 +1,14 @@
-# Copyright (C) 2022 Giuseppe Foti
+# Copyright (C) 2026 Giuseppe Foti
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: No unsafe-inline 1.0.0\n"
+"Project-Id-Version: No unsafe-inline 1.3.1-dev\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/no-unsafe-inline\n"
-"POT-Creation-Date: 2022-03-30 22:54:26+00:00\n"
+"POT-Creation-Date: 2026-12-12 13:19:00+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"PO-Revision-Date: 2022-MO-DA HO:MI+ZONE\n"
+"PO-Revision-Date: 2026-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: en\n"
@@ -22,335 +22,183 @@ msgstr ""
 "X-Poedit-SearchPath-0: .\n"
 "X-Poedit-Bookmarks: \n"
 "X-Textdomain-Support: yes\n"
-"X-Generator: grunt-wp-i18n 1.0.3\n"
+"X-Generator: grunt-wp-i18n 1.0.4\n"
 
-#: admin/class-no-unsafe-inline-admin.php:170
+#: admin/class-no-unsafe-inline-admin.php:144
 msgid "Support"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:177
+#: admin/class-no-unsafe-inline-admin.php:151
 msgid "Leave a review"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:192
-#: admin/class-no-unsafe-inline-admin.php:1930
+#: admin/class-no-unsafe-inline-admin.php:166
+#: admin/class-no-unsafe-inline-admin.php:2358
 msgid "Settings"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:193
+#: admin/class-no-unsafe-inline-admin.php:167
 msgid "Documentation"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:257
+#: admin/class-no-unsafe-inline-admin.php:393
 msgid "Management of no-unsafe-inline settings"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:258
+#: admin/class-no-unsafe-inline-admin.php:394
 msgid "CSP settings"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:294
+#: admin/class-no-unsafe-inline-admin.php:430
 msgid "External scripts per page"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:305
+#: admin/class-no-unsafe-inline-admin.php:441
 msgid "Inline scripts per page"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:316
+#: admin/class-no-unsafe-inline-admin.php:452
 msgid "Events per page"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:345 src/Nunil_Admin_Help_Tabs.php:622
+#: admin/class-no-unsafe-inline-admin.php:463
+msgid "Logs per page"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:496
+#: admin/partials/no-unsafe-inline-admin-options.php:18
+#: src/Nunil_Admin_Help_Tabs.php:633
 msgid "Directives managed"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:372 src/Nunil_Admin_Help_Tabs.php:237
+#: admin/class-no-unsafe-inline-admin.php:527 src/Nunil_Admin_Help_Tabs.php:237
 #. translators: %s is the CSP -src directive, as script-src.
 msgid "External source identification"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:379
+#: admin/class-no-unsafe-inline-admin.php:538
 msgid "External sources, base identification"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:388
-msgid "Use single hashes in directives:"
+#: admin/class-no-unsafe-inline-admin.php:547
+msgid "External source csp mode:"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:419
-msgid "Whenever is possible"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:428 src/Nunil_Admin_Help_Tabs.php:689
+#: admin/class-no-unsafe-inline-admin.php:584 src/Nunil_Admin_Help_Tabs.php:711
 msgid "Select which hashes to use"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:435
-#: admin/class-no-unsafe-inline-admin.php:1330
-#: admin/partials/class-no-unsafe-inline-external-list.php:379
-#: src/Nunil_Admin_Help_Tabs.php:744
+#: admin/class-no-unsafe-inline-admin.php:591
+#: admin/class-no-unsafe-inline-admin.php:1710
+#: admin/partials/class-no-unsafe-inline-external-list.php:431
+#: src/Nunil_Admin_Help_Tabs.php:766
 msgid "sha256"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:443
-#: admin/class-no-unsafe-inline-admin.php:1337
-#: admin/partials/class-no-unsafe-inline-external-list.php:380
-#: src/Nunil_Admin_Help_Tabs.php:745
+#: admin/class-no-unsafe-inline-admin.php:597
+msgid "Use sha256 hashes in csp and integrity attribute."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:603
+#: admin/class-no-unsafe-inline-admin.php:1717
+#: admin/partials/class-no-unsafe-inline-external-list.php:432
+#: src/Nunil_Admin_Help_Tabs.php:767
 msgid "sha384"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:451
-#: admin/class-no-unsafe-inline-admin.php:1344
-#: admin/partials/class-no-unsafe-inline-external-list.php:381
-#: src/Nunil_Admin_Help_Tabs.php:746
+#: admin/class-no-unsafe-inline-admin.php:609
+msgid "Use sha384 hashes in csp and integrity attribute."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:615
+#: admin/class-no-unsafe-inline-admin.php:1724
+#: admin/partials/class-no-unsafe-inline-external-list.php:433
+#: src/Nunil_Admin_Help_Tabs.php:768
 msgid "sha512"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:460 src/Nunil_Admin_Help_Tabs.php:269
-#: src/Nunil_Admin_Help_Tabs.php:713
+#: admin/class-no-unsafe-inline-admin.php:621
+msgid "Use sha512 hashes in csp and integrity attribute."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:628 src/Nunil_Admin_Help_Tabs.php:269
+#: src/Nunil_Admin_Help_Tabs.php:735
 msgid "Use Subresource Integrity"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:467
+#: admin/class-no-unsafe-inline-admin.php:639
 msgid "SRI for <script>"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:475
-msgid "SRI for <link>"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:484
-#: admin/class-no-unsafe-inline-admin.php:491 src/Nunil_Admin_Help_Tabs.php:277
-#: src/Nunil_Admin_Help_Tabs.php:739
-msgid "Inline script mode"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:500 src/Nunil_Admin_Help_Tabs.php:285
-msgid "Misc options"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:507
-msgid "Use sctrict-dynamic in <script>"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:515
-msgid "Set upgrade-insecure-requests directive"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:523
-msgid "Enforce policy in admin"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:532
-#. translators: %s is unsafe-hashes link to w3.org site.
-msgid "Use '%s' for JS event handlers attributes of HTML elements. (Say NO)"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:542
-#. translators: %1$s is setAttribute link, %2$s is jQuery htmlPrefilte link.
-msgid "Fix the use of %1$s in 3th party libraries and override %2$s"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:553
-msgid ""
-"Add to the database the scripts authorized by classification in a "
-"whitelisted cluster."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:561
-msgid ""
-"Define the max response HTTP header size, based on your server / hosting "
-"provider."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:570
-msgid "Violations report options"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:577
-msgid "Report CSP violations to endpoints"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:585
-msgid "Group name"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:593
-msgid "Max age"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:601
-msgid "Endpoints"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:610
-#: admin/class-no-unsafe-inline-admin.php:1936
-msgid "Logs"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:617
-msgid "Log driver"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:625
-msgid "Log level"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:634 src/Nunil_Admin_Help_Tabs.php:858
-msgid "Deactivation options"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:641
-msgid "Remove tables"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:649
-msgid "Remove options"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:671
-msgid "No unsafe-inline tools"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:678 src/Nunil_Admin_Help_Tabs.php:69
-msgid "Enable tag capture"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:686 src/Nunil_Admin_Help_Tabs.php:85
-msgid "Test current csp policy"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:694 src/Nunil_Admin_Help_Tabs.php:93
-msgid "Enable csp protection"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:719
-msgid "Base CSP rules"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:733
-#. translators: %s is the CSP directive, like script-src.
-msgid "Base rules for the %s directive."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:741
-#. translators: %s is the CSP directive, like script-src.
-msgid "Base %s sources"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1010
-msgid "Select the CSP directives that you want to manage with this plugin."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1036
-#. translators: %s is a CSP directory link on w3.org specs for CSP3.
-msgid "Enable managing of the %s directive."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1047
-msgid "Select how to identify external hosts."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1066
-msgid "resource (eg. https://www.example.org/script.js)"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1073
-msgid "scheme-host (eg. https://www.example.org)"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1079
-msgid "host (eg. www.example.org)"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1086
-msgid "domain (eg *.example.org)"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1099
-msgid "Select directives in which you want to use hashes in addition to base rules."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1117
-msgid "Add hashes in script-src."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1136
-msgid "Add hashes in style-src."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1155
-msgid "Add hashes in img-src."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1174
-msgid "Add hashes in all directives where possible."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1185
-msgid "Select algos to be used in external resource identification"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1203
-msgid "Add sha256 in csp and integrity attribute."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1222
-msgid "Add sha384 in csp and integrity attribute."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1241
-msgid "Add sha512 in csp and integrity attribute."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1254
-#. translators: Subresource Integrity link.
-msgid "Options to use %s"
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1274
+#: admin/class-no-unsafe-inline-admin.php:645
 msgid "Add integrity attribute to external resources loaded by <script> tag."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1293
+#: admin/class-no-unsafe-inline-admin.php:651
+msgid "SRI for <link>"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:657
 msgid "Add integrity attribute to external resources loaded by <link> tag."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1304
-msgid "Select how to identify whitelisted inline scripts."
+#: admin/class-no-unsafe-inline-admin.php:664
+#: admin/class-no-unsafe-inline-admin.php:675 src/Nunil_Admin_Help_Tabs.php:277
+#: src/Nunil_Admin_Help_Tabs.php:761
+msgid "Inline script mode"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1323
-#: src/Nunil_Admin_Help_Tabs.php:743
-msgid "nonce"
+#: admin/class-no-unsafe-inline-admin.php:684
+#: admin/partials/no-unsafe-inline-admin-options.php:21
+#: src/Nunil_Admin_Help_Tabs.php:285
+msgid "Misc options"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1357
-msgid "Misc options."
+#: admin/class-no-unsafe-inline-admin.php:695
+msgid "Use strict-dynamic for <script>"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1376
+#: admin/class-no-unsafe-inline-admin.php:702
 #. translators: strict-dynamic link.
-msgid "Add %s in script-src."
+msgid "Add %s in script-src and default-src."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1378
+#: admin/class-no-unsafe-inline-admin.php:704
 #. translators: %1$s and %2$s are link to external websites.
 msgid "This is only partially supported in Mozilla/Firefox. Read %1$s and %2$s"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1403
+#: admin/class-no-unsafe-inline-admin.php:713
+msgid "Set upgrade-insecure-requests directive"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:720
 #. translators: upgrade-insecure-requests link.
 msgid "Set the CSP directive: %s"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1424
-msgid "Enforce CSP policy when true === is_admin()."
+#: admin/class-no-unsafe-inline-admin.php:726
+msgid "Enforce policy in admin"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1445
-#: src/Nunil_Admin_Help_Tabs.php:785
+#: admin/class-no-unsafe-inline-admin.php:732
+msgid "Enforce the policy when true === is_admin()."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:738
+msgid "Collect data in admin pages"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:744
+msgid "Capture data when true === is_admin()."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:751
+#. translators: %s is unsafe-hashes link to w3.org site.
+msgid "Use '%s' for JS event handlers attributes of HTML elements. (Say NO)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:757 src/Nunil_Admin_Help_Tabs.php:815
 msgid ""
 "The 'unsafe-hashes' Content Security Policy (CSP) keyword allows the "
 "execution of inline scripts within a JavaScript event handler attribute of "
@@ -358,482 +206,981 @@ msgid ""
 "HTML attributes without 'unsafe-hashes'."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1466
-msgid ""
-"Global replacing Element.setAttribute() with Element.style.property = val "
-"and override jQuery htmlPrefilter() for CSP-safe applying of inline styles."
+#: admin/class-no-unsafe-inline-admin.php:765
+#. translators: %1$s is setAttribute link, %2$s is jQuery htmlPrefilte link.
+msgid "Fix the use of %1$s in 3th party libraries and override %2$s"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1487
+#: admin/class-no-unsafe-inline-admin.php:776
+msgid ""
+"Add to the database the scripts authorized by classification in a "
+"whitelisted cluster."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:782
 msgid "Add auto-authorized scripts in db."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1506
+#: admin/class-no-unsafe-inline-admin.php:788
+msgid ""
+"Define the max response HTTP header size, based on your server / hosting "
+"provider."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:796 src/Nunil_Admin_Help_Tabs.php:853
+msgid "Trusted Types API"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:808
+#. translators: %s is require-trusted-types-for link to w3.org site.
+msgid "Add require-trusted-types-for 'script'"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:816
+#. translators: %s is require-trusted-types-for link to w3.org site.
+msgid ""
+"'%s' directive configures the Trusted Types framework for all the injection "
+"sinks of certain groups in a current realm. Currently, only the enforcement "
+"for DOM XSS injection sinks is specified, so the only value admitted is "
+"'script'."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:827
+msgid "Add trusted-types"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:835
+#. translators: %s is trusted-types link to w3.org site.
+msgid "'%s' controls the creation of Trusted Type policies."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:843
+msgid "trusted-types value (Trusted Types policy names, and keywords)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:852
+msgid "Violations report options"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:863
+msgid "Report CSP violations to endpoints"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:873
+#. translators: %1$s is report-uri link.
+msgid "Use %1$s reporting directive (deprecated)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:881
+msgid "Use the report-uri directive to send reports to a URI."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:889
+#. translators: %1$s is report-uri link.
+msgid "Use %1$s reporting directive"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:897
+msgid "Use the report-to directive to send reports to a URI."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:903
+#: admin/class-no-unsafe-inline-admin.php:1980
+msgid "CSP Reporting Endpoint Name"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:913
+#. translators: %1$s is report-uri link.
+msgid "Add the %1$s response header field to define the reporting endpoints."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:921
+msgid ""
+"Add the Reporting-Endpoints response header field to define a set of "
+"reporting endpoints for a document or a worker script."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:922
+msgid "This is a standard feature included in the Reporting API v1."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:930
+#. translators: %1$s is report-uri link.
+msgid ""
+"Add the %1$s response header field to define the reporting endpoints "
+"(legacy and deprecated)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:939
+msgid ""
+"Add the Report-To response header field to instruct the user agent to store "
+"a reporting endpoints for an origin."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:940
+msgid ""
+"This is a legacy and deprecated feature, never standardized and included in "
+"the Reporting API v0."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:942
+#. translators: %s is a link.
+msgid "See %s."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:950
+msgid "Max age"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:958
+msgid "Endpoints"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:967
+#: admin/class-no-unsafe-inline-admin.php:2364
+#: admin/partials/no-unsafe-inline-admin-options.php:23
+msgid "Logs"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:978
+msgid "Log driver"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:986
+msgid "Log level"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:995
+#: admin/partials/no-unsafe-inline-admin-options.php:24
+#: src/Nunil_Admin_Help_Tabs.php:1016
+msgid "Deactivation options"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1006
+msgid "Remove tables"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1014
+msgid "Remove options"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1036
+msgid "No unsafe-inline tools"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1043 src/Nunil_Admin_Help_Tabs.php:69
+msgid "Enable tag capture"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1051 src/Nunil_Admin_Help_Tabs.php:85
+msgid "Test current csp policy"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1059 src/Nunil_Admin_Help_Tabs.php:93
+msgid "Enable csp protection"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1084
+msgid "Base CSP rules"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1098
+#. translators: %s is the CSP directive, like script-src.
+msgid "Base rules for the %s directive."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1106
+#. translators: %s is the CSP directive, like script-src.
+msgid "Base %s sources"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1135
+msgid "The wp-option no-unsafe-inline is not an array"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1241
+msgid ""
+"Subresource Integrity for scripts has been enabled: with hashes for "
+"external scripts, browsers allow a script only if it has an integrity "
+"attribute with the same hash."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1480
+msgid "Select the CSP directives that you want to manage with this plugin."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1509
+#. translators: %s is a CSP directory link on w3.org specs for CSP3.
+msgid "Enable managing of the %s directive."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1520
+msgid "Select how to identify external hosts."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1539
+msgid "resource (eg. https://www.example.org/script.js)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1546
+msgid "scheme-host (eg. https://www.example.org)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1553
+msgid "host (eg. www.example.org)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1560
+msgid "domain (eg *.example.org)"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1573
+msgid "Select CSP mode for selected directives."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1590
+#: admin/class-no-unsafe-inline-admin.php:1619
+#: admin/class-no-unsafe-inline-admin.php:1703
+#: src/Nunil_Admin_Help_Tabs.php:765
+msgid "nonce"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1596
+#: admin/class-no-unsafe-inline-admin.php:1644
+msgid "hash"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1602
+#: admin/class-no-unsafe-inline-admin.php:1625
+#: admin/class-no-unsafe-inline-admin.php:1650
+msgid "none"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1660
+msgid "Select algos to be used in external resource identification"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1672
+#. translators: Subresource Integrity link.
+msgid "Options to use %s"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1684
+msgid "Select how to identify whitelisted inline scripts."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1737
+msgid "Misc options."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1757
+msgid ""
+"Globally replace Element.setAttribute() with Element.style.property = val, "
+"Element.insertAdjacentHTML(), Element.innerHTML setter, Node.appendChild(), "
+"Node.insertBefore() and override jQuery htmlPrefilter() for CSP-safe "
+"applying of inline styles."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1758
+msgid ""
+"This cannot avoid CSP errors triggered by react-dom.js using innerHTML "
+"because it's overrided by react itself."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1789
 msgid ""
 "Write here the HTTP Response Header Size Limit allowed by your server (in "
 "bytes). See: "
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1518
+#: admin/class-no-unsafe-inline-admin.php:1801
+msgid "Trusted Types API."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1813
+msgid ""
+"Specify here the Trusted Types policy names to be whitelisted in the "
+"trusted-types CSP directive, separated by a space. Example: \"default "
+"myPolicy\"."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1814
+msgid ""
+"An empty directive value indicates policies may not be created, and sinks "
+"expect Trusted Type values, i.e. no DOM XSS injection sinks can be used at "
+"all."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1829
+msgid ""
+"Set an empty directive value (no policies allowed). Note that 'none' has no "
+"effect unless it is the only expression in the directive value."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1830
+msgid "Allow duplicate policy names."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:1841
 msgid "Plugin logs"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1572
+#: admin/class-no-unsafe-inline-admin.php:1895
 msgid "Violation reports options."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1592
+#: admin/class-no-unsafe-inline-admin.php:1915
 msgid "Use report-to and report-uri."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1616
+#: admin/class-no-unsafe-inline-admin.php:1971
 msgid ""
-"Optional. If a group name is not specified, the endpoints' group is given "
-"the name of \"csp-endpoint\"."
+"This is the value set for the report-to directive inside the "
+"Content-Security-Policy HTTP header."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1640
+#: admin/class-no-unsafe-inline-admin.php:1984
 msgid ""
-"Required. A non-negative integer that defines the lifetime of the endpoint "
-"in seconds (how long the browser should use the endpoint and report errors "
-"to it). A value of \"0\" will cause the endpoint group to be removed from "
-"the user agent’s reporting cache."
+"This value will reference to all the endpoints set in the list if it is "
+"defined in the Report-To response header or will be used for the first "
+"endpoint if it is defined in the Reporting-Endpoints header field."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1665
+#: admin/class-no-unsafe-inline-admin.php:1986
+msgid ""
+"Optional. If a value is not defined, will be used the token "
+"\"csp-endpoint\"."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2014
+msgid "Max-Age"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2017
+msgid ""
+"Required for Report-To (ignored by Reporting-Endpoints). A non-negative "
+"integer that defines the lifetime of the endpoint in seconds (how long the "
+"browser should use the endpoint and report errors to it). A value of \"0\" "
+"will cause the endpoint group to be removed from the user agent’s reporting "
+"cache."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2038
+msgid "Required. A list of URLs and names that specify of your report collectors."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2041
+msgid ""
+"You can add multiple endpoints, but only the first one will be used for CSP "
+"violation reports if the Reporting-Endpoints header field is defined."
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2067
+#: admin/class-no-unsafe-inline-admin.php:2082
+msgid "endpoint URL"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2070
+#: admin/class-no-unsafe-inline-admin.php:2083
+msgid "endpoint name"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2071
 msgid "Add a new endpoint"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1668
-msgid ""
-"Required. An array of JSON objects that specify the actual URL of your "
-"report collector."
-msgstr ""
-
-#: admin/class-no-unsafe-inline-admin.php:1703
+#: admin/class-no-unsafe-inline-admin.php:2127
 msgid "Deactivation options."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1723
+#: admin/class-no-unsafe-inline-admin.php:2147
 msgid "Remove data tables from DB on single site plugin deactivation."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1744
+#: admin/class-no-unsafe-inline-admin.php:2168
 msgid "Remove plugin options from DB on single site plugin deactivation."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1758
+#: admin/class-no-unsafe-inline-admin.php:2182
 msgid "Manage plugin tools."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1778
+#: admin/class-no-unsafe-inline-admin.php:2202
 msgid "Enable tag capturing on this site."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1799
+#: admin/class-no-unsafe-inline-admin.php:2223
 msgid "Test policy with Content-Security-Policy-Report-Only."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1820
+#: admin/class-no-unsafe-inline-admin.php:2244
 msgid "Enable CSP protection."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1834
+#: admin/class-no-unsafe-inline-admin.php:2258
 msgid ""
 "Input here the base sources allowed for each CSP -src directive and rules "
 "for document and navigation directives."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1836
+#: admin/class-no-unsafe-inline-admin.php:2260
 msgid ""
 "You can populate some of these fields by ticking the checkboxes in the "
 "table at the bottom of the page."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1881
+#: admin/class-no-unsafe-inline-admin.php:2305
 msgid "No unsafe-inline Settings"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1887
+#: admin/class-no-unsafe-inline-admin.php:2311
 #. translators: %1$s is the opening a tag %2$s is the closing a tag.
 msgid "All the settings are described in the %1$sinline help%2$s."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1903
+#: admin/class-no-unsafe-inline-admin.php:2328
 msgid "Tools"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1908
+#: admin/class-no-unsafe-inline-admin.php:2334
 msgid "Base rules"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1913
+#: admin/class-no-unsafe-inline-admin.php:2340
 msgid "External whitelist"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1918
+#: admin/class-no-unsafe-inline-admin.php:2346
 msgid "Inline whitelist"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:1924
+#: admin/class-no-unsafe-inline-admin.php:2352
 msgid "Events whitelist"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2058
+#: admin/class-no-unsafe-inline-admin.php:2486
 msgid ""
 "You are using a logger that does not support the Log viewer (supported: "
 "Database)"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2103
-#: admin/class-no-unsafe-inline-admin.php:2132
-#: admin/class-no-unsafe-inline-admin.php:2184
-#: admin/class-no-unsafe-inline-admin.php:2412
-#: admin/partials/class-no-unsafe-inline-events-list.php:94
-#: admin/partials/class-no-unsafe-inline-events-list.php:108
-#: admin/partials/class-no-unsafe-inline-events-list.php:127
-#: admin/partials/class-no-unsafe-inline-events-list.php:146
-#: admin/partials/class-no-unsafe-inline-events-list.php:165
-#: admin/partials/class-no-unsafe-inline-external-list.php:94
-#: admin/partials/class-no-unsafe-inline-external-list.php:108
-#: admin/partials/class-no-unsafe-inline-external-list.php:127
-#: admin/partials/class-no-unsafe-inline-external-list.php:146
-#: admin/partials/class-no-unsafe-inline-external-list.php:165
-#: admin/partials/class-no-unsafe-inline-external-list.php:186
-#: admin/partials/class-no-unsafe-inline-inline-list.php:93
-#: admin/partials/class-no-unsafe-inline-inline-list.php:107
-#: admin/partials/class-no-unsafe-inline-inline-list.php:126
-#: admin/partials/class-no-unsafe-inline-inline-list.php:145
-#: admin/partials/class-no-unsafe-inline-inline-list.php:164
+#: admin/class-no-unsafe-inline-admin.php:2541
+#: admin/class-no-unsafe-inline-admin.php:2891
+#: admin/class-no-unsafe-inline-admin.php:2906
+#: admin/partials/class-no-unsafe-inline-events-list.php:89
+#: admin/partials/class-no-unsafe-inline-external-list.php:91
+#: admin/partials/class-no-unsafe-inline-inline-list.php:88
+msgid "User is not allowed to perform this action"
+msgstr ""
+
+#: admin/class-no-unsafe-inline-admin.php:2556
+#: admin/class-no-unsafe-inline-admin.php:2584
+#: admin/class-no-unsafe-inline-admin.php:2636
+#: admin/class-no-unsafe-inline-admin.php:2865
+#: admin/partials/class-no-unsafe-inline-events-list.php:97
+#: admin/partials/class-no-unsafe-inline-events-list.php:112
+#: admin/partials/class-no-unsafe-inline-events-list.php:131
+#: admin/partials/class-no-unsafe-inline-events-list.php:150
+#: admin/partials/class-no-unsafe-inline-events-list.php:169
+#: admin/partials/class-no-unsafe-inline-external-list.php:99
+#: admin/partials/class-no-unsafe-inline-external-list.php:114
+#: admin/partials/class-no-unsafe-inline-external-list.php:133
+#: admin/partials/class-no-unsafe-inline-external-list.php:152
+#: admin/partials/class-no-unsafe-inline-external-list.php:171
+#: admin/partials/class-no-unsafe-inline-external-list.php:200
+#: admin/partials/class-no-unsafe-inline-inline-list.php:96
+#: admin/partials/class-no-unsafe-inline-inline-list.php:111
+#: admin/partials/class-no-unsafe-inline-inline-list.php:130
+#: admin/partials/class-no-unsafe-inline-inline-list.php:149
+#: admin/partials/class-no-unsafe-inline-inline-list.php:168
 msgid "Nope! Security check failed!"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2142
+#: admin/class-no-unsafe-inline-admin.php:2595
 msgid "DELETE ALL SCRIPTS FROM DATABASE"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2148
+#: admin/class-no-unsafe-inline-admin.php:2601
 msgid "succeded"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2148
+#: admin/class-no-unsafe-inline-admin.php:2601
 msgid "FAILED"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2154
-msgid "cleaned up the database at the user's request"
+#: admin/class-no-unsafe-inline-admin.php:2608
+#: admin/class-no-unsafe-inline-admin.php:2609
+msgid "Eliminated the content of the database at the user's request"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2189
+#: admin/class-no-unsafe-inline-admin.php:2642
 msgid "Pruning data from database"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2193
-msgid "pruned the database at the user's request"
+#: admin/class-no-unsafe-inline-admin.php:2648
+#: admin/class-no-unsafe-inline-admin.php:2649
+msgid "Pruned the database at the user's request"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2251
-#: admin/class-no-unsafe-inline-admin.php:2260
+#: admin/class-no-unsafe-inline-admin.php:2704
+#: admin/class-no-unsafe-inline-admin.php:2713
 msgid "Type"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2252
-#: admin/class-no-unsafe-inline-admin.php:2266
-#: admin/class-no-unsafe-inline-admin.php:2293
-#: admin/class-no-unsafe-inline-admin.php:2308
-#: admin/class-no-unsafe-inline-admin.php:2334
-#: admin/class-no-unsafe-inline-admin.php:2349
-#: admin/class-no-unsafe-inline-admin.php:2375
-#: admin/class-no-unsafe-inline-admin.php:2390
+#: admin/class-no-unsafe-inline-admin.php:2705
+#: admin/class-no-unsafe-inline-admin.php:2719
+#: admin/class-no-unsafe-inline-admin.php:2746
+#: admin/class-no-unsafe-inline-admin.php:2761
+#: admin/class-no-unsafe-inline-admin.php:2787
+#: admin/class-no-unsafe-inline-admin.php:2802
+#: admin/class-no-unsafe-inline-admin.php:2828
+#: admin/class-no-unsafe-inline-admin.php:2843
 msgid "Whitelist"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2253
-#: admin/class-no-unsafe-inline-admin.php:2267
-#: admin/class-no-unsafe-inline-admin.php:2294
-#: admin/class-no-unsafe-inline-admin.php:2309
-#: admin/class-no-unsafe-inline-admin.php:2335
-#: admin/class-no-unsafe-inline-admin.php:2350
-#: admin/class-no-unsafe-inline-admin.php:2376
-#: admin/class-no-unsafe-inline-admin.php:2391
+#: admin/class-no-unsafe-inline-admin.php:2706
+#: admin/class-no-unsafe-inline-admin.php:2720
+#: admin/class-no-unsafe-inline-admin.php:2747
+#: admin/class-no-unsafe-inline-admin.php:2762
+#: admin/class-no-unsafe-inline-admin.php:2788
+#: admin/class-no-unsafe-inline-admin.php:2803
+#: admin/class-no-unsafe-inline-admin.php:2829
+#: admin/class-no-unsafe-inline-admin.php:2844
 msgid "Num."
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2254
-#: admin/class-no-unsafe-inline-admin.php:2268
+#: admin/class-no-unsafe-inline-admin.php:2707
+#: admin/class-no-unsafe-inline-admin.php:2721
 msgid "Num. Clusters"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2262
-#: admin/class-no-unsafe-inline-admin.php:2304
-#: admin/class-no-unsafe-inline-admin.php:2345
-#: admin/class-no-unsafe-inline-admin.php:2386
-#: admin/partials/class-no-unsafe-inline-events-list.php:238
-#: admin/partials/class-no-unsafe-inline-external-list.php:318
-#: admin/partials/class-no-unsafe-inline-inline-list.php:234
+#: admin/class-no-unsafe-inline-admin.php:2715
+#: admin/class-no-unsafe-inline-admin.php:2757
+#: admin/class-no-unsafe-inline-admin.php:2798
+#: admin/class-no-unsafe-inline-admin.php:2839
+#: admin/partials/class-no-unsafe-inline-events-list.php:243
+#: admin/partials/class-no-unsafe-inline-external-list.php:364
+#: admin/partials/class-no-unsafe-inline-inline-list.php:238
 msgid "BL"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2264
-#: admin/class-no-unsafe-inline-admin.php:2306
-#: admin/class-no-unsafe-inline-admin.php:2347
-#: admin/class-no-unsafe-inline-admin.php:2388
-#: admin/partials/class-no-unsafe-inline-events-list.php:243
-#: admin/partials/class-no-unsafe-inline-external-list.php:323
-#: admin/partials/class-no-unsafe-inline-inline-list.php:239
+#: admin/class-no-unsafe-inline-admin.php:2717
+#: admin/class-no-unsafe-inline-admin.php:2759
+#: admin/class-no-unsafe-inline-admin.php:2800
+#: admin/class-no-unsafe-inline-admin.php:2841
+#: admin/partials/class-no-unsafe-inline-events-list.php:248
+#: admin/partials/class-no-unsafe-inline-external-list.php:369
+#: admin/partials/class-no-unsafe-inline-inline-list.php:243
 msgid "WL"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2290
-#: admin/class-no-unsafe-inline-admin.php:2300
-#: admin/class-no-unsafe-inline-admin.php:2331
-#: admin/class-no-unsafe-inline-admin.php:2341
-#: admin/partials/class-no-unsafe-inline-external-list.php:376
-#: admin/partials/class-no-unsafe-inline-inline-list.php:343
+#: admin/class-no-unsafe-inline-admin.php:2743
+#: admin/class-no-unsafe-inline-admin.php:2753
+#: admin/class-no-unsafe-inline-admin.php:2784
+#: admin/class-no-unsafe-inline-admin.php:2794
+#: admin/partials/class-no-unsafe-inline-external-list.php:428
+#: admin/partials/class-no-unsafe-inline-inline-list.php:353
 msgid "Directive"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2291
-#: admin/class-no-unsafe-inline-admin.php:2301
-#: admin/class-no-unsafe-inline-admin.php:2332
-#: admin/class-no-unsafe-inline-admin.php:2342
-#: admin/class-no-unsafe-inline-admin.php:2372
-#: admin/class-no-unsafe-inline-admin.php:2382
+#: admin/class-no-unsafe-inline-admin.php:2744
+#: admin/class-no-unsafe-inline-admin.php:2754
+#: admin/class-no-unsafe-inline-admin.php:2785
+#: admin/class-no-unsafe-inline-admin.php:2795
+#: admin/class-no-unsafe-inline-admin.php:2825
+#: admin/class-no-unsafe-inline-admin.php:2835
 msgid "Tagname"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2292
-#: admin/class-no-unsafe-inline-admin.php:2302
+#: admin/class-no-unsafe-inline-admin.php:2745
+#: admin/class-no-unsafe-inline-admin.php:2755
 msgid "Nonceable"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2333
-#: admin/class-no-unsafe-inline-admin.php:2343
-#: admin/class-no-unsafe-inline-admin.php:2374
-#: admin/class-no-unsafe-inline-admin.php:2384
-#: admin/partials/class-no-unsafe-inline-events-list.php:354
-#: admin/partials/class-no-unsafe-inline-inline-list.php:345
+#: admin/class-no-unsafe-inline-admin.php:2786
+#: admin/class-no-unsafe-inline-admin.php:2796
+#: admin/class-no-unsafe-inline-admin.php:2827
+#: admin/class-no-unsafe-inline-admin.php:2837
+#: admin/partials/class-no-unsafe-inline-events-list.php:365
+#: admin/partials/class-no-unsafe-inline-inline-list.php:355
 msgid "Cluster"
 msgstr ""
 
-#: admin/class-no-unsafe-inline-admin.php:2373
-#: admin/class-no-unsafe-inline-admin.php:2383
+#: admin/class-no-unsafe-inline-admin.php:2826
+#: admin/class-no-unsafe-inline-admin.php:2836
 msgid "Event Attribute"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:65
-msgid "Log entries"
+#: admin/class-no-unsafe-inline-admin.php:2913
+msgid "Search Logs"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-base-rule-list.php:94
+#: admin/class-no-unsafe-inline-admin.php:2928
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:365
+msgid "JSON encoding failed in "
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:95
+#: admin/partials/class-no-unsafe-inline-external-list.php:396
+#: admin/partials/class-no-unsafe-inline-inline-list.php:317
+#. translators: %s is a dumped variable content.
+msgid "Error in column_default( $item, $column_name ). $item is: %s"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:110
+msgid "Created At"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:111
+msgid "Level"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:112
+msgid "Message"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:164
+msgid "All dates"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:175
+msgid "Logs Dates on"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:179
+msgid "Logs Dates until"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:183
+msgid "Logs Dates since"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:207
+msgid "Logs Levels"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:210
+msgid "All Levels"
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-admin-logs-table.php:353
+#. translators: %s is the number of items.
+msgid "%s item"
+msgid_plural "%s items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/partials/class-no-unsafe-inline-base-rule-list.php:96
 msgid "directive"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-base-rule-list.php:95
+#: admin/partials/class-no-unsafe-inline-base-rule-list.php:97
 msgid "source"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:68
-#: admin/partials/class-no-unsafe-inline-events-list.php:237
-#: admin/partials/class-no-unsafe-inline-events-list.php:356
-#: admin/partials/class-no-unsafe-inline-external-list.php:67
-#: admin/partials/class-no-unsafe-inline-external-list.php:317
-#: admin/partials/class-no-unsafe-inline-external-list.php:382
-#: admin/partials/class-no-unsafe-inline-inline-list.php:67
-#: admin/partials/class-no-unsafe-inline-inline-list.php:233
-#: admin/partials/class-no-unsafe-inline-inline-list.php:347
+#: admin/partials/class-no-unsafe-inline-events-list.php:70
+#: admin/partials/class-no-unsafe-inline-events-list.php:242
+#: admin/partials/class-no-unsafe-inline-events-list.php:367
+#: admin/partials/class-no-unsafe-inline-external-list.php:71
+#: admin/partials/class-no-unsafe-inline-external-list.php:363
+#: admin/partials/class-no-unsafe-inline-external-list.php:434
+#: admin/partials/class-no-unsafe-inline-inline-list.php:69
+#: admin/partials/class-no-unsafe-inline-inline-list.php:237
+#: admin/partials/class-no-unsafe-inline-inline-list.php:357
 msgid "WhiteList"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:69
-#: admin/partials/class-no-unsafe-inline-events-list.php:242
-#: admin/partials/class-no-unsafe-inline-external-list.php:322
-#: admin/partials/class-no-unsafe-inline-inline-list.php:68
-#: admin/partials/class-no-unsafe-inline-inline-list.php:238
+#: admin/partials/class-no-unsafe-inline-events-list.php:71
+#: admin/partials/class-no-unsafe-inline-events-list.php:247
+#: admin/partials/class-no-unsafe-inline-external-list.php:368
+#: admin/partials/class-no-unsafe-inline-inline-list.php:70
+#: admin/partials/class-no-unsafe-inline-inline-list.php:242
 msgid "BlackList"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:70
-#: admin/partials/class-no-unsafe-inline-events-list.php:210
-#: admin/partials/class-no-unsafe-inline-external-list.php:70
-#: admin/partials/class-no-unsafe-inline-external-list.php:246
-#: admin/partials/class-no-unsafe-inline-inline-list.php:69
-#: admin/partials/class-no-unsafe-inline-inline-list.php:207
+#: admin/partials/class-no-unsafe-inline-events-list.php:72
+#: admin/partials/class-no-unsafe-inline-events-list.php:215
+#: admin/partials/class-no-unsafe-inline-external-list.php:74
+#: admin/partials/class-no-unsafe-inline-external-list.php:271
+#: admin/partials/class-no-unsafe-inline-inline-list.php:71
+#: admin/partials/class-no-unsafe-inline-inline-list.php:211
 #: src/Nunil_Admin_Help_Tabs.php:146 src/Nunil_Admin_Help_Tabs.php:178
 #: src/Nunil_Admin_Help_Tabs.php:210
 msgid "Delete"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:87
-#: admin/partials/class-no-unsafe-inline-external-list.php:87
-#: admin/partials/class-no-unsafe-inline-inline-list.php:86
-msgid "User is not allowed to perform this action"
-msgstr ""
-
-#: admin/partials/class-no-unsafe-inline-events-list.php:192
-#: admin/partials/class-no-unsafe-inline-inline-list.php:189
+#: admin/partials/class-no-unsafe-inline-events-list.php:197
+#: admin/partials/class-no-unsafe-inline-inline-list.php:193
 msgid "View code"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:272
-#: admin/partials/class-no-unsafe-inline-inline-list.php:267
+#: admin/partials/class-no-unsafe-inline-events-list.php:277
+#: admin/partials/class-no-unsafe-inline-inline-list.php:271
 #: src/Nunil_Admin_Help_Tabs.php:164 src/Nunil_Admin_Help_Tabs.php:196
 msgid "Uncluster"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:290
-#: admin/partials/class-no-unsafe-inline-inline-list.php:284
+#: admin/partials/class-no-unsafe-inline-events-list.php:295
+#: admin/partials/class-no-unsafe-inline-inline-list.php:288
 msgid "View pages"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:350
-#: admin/partials/class-no-unsafe-inline-inline-list.php:342
+#: admin/partials/class-no-unsafe-inline-events-list.php:325
+#. translators: %s is a dumped variable content.
+msgid "Error in column_default( $item, $column_name ). $item is:%s "
+msgstr ""
+
+#: admin/partials/class-no-unsafe-inline-events-list.php:361
+#: admin/partials/class-no-unsafe-inline-inline-list.php:352
 msgid "Script"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:351
-#: admin/partials/class-no-unsafe-inline-external-list.php:377
-#: admin/partials/class-no-unsafe-inline-inline-list.php:344
+#: admin/partials/class-no-unsafe-inline-events-list.php:362
+#: admin/partials/class-no-unsafe-inline-external-list.php:429
+#: admin/partials/class-no-unsafe-inline-inline-list.php:354
 msgid "TagName"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:352
+#: admin/partials/class-no-unsafe-inline-events-list.php:363
 msgid "TagId"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:353
+#: admin/partials/class-no-unsafe-inline-events-list.php:364
 msgid "Event"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:355
-#: admin/partials/class-no-unsafe-inline-inline-list.php:346
+#: admin/partials/class-no-unsafe-inline-events-list.php:366
+#: admin/partials/class-no-unsafe-inline-inline-list.php:356
 msgid "Cl.'s Numerosity"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:357
-#: admin/partials/class-no-unsafe-inline-inline-list.php:348
+#: admin/partials/class-no-unsafe-inline-events-list.php:368
+#: admin/partials/class-no-unsafe-inline-inline-list.php:358
 msgid "Pages"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-events-list.php:358
-#: admin/partials/class-no-unsafe-inline-inline-list.php:349
+#: admin/partials/class-no-unsafe-inline-events-list.php:369
+#: admin/partials/class-no-unsafe-inline-inline-list.php:359
 msgid "Last Seen"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-external-list.php:68
-#: admin/partials/class-no-unsafe-inline-external-list.php:231
+#: admin/partials/class-no-unsafe-inline-external-list.php:72
+#: admin/partials/class-no-unsafe-inline-external-list.php:255
 msgid "Hash"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-external-list.php:69
-#: admin/partials/class-no-unsafe-inline-external-list.php:235
+#: admin/partials/class-no-unsafe-inline-external-list.php:73
+#: admin/partials/class-no-unsafe-inline-external-list.php:259
 msgid "Rehash"
 msgstr ""
 
-#: admin/partials/class-no-unsafe-inline-external-list.php:378
+#: admin/partials/class-no-unsafe-inline-external-list.php:430
 msgid "Resource"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-events.php:19
-#: admin/partials/no-unsafe-inline-inline.php:19
-msgid "Search script"
+#: admin/partials/no-unsafe-inline-admin-options.php:19
+msgid "External sources"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-external.php:19
-msgid "Search resource"
+#: admin/partials/no-unsafe-inline-admin-options.php:20
+#: admin/partials/no-unsafe-inline-tools.php:138
+msgid "Inline scripts"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:20
+#: admin/partials/no-unsafe-inline-admin-options.php:22
+msgid "Violations Reports"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-tools.php:34
 msgid "Trigger Clustering"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:31
+#: admin/partials/no-unsafe-inline-tools.php:45
 msgid "Clustering scripts is important to machine learning."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:33
+#: admin/partials/no-unsafe-inline-tools.php:47
 msgid "You should cluster your scripts when you stop capturing new ones."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:44
+#: admin/partials/no-unsafe-inline-tools.php:58
 msgid "Prune database"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:55
+#: admin/partials/no-unsafe-inline-tools.php:69
 msgid "Prune scripts from the database."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:57
+#: admin/partials/no-unsafe-inline-tools.php:71
 msgid ""
 "This will delete orphaned entries in occurences and reduce scripts "
 "numerosity in clusters."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:68
+#: admin/partials/no-unsafe-inline-tools.php:82
 msgid "Test Classifier"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:79
+#: admin/partials/no-unsafe-inline-tools.php:93
 msgid "Test the classifier."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:81
-msgid "This is just a classifier test to check php-ml settings."
+#: admin/partials/no-unsafe-inline-tools.php:95
+msgid ""
+"This is just a classifier test to check machine learning classifier "
+"settings."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:93
+#: admin/partials/no-unsafe-inline-tools.php:106
 #: src/Nunil_Admin_Help_Tabs.php:101
 msgid "Clean database"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:104
+#: admin/partials/no-unsafe-inline-tools.php:117
 msgid "Clean all scripts from the database."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:106
+#: admin/partials/no-unsafe-inline-tools.php:119
 msgid "This will not clear your settings and base -src csp rules."
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:116
+#: admin/partials/no-unsafe-inline-tools.php:136
 msgid "Total DB Status"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:117
+#: admin/partials/no-unsafe-inline-tools.php:137
 msgid "External scripts"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:118
-msgid "Inline scripts"
-msgstr ""
-
-#: admin/partials/no-unsafe-inline-tools.php:119
+#: admin/partials/no-unsafe-inline-tools.php:139
 msgid "Events scripts"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:120
+#: admin/partials/no-unsafe-inline-tools.php:140
 msgid "Operations Report"
 msgstr ""
 
-#: admin/partials/no-unsafe-inline-tools.php:144
+#: admin/partials/no-unsafe-inline-tools.php:179
 msgid "Operations performed in this section"
 msgstr ""
 
-#: includes/class-no-unsafe-inline-activator.php:65
-msgid "no-unsafe-inline cannot be network activated on very big networks."
+#: admin/partials/no-unsafe-inline-tools.php:183
+msgid "Copy report to clipboard"
 msgstr ""
 
-#: includes/class-no-unsafe-inline-activator.php:73
+#: admin/partials/no-unsafe-inline-tools.php:183
+#: src/Nunil_Admin_Support_Box.php:181
+msgid "Copied to clipboard"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-tools.php:186
+msgid "Clear report content"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-tools.php:186
+msgid "Content cleared"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-tools.php:192
+msgid "Clear report content?"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-tools.php:194
+msgid "Cancel"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-tools.php:195
+msgid "OK"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-whitelist-tables.php:119
+msgid "Search resource"
+msgstr ""
+
+#: admin/partials/no-unsafe-inline-whitelist-tables.php:122
+#: admin/partials/no-unsafe-inline-whitelist-tables.php:125
+msgid "Search script"
+msgstr ""
+
+#: includes/class-no-unsafe-inline-activator.php:49
 #. translators: %1$s is a php version; %2$s is a wp version.
 msgid ""
 "no-unsafe-inline requires minimum php version %1$s and minimum WP version "
 "%2$s."
 msgstr ""
 
-#: public/class-no-unsafe-inline-public.php:315
-#: public/class-no-unsafe-inline-public.php:386
+#: includes/class-no-unsafe-inline-activator.php:61
+#. translators: %s is a list of PHP extensions separated by space.
+msgid ""
+"no-unsafe-inline requires some PHP extensions to work. The following "
+"extension are needed and are not loaded on your server: %s"
+msgstr ""
+
+#: includes/class-no-unsafe-inline-activator.php:72
+#. translators: %s is a list of PHP build options separated by space.
+msgid ""
+"no-unsafe-inline requires PHP to be built with some configure options. It "
+"seems that PHP is built with the following NOT compatible options: %s"
+msgstr ""
+
+#: includes/class-no-unsafe-inline-activator.php:99
+msgid "no-unsafe-inline cannot be network activated on very big networks."
+msgstr ""
+
+#: includes/class-no-unsafe-inline-activator.php:120
+msgid "no-unsafe-inline activation error"
+msgstr ""
+
+#: includes/class-no-unsafe-inline-deactivator.php:57
+msgid "Deactivated plugin."
+msgstr ""
+
+#: includes/class-no-unsafe-inline-deactivator.php:69
+msgid ""
+"Impossible to perform network deactivation on older wp installation with "
+"more than 10000 sites"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:355
+#: public/class-no-unsafe-inline-public.php:400
+msgid "Report-To header could not be encoded in JSON"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:431
+#: public/class-no-unsafe-inline-public.php:448
+#: public/class-no-unsafe-inline-public.php:482
 #. translators: %1$s is the filename of the file that sent headers, %2$d is the
 #. line in filename where headers where sent.
 msgid "CSP headers not sent because headers were sent by %1$s at line %2$d"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:553
+#. translators: %s is &lt;meta http-equiv&gt;.
+msgid "CSP could not be deployed via %s: the page has no <head>"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:596
+msgid "CSP header is too long: please try to use 'nonce' for inline_scripts_mode"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:603
+msgid "CSP header is too long: removed optional-ascii-whitespace"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:616
+msgid "CSP header is too long: img-src was reduced to * (every image allowed)"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:627
+#. translators: %s is &lt;meta http-equiv&gt;.
+msgid ""
+"CSP header is too long: a report-only policy cannot be deployed via %s, so "
+"the policy was not sent"
+msgstr ""
+
+#: public/class-no-unsafe-inline-public.php:645
+#. translators: %s is &lt;meta http-equiv&gt;.
+msgid "CSP header is too long: reduced CSP was deployed via %s"
 msgstr ""
 
 #: src/Nunil_Admin_Help_Tabs.php:61
@@ -881,15 +1228,15 @@ msgstr ""
 msgid "External source base identification"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:253
-msgid "Single hashes for external resources"
+#: src/Nunil_Admin_Help_Tabs.php:253 src/Nunil_Admin_Help_Tabs.php:676
+msgid "External source csp mode"
 msgstr ""
 
 #: src/Nunil_Admin_Help_Tabs.php:261
 msgid "SHA algos for hashes."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:293 src/Nunil_Admin_Help_Tabs.php:835
+#: src/Nunil_Admin_Help_Tabs.php:293 src/Nunil_Admin_Help_Tabs.php:900
 msgid "Violations report"
 msgstr ""
 
@@ -968,8 +1315,10 @@ msgstr ""
 #: src/Nunil_Admin_Help_Tabs.php:352
 msgid ""
 "By enabling the option to capture tags, the pages of your site will be "
-"processed before being sent to the browser and the scripts and style sheets "
-"contained in them are extracted from the pages."
+"processed before being sent to the browser and the inline scripts and "
+"styles and the external resources they load (scripts, style sheets, images, "
+"fonts, media, frames, form destinations and the other sources of the "
+"enabled directives) are extracted from the pages."
 msgstr ""
 
 #: src/Nunil_Admin_Help_Tabs.php:355
@@ -1126,24 +1475,25 @@ msgstr ""
 #: src/Nunil_Admin_Help_Tabs.php:446
 msgid ""
 "In the table at the bottom of the page you will find some suggested sources "
-"which, if included in your CSP policy, would authorize the execution of "
-"external scripts captured while viewing the pages of your site; selecting "
-"the records of the table, these sources will be respectively inserted and "
-"removed from the corresponding directives."
+"which, if included in your CSP policy, would authorize the external "
+"resources captured while viewing the pages of your site (for every enabled "
+"directive: scripts, styles, images, frames, form destinations and so on); "
+"selecting the records of the table, these sources will be respectively "
+"inserted and removed from the corresponding directives."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:447
+#: src/Nunil_Admin_Help_Tabs.php:448
 msgid ""
 "The format of the sources is determined by the \"External hosts "
 "identification\" option which, however, does not limit the ability to "
 "manually insert elements in directives not listed in the table."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:449
+#: src/Nunil_Admin_Help_Tabs.php:450
 msgid "Avoid adding unsafe directives like 'unsafe-hashes' and 'unsafe-inline'."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:450
+#: src/Nunil_Admin_Help_Tabs.php:452
 msgid ""
 "If some scripts on your site use the eval() function you will be prompted "
 "to insert 'unsafe-eval' in the table. This is not safe, but in order to get "
@@ -1151,36 +1501,54 @@ msgid ""
 "necessary to rewrite the code that uses this function."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:453
+#: src/Nunil_Admin_Help_Tabs.php:455
 msgid ""
 "Do not use the 'strict-dynamic' and 'report-sample' keywords which are "
 "directly managed by the plugin."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:454
+#: src/Nunil_Admin_Help_Tabs.php:457
 msgid ""
 "Do not enter hashes for inline scripts and styles, which are managed "
 "directly by the plugin."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:457
+#: src/Nunil_Admin_Help_Tabs.php:460
 msgid ""
 "We cannot detect every needed source for all active directives, so if you "
 "have known sources you need (for worker-src connect-src frame-ancestors "
 "etc..) please add them here manually."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:460
+#: src/Nunil_Admin_Help_Tabs.php:462
+msgid ""
+"For connect-src, the pages only show the URLs in the ping attribute of "
+"links and the resources preloaded with <link rel=\"preload\" as=\"fetch\">: "
+"the requests made by scripts (fetch, XMLHttpRequest, WebSocket) are found "
+"only by the violation reports, while the test policy is active."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:465
 msgid "Remember to save your settings before exiting this tab."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:463
+#: src/Nunil_Admin_Help_Tabs.php:468
 msgid ""
 "In the table on this page you can view all the scripts and styles inserted "
 "in your site as files external to the html page."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:466
+#: src/Nunil_Admin_Help_Tabs.php:470
+msgid ""
+"The table also lists the other external resources found in your pages for "
+"the enabled directives: images (also the poster of videos), fonts, media, "
+"frames, objects, preloaded and prefetched resources, form destinations "
+"(form-action), the base URL (base-uri) and the URLs pinged by links "
+"(connect-src). The tag \"v-capt\" marks the resources found by the "
+"violation reports."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:473
 msgid ""
 "The table shows the CSP directive used to authorize the execution of the "
 "script or the insertion of the style, the html tag used for this purpose in "
@@ -1190,7 +1558,7 @@ msgid ""
 "authorized by you or not."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:469
+#: src/Nunil_Admin_Help_Tabs.php:476
 msgid ""
 "To authorize external scripts (or styles) you must explicitly whitelist "
 "them (using the link present in each line in the corresponding column, or "
@@ -1198,133 +1566,151 @@ msgid ""
 "button)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:470 src/Nunil_Admin_Help_Tabs.php:559
+#: src/Nunil_Admin_Help_Tabs.php:477 src/Nunil_Admin_Help_Tabs.php:570
 msgid ""
 "Scripts and styles already whitelisted can be excluded by using the "
 "corresponding link or massive action in the same way."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:473
+#: src/Nunil_Admin_Help_Tabs.php:480
 msgid ""
 "If the options for using SRI are set, only the hashes of authorized scripts "
 "and styles will be dynamically inserted in your CSP policy."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:476
+#: src/Nunil_Admin_Help_Tabs.php:483
 msgid ""
 "If the browser supports CSP3, the presence of the hashes will cause the "
 "browser to ignore the <host-source> entered in base-src (necessary for "
 "backwards compatibility with browsers that do not support CSP3)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:479
+#: src/Nunil_Admin_Help_Tabs.php:486
+msgid ""
+"The whitelist is used for the hashes and the Subresource Integrity of "
+"external scripts and style sheets. Resources of the other directives "
+"(images, frames, form destinations etc.) are allowed by the sources set in "
+"the \"Base rules\" tab, where the table at the bottom of the page suggests "
+"them."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:489
 msgid ""
 "Content Security Policy Level 3 requires browsers to use Subresource "
 "Integrity (SRI) for external styles and scripts."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:482
+#: src/Nunil_Admin_Help_Tabs.php:492
 msgid "From CSP3 Specs:"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:485
+#: src/Nunil_Admin_Help_Tabs.php:495
 msgid ""
 "In [CSP2], hash source expressions could only match inlined script, but now "
 "that Subresource Integrity [SRI] is widely deployed, we can expand the "
 "scope to enable externalized JavaScript as well."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:488
+#: src/Nunil_Admin_Help_Tabs.php:498
 msgid ""
 "If multiple sets of integrity metadata are specified for a script, the "
 "request will match a policy’s hash-sources if and only if each item in a "
 "script's integrity metadata matches the policy."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:491
+#: src/Nunil_Admin_Help_Tabs.php:501
 msgid ""
 "When a script or external style is found and inserted into the database, "
 "the SHA hashes for this resource are calculated."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:494
+#: src/Nunil_Admin_Help_Tabs.php:504
 msgid ""
 "In case the resource has been modified you can perform the hash calculation "
 "again."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:495
+#: src/Nunil_Admin_Help_Tabs.php:505
 msgid ""
 "If the hashes could not be calculated at the time the resource was "
 "discovered, you can use the link or massive action to calculate them."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:498
+#: src/Nunil_Admin_Help_Tabs.php:508
 msgid ""
 "You can delete an external resource from your database using the link in "
 "each row of the \"Resource\" column or the commands for bulk action."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:501
+#: src/Nunil_Admin_Help_Tabs.php:511
 msgid ""
 "In the table on this page, you can view all the inline scripts, internal "
 "styles and inline styles present in your site's pages."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:505
+#: src/Nunil_Admin_Help_Tabs.php:515
 msgid ""
 "Inline styles are applied directly to an element in your HTML code. They "
 "use the style attribute, followed by regular CSS properties."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:506
+#: src/Nunil_Admin_Help_Tabs.php:516
 msgid "For example:"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:512
+#: src/Nunil_Admin_Help_Tabs.php:522
 msgid ""
 "Rather than linking an external .css file, HTML files with an internal "
 "stylesheet include a set of rules in their head section. CSS rules are "
 "wrapped in <style> tags, like this:"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:524
+#: src/Nunil_Admin_Help_Tabs.php:534
 msgid ""
 "In the \"Script\" column, you can see the script or style detected in the "
 "pages of your site."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:525
+#: src/Nunil_Admin_Help_Tabs.php:535
+msgid ""
+"The <script> elements that browsers do not run are not captured: their type "
+"is not JavaScript, module, importmap or speculationrules (for example "
+"application/ld+json or text/template), so they hold data and the CSP does "
+"not apply to them. Data blocks captured by versions of the plugin before "
+"1.3.1 can be deleted."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:536
 msgid ""
 "By examining its contents, you can make certain it is a legitimate script "
 "or style and not code injected by an attacker when the capture option is on."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:528
+#: src/Nunil_Admin_Help_Tabs.php:539
 msgid ""
 "Inline styles are authorized by injecting in your pages an internal "
 "stylesheet created on the fly by the plugin and that only includes inline "
 "styles whitelisted through this tab."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:531
+#: src/Nunil_Admin_Help_Tabs.php:542
 msgid ""
 "The table shows the CSP directive used to authorize the execution of the "
 "script or the insertion of the style and the HTML tag used to insert the "
 "inline stuff."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:534
+#: src/Nunil_Admin_Help_Tabs.php:545
 msgid "Cluster:"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:536 src/Nunil_Admin_Help_Tabs.php:585
+#: src/Nunil_Admin_Help_Tabs.php:547 src/Nunil_Admin_Help_Tabs.php:596
 msgid ""
 "The name of the cluster to which the script is assigned is displayed in the "
 "\"Cluster\" column."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:537
+#: src/Nunil_Admin_Help_Tabs.php:548
 msgid ""
 "This name is generated randomly when the database data is processed by the "
 "clustering procedure. The name is not important, but if the column shows "
@@ -1332,56 +1718,56 @@ msgid ""
 "others like it."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:538 src/Nunil_Admin_Help_Tabs.php:587
+#: src/Nunil_Admin_Help_Tabs.php:549 src/Nunil_Admin_Help_Tabs.php:598
 msgid "We aim to cluster together scripts generated by the same backend code."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:539
+#: src/Nunil_Admin_Help_Tabs.php:550
 msgid ""
 "The \"Cl.'s Numerosity\" column indicates the number of elements grouped in "
 "the cluster (if the element does not belong to any cluster, this number is "
 "1)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:542 src/Nunil_Admin_Help_Tabs.php:591
+#: src/Nunil_Admin_Help_Tabs.php:553 src/Nunil_Admin_Help_Tabs.php:602
 msgid ""
 "The \"Whitelist\" column indicates whether the execution of the script or "
 "cluster code is authorized (\"WL\") or not (\"BL\")."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:545 src/Nunil_Admin_Help_Tabs.php:594
+#: src/Nunil_Admin_Help_Tabs.php:556 src/Nunil_Admin_Help_Tabs.php:605
 msgid ""
 "The \"Pages\" column contains a list of the pages where the code (or codes "
 "in the cluster) was seen. The list is visible by opening the select "
 "drop-down."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:548 src/Nunil_Admin_Help_Tabs.php:597
+#: src/Nunil_Admin_Help_Tabs.php:559 src/Nunil_Admin_Help_Tabs.php:608
 msgid ""
 "The \"Last seen\" column shows the date and time of the last time the code "
 "(or one of the codes in the cluster) was detected on the pages of your site."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:549 src/Nunil_Admin_Help_Tabs.php:598
+#: src/Nunil_Admin_Help_Tabs.php:560 src/Nunil_Admin_Help_Tabs.php:609
 msgid ""
 "This information is useful for identifying obsolete code no longer present "
 "on your site (or never legitimately present)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:552
+#: src/Nunil_Admin_Help_Tabs.php:563
 msgid ""
 "The \"Uncluster\" link under the cluster name (if any) in the \"Cluster\" "
 "column allows you to make ungrouped the codes that have been grouped by "
 "removing the cluster from the database."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:555
+#: src/Nunil_Admin_Help_Tabs.php:566
 msgid ""
 "Clusters can only be produced by the clustering procedure, executable from "
 "the tools tab."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:558
+#: src/Nunil_Admin_Help_Tabs.php:569
 msgid ""
 "To authorize inline scripts or internal styles you must explicitly "
 "whitelist them (using the link present in each line in the corresponding "
@@ -1389,38 +1775,38 @@ msgid ""
 "bulk operations button)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:562
+#: src/Nunil_Admin_Help_Tabs.php:573
 msgid ""
 "You can delete an inline script or internal style (or scripts and styles "
 "clustered together) from your database using the link in each row of the "
 "\"Script\" column or the commands for bulk action."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:565
+#: src/Nunil_Admin_Help_Tabs.php:576
 msgid ""
 "Event handlers are scripts that are automatically executed when an event "
 "occurs."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:566
+#: src/Nunil_Admin_Help_Tabs.php:577
 msgid ""
 "Event handlers are embedded in documents as attributes of HTML tags to "
 "which you assign JavaScript code to execute."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:567
+#: src/Nunil_Admin_Help_Tabs.php:578
 msgid ""
 "In the \"Script\" column, you can see the script executed when the event "
 "occurs."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:568
+#: src/Nunil_Admin_Help_Tabs.php:579
 msgid ""
 "By examining its contents, you can make certain it is a legitimate script "
 "and not code injected by an attacker when the capture option is on."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:571
+#: src/Nunil_Admin_Help_Tabs.php:582
 msgid ""
 "Event handler scripts can be authorized either by using the 'unsafe-hashes' "
 "keyword (not recommended, which authorizes all event handlers scripts "
@@ -1429,56 +1815,56 @@ msgid ""
 "and that only includes scripts whitelisted through this tab."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:574
+#: src/Nunil_Admin_Help_Tabs.php:585
 msgid ""
 "The authorization mode of the event handlers scripts can be chosen by "
 "selecting the appropriate option."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:578
+#: src/Nunil_Admin_Help_Tabs.php:589
 msgid "The table shows the HTML tag used to insert the inline stuff."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:579
+#: src/Nunil_Admin_Help_Tabs.php:590
 msgid "Also, the table shows the 'id' attribute of the HTML tag (if any)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:581
+#: src/Nunil_Admin_Help_Tabs.php:592
 msgid "In the \"Event\" column is there the event tag attribute of the HTML tag."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:583
+#: src/Nunil_Admin_Help_Tabs.php:594
 msgid "Clusters:"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:586
+#: src/Nunil_Admin_Help_Tabs.php:597
 msgid ""
 "This name is generated randomly when the database data is processed by the "
 "clustering procedure. The name is not important, but if the column shows "
 "'Unclustered' it means the script has not been grouped with other similar."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:588
+#: src/Nunil_Admin_Help_Tabs.php:599
 msgid ""
 "The \"Cl.'s Numerosity\" column indicates the number of scripts grouped in "
 "the cluster (if the script does not belong to any cluster, this number is "
 "1)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:601
+#: src/Nunil_Admin_Help_Tabs.php:612
 msgid ""
 "The \"Uncluster\" link under the cluster name (if any) in the \"Cluster\" "
 "column allows you to make ungrouped the scripts that have been grouped by "
 "removing the cluster from the database."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:604
+#: src/Nunil_Admin_Help_Tabs.php:615
 msgid ""
 "Clusters can only be produced by the clustering procedure executable from "
 "the tools tab."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:607
+#: src/Nunil_Admin_Help_Tabs.php:618
 msgid ""
 "To authorize inline event handlers scripts you must explicitly whitelist "
 "them (using the link present in each line in the corresponding column, or "
@@ -1486,81 +1872,83 @@ msgid ""
 "button)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:608
+#: src/Nunil_Admin_Help_Tabs.php:619
 msgid ""
 "Scripts already whitelisted can be excluded by using the corresponding link "
 "or massive action in the same way."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:611
+#: src/Nunil_Admin_Help_Tabs.php:622
 msgid ""
 "You can delete an event handler script (or scripts clustered together) from "
 "your database using the link in each row of the \"Script\" column or the "
 "commands for bulk action."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:614
+#: src/Nunil_Admin_Help_Tabs.php:625
 msgid ""
 "From this page, you can set the main options that regulate the operation of "
 "the plugin."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:617
+#: src/Nunil_Admin_Help_Tabs.php:628
 msgid ""
 "You can use the links contained on the page to check the specifications of "
 "the individual directives that the plugin can manage."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:620
+#: src/Nunil_Admin_Help_Tabs.php:631
 msgid "Every single option is documented in the additional help pages."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:624
+#: src/Nunil_Admin_Help_Tabs.php:635
 msgid "Options name"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:625
+#: src/Nunil_Admin_Help_Tabs.php:636
 msgid "Options values"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:625 src/Nunil_Admin_Help_Tabs.php:665
-#: src/Nunil_Admin_Help_Tabs.php:669 src/Nunil_Admin_Help_Tabs.php:673
-#: src/Nunil_Admin_Help_Tabs.php:677 src/Nunil_Admin_Help_Tabs.php:692
-#: src/Nunil_Admin_Help_Tabs.php:696 src/Nunil_Admin_Help_Tabs.php:700
-#: src/Nunil_Admin_Help_Tabs.php:716 src/Nunil_Admin_Help_Tabs.php:720
-#: src/Nunil_Admin_Help_Tabs.php:758 src/Nunil_Admin_Help_Tabs.php:766
-#: src/Nunil_Admin_Help_Tabs.php:774 src/Nunil_Admin_Help_Tabs.php:782
-#: src/Nunil_Admin_Help_Tabs.php:790 src/Nunil_Admin_Help_Tabs.php:798
-#: src/Nunil_Admin_Help_Tabs.php:838 src/Nunil_Admin_Help_Tabs.php:861
-#: src/Nunil_Admin_Help_Tabs.php:865
+#: src/Nunil_Admin_Help_Tabs.php:636 src/Nunil_Admin_Help_Tabs.php:714
+#: src/Nunil_Admin_Help_Tabs.php:718 src/Nunil_Admin_Help_Tabs.php:722
+#: src/Nunil_Admin_Help_Tabs.php:738 src/Nunil_Admin_Help_Tabs.php:742
+#: src/Nunil_Admin_Help_Tabs.php:780 src/Nunil_Admin_Help_Tabs.php:788
+#: src/Nunil_Admin_Help_Tabs.php:796 src/Nunil_Admin_Help_Tabs.php:804
+#: src/Nunil_Admin_Help_Tabs.php:812 src/Nunil_Admin_Help_Tabs.php:820
+#: src/Nunil_Admin_Help_Tabs.php:828 src/Nunil_Admin_Help_Tabs.php:856
+#: src/Nunil_Admin_Help_Tabs.php:864 src/Nunil_Admin_Help_Tabs.php:903
+#: src/Nunil_Admin_Help_Tabs.php:913 src/Nunil_Admin_Help_Tabs.php:927
+#: src/Nunil_Admin_Help_Tabs.php:954 src/Nunil_Admin_Help_Tabs.php:969
+#: src/Nunil_Admin_Help_Tabs.php:1019 src/Nunil_Admin_Help_Tabs.php:1023
 msgid "enabled"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:625 src/Nunil_Admin_Help_Tabs.php:665
-#: src/Nunil_Admin_Help_Tabs.php:669 src/Nunil_Admin_Help_Tabs.php:673
-#: src/Nunil_Admin_Help_Tabs.php:677 src/Nunil_Admin_Help_Tabs.php:692
-#: src/Nunil_Admin_Help_Tabs.php:696 src/Nunil_Admin_Help_Tabs.php:700
-#: src/Nunil_Admin_Help_Tabs.php:716 src/Nunil_Admin_Help_Tabs.php:720
-#: src/Nunil_Admin_Help_Tabs.php:758 src/Nunil_Admin_Help_Tabs.php:766
-#: src/Nunil_Admin_Help_Tabs.php:774 src/Nunil_Admin_Help_Tabs.php:782
-#: src/Nunil_Admin_Help_Tabs.php:790 src/Nunil_Admin_Help_Tabs.php:798
-#: src/Nunil_Admin_Help_Tabs.php:838 src/Nunil_Admin_Help_Tabs.php:861
-#: src/Nunil_Admin_Help_Tabs.php:865
+#: src/Nunil_Admin_Help_Tabs.php:636 src/Nunil_Admin_Help_Tabs.php:714
+#: src/Nunil_Admin_Help_Tabs.php:718 src/Nunil_Admin_Help_Tabs.php:722
+#: src/Nunil_Admin_Help_Tabs.php:738 src/Nunil_Admin_Help_Tabs.php:742
+#: src/Nunil_Admin_Help_Tabs.php:780 src/Nunil_Admin_Help_Tabs.php:788
+#: src/Nunil_Admin_Help_Tabs.php:796 src/Nunil_Admin_Help_Tabs.php:804
+#: src/Nunil_Admin_Help_Tabs.php:812 src/Nunil_Admin_Help_Tabs.php:820
+#: src/Nunil_Admin_Help_Tabs.php:828 src/Nunil_Admin_Help_Tabs.php:856
+#: src/Nunil_Admin_Help_Tabs.php:864 src/Nunil_Admin_Help_Tabs.php:903
+#: src/Nunil_Admin_Help_Tabs.php:913 src/Nunil_Admin_Help_Tabs.php:927
+#: src/Nunil_Admin_Help_Tabs.php:954 src/Nunil_Admin_Help_Tabs.php:969
+#: src/Nunil_Admin_Help_Tabs.php:1019 src/Nunil_Admin_Help_Tabs.php:1023
 msgid "disabled"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:628
+#: src/Nunil_Admin_Help_Tabs.php:639
 msgid ""
 "This version of the plugin can handle some: fetch directives, document "
 "directives, navigation directives, reporting directives and the "
 "\"upgrade-insecure-requests\" directive."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:631
+#: src/Nunil_Admin_Help_Tabs.php:642
 msgid "More directives could be added in future releases."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:634
+#: src/Nunil_Admin_Help_Tabs.php:645
 msgid ""
 "In the \"Managed Directives\" section, it is possible to enable or disable "
 "the single fetch directives, document directives and navigation directives "
@@ -1569,7 +1957,7 @@ msgid ""
 "possible to set a default value."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:639
+#: src/Nunil_Admin_Help_Tabs.php:650
 #. translators: %1$s and %2$s are opening and closing tag for a link in CSP3
 #. specs' page.
 msgid ""
@@ -1578,165 +1966,197 @@ msgid ""
 "executed."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:645
+#: src/Nunil_Admin_Help_Tabs.php:656
 msgid "These settings manage how external sources will be included in your CSP."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:647
+#: src/Nunil_Admin_Help_Tabs.php:658
 msgid "External sources, base identification."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:649 src/Nunil_Admin_Help_Tabs.php:664
-#: src/Nunil_Admin_Help_Tabs.php:668 src/Nunil_Admin_Help_Tabs.php:672
-#: src/Nunil_Admin_Help_Tabs.php:676 src/Nunil_Admin_Help_Tabs.php:691
-#: src/Nunil_Admin_Help_Tabs.php:695 src/Nunil_Admin_Help_Tabs.php:699
-#: src/Nunil_Admin_Help_Tabs.php:715 src/Nunil_Admin_Help_Tabs.php:719
-#: src/Nunil_Admin_Help_Tabs.php:741 src/Nunil_Admin_Help_Tabs.php:757
-#: src/Nunil_Admin_Help_Tabs.php:765 src/Nunil_Admin_Help_Tabs.php:773
-#: src/Nunil_Admin_Help_Tabs.php:781 src/Nunil_Admin_Help_Tabs.php:789
-#: src/Nunil_Admin_Help_Tabs.php:797 src/Nunil_Admin_Help_Tabs.php:809
-#: src/Nunil_Admin_Help_Tabs.php:821 src/Nunil_Admin_Help_Tabs.php:829
-#: src/Nunil_Admin_Help_Tabs.php:837 src/Nunil_Admin_Help_Tabs.php:860
-#: src/Nunil_Admin_Help_Tabs.php:864
+#: src/Nunil_Admin_Help_Tabs.php:660 src/Nunil_Admin_Help_Tabs.php:678
+#: src/Nunil_Admin_Help_Tabs.php:685 src/Nunil_Admin_Help_Tabs.php:713
+#: src/Nunil_Admin_Help_Tabs.php:717 src/Nunil_Admin_Help_Tabs.php:721
+#: src/Nunil_Admin_Help_Tabs.php:737 src/Nunil_Admin_Help_Tabs.php:741
+#: src/Nunil_Admin_Help_Tabs.php:763 src/Nunil_Admin_Help_Tabs.php:779
+#: src/Nunil_Admin_Help_Tabs.php:787 src/Nunil_Admin_Help_Tabs.php:795
+#: src/Nunil_Admin_Help_Tabs.php:803 src/Nunil_Admin_Help_Tabs.php:811
+#: src/Nunil_Admin_Help_Tabs.php:819 src/Nunil_Admin_Help_Tabs.php:827
+#: src/Nunil_Admin_Help_Tabs.php:843 src/Nunil_Admin_Help_Tabs.php:855
+#: src/Nunil_Admin_Help_Tabs.php:863 src/Nunil_Admin_Help_Tabs.php:871
+#: src/Nunil_Admin_Help_Tabs.php:886 src/Nunil_Admin_Help_Tabs.php:894
+#: src/Nunil_Admin_Help_Tabs.php:902 src/Nunil_Admin_Help_Tabs.php:912
+#: src/Nunil_Admin_Help_Tabs.php:926 src/Nunil_Admin_Help_Tabs.php:937
+#: src/Nunil_Admin_Help_Tabs.php:953 src/Nunil_Admin_Help_Tabs.php:968
+#: src/Nunil_Admin_Help_Tabs.php:984 src/Nunil_Admin_Help_Tabs.php:996
+#: src/Nunil_Admin_Help_Tabs.php:1018 src/Nunil_Admin_Help_Tabs.php:1022
 msgid "Option name"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:650 src/Nunil_Admin_Help_Tabs.php:665
-#: src/Nunil_Admin_Help_Tabs.php:669 src/Nunil_Admin_Help_Tabs.php:673
-#: src/Nunil_Admin_Help_Tabs.php:677 src/Nunil_Admin_Help_Tabs.php:692
-#: src/Nunil_Admin_Help_Tabs.php:696 src/Nunil_Admin_Help_Tabs.php:700
-#: src/Nunil_Admin_Help_Tabs.php:716 src/Nunil_Admin_Help_Tabs.php:720
-#: src/Nunil_Admin_Help_Tabs.php:742 src/Nunil_Admin_Help_Tabs.php:758
-#: src/Nunil_Admin_Help_Tabs.php:766 src/Nunil_Admin_Help_Tabs.php:774
-#: src/Nunil_Admin_Help_Tabs.php:782 src/Nunil_Admin_Help_Tabs.php:790
-#: src/Nunil_Admin_Help_Tabs.php:798 src/Nunil_Admin_Help_Tabs.php:810
-#: src/Nunil_Admin_Help_Tabs.php:822 src/Nunil_Admin_Help_Tabs.php:830
-#: src/Nunil_Admin_Help_Tabs.php:838 src/Nunil_Admin_Help_Tabs.php:861
-#: src/Nunil_Admin_Help_Tabs.php:865
+#: src/Nunil_Admin_Help_Tabs.php:661 src/Nunil_Admin_Help_Tabs.php:679
+#: src/Nunil_Admin_Help_Tabs.php:686 src/Nunil_Admin_Help_Tabs.php:714
+#: src/Nunil_Admin_Help_Tabs.php:718 src/Nunil_Admin_Help_Tabs.php:722
+#: src/Nunil_Admin_Help_Tabs.php:738 src/Nunil_Admin_Help_Tabs.php:742
+#: src/Nunil_Admin_Help_Tabs.php:764 src/Nunil_Admin_Help_Tabs.php:780
+#: src/Nunil_Admin_Help_Tabs.php:788 src/Nunil_Admin_Help_Tabs.php:796
+#: src/Nunil_Admin_Help_Tabs.php:804 src/Nunil_Admin_Help_Tabs.php:812
+#: src/Nunil_Admin_Help_Tabs.php:820 src/Nunil_Admin_Help_Tabs.php:828
+#: src/Nunil_Admin_Help_Tabs.php:844 src/Nunil_Admin_Help_Tabs.php:856
+#: src/Nunil_Admin_Help_Tabs.php:864 src/Nunil_Admin_Help_Tabs.php:872
+#: src/Nunil_Admin_Help_Tabs.php:887 src/Nunil_Admin_Help_Tabs.php:895
+#: src/Nunil_Admin_Help_Tabs.php:903 src/Nunil_Admin_Help_Tabs.php:913
+#: src/Nunil_Admin_Help_Tabs.php:927 src/Nunil_Admin_Help_Tabs.php:938
+#: src/Nunil_Admin_Help_Tabs.php:954 src/Nunil_Admin_Help_Tabs.php:969
+#: src/Nunil_Admin_Help_Tabs.php:985 src/Nunil_Admin_Help_Tabs.php:997
+#: src/Nunil_Admin_Help_Tabs.php:1019 src/Nunil_Admin_Help_Tabs.php:1023
 msgid "Option values"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:651
+#: src/Nunil_Admin_Help_Tabs.php:662
 msgid "hostname"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:652
+#: src/Nunil_Admin_Help_Tabs.php:663
 msgid "scheme://hostname"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:653
+#: src/Nunil_Admin_Help_Tabs.php:664
 msgid "domain"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:654
+#: src/Nunil_Admin_Help_Tabs.php:665
 msgid "resource url"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:657
+#: src/Nunil_Admin_Help_Tabs.php:668
 msgid ""
 "With this option you can choose the scheme with which the sources, found in "
 "your pages, will be suggested to you in the \"Base rules\" tab."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:660
+#: src/Nunil_Admin_Help_Tabs.php:671
 msgid ""
 "This option does not prevent you from manually entering sources in, using a "
 "scheme other than the one selected."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:662
-msgid "Use single hashes in directives"
-msgstr ""
-
-#: src/Nunil_Admin_Help_Tabs.php:680
+#: src/Nunil_Admin_Help_Tabs.php:674
 msgid ""
-"In addition to the traditional mode of identifying external resources "
-"allowed, provided by the CSP2 specifications, the CSP3 specifications allow "
-"you to indicate the hashes of some external resources to authorize them "
-"individually."
+"With 'domain', a source is suggested for the registrable domain of each "
+"host and its subdomains (www.example.co.uk gives example.co.uk and "
+"*.example.co.uk): the domain is found with the Public Suffix List. IP "
+"addresses, hosts without dots and hosts that are public suffixes themselves "
+"(such as github.io) are suggested as they are, because a wildcard would "
+"allow the sites of other owners."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:683
+#: src/Nunil_Admin_Help_Tabs.php:680 src/Nunil_Admin_Help_Tabs.php:687
+msgid "use nonce"
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:681
+msgid "use sha hashes"
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:682 src/Nunil_Admin_Help_Tabs.php:688
+msgid "only base rule"
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:702
+msgid ""
+"With these settings you can choose how to identify allowed scripts and "
+"external css in your CSP."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:703
+msgid "'nonce' can be used only for nonceable elements ( <script> and <link> )."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:704
+msgid "'hash' is not supported for <link>."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:705
 msgid ""
 "Based on the CSP3 specifications, the external resources identified by hash "
 "must also have an \"integrity\" attribute set. The integrity attribute is "
 "currently supported only for <script> and <link> tags."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:684
+#: src/Nunil_Admin_Help_Tabs.php:708
 msgid ""
-"With these settings you can choose whether to enter sha hashes in the "
-"directives: script-src, style-src and img-src or for all the directives for "
-"which hashes have been registered in the database."
+"If you are using 'nonce', the plugin will dynamically add a nonce attribute "
+"to script and link tags when those tags are used to include external "
+"resources in advance authorized by the \"External whitelist\" tab."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:687
+#: src/Nunil_Admin_Help_Tabs.php:709
 msgid ""
-"The plugin will dynamically add individual hashes in the CSP directives "
-"related to external resources in advance authorized by the \"External "
-"whitelist\" tab only in the individual pages of your site where these "
-"resources are used."
+"If you are using 'hash', the plugin will dynamically add individual hashes "
+"in the CSP directives related to external resources in advance authorized "
+"by the \"External whitelist\" tab only in the individual pages of your site "
+"where these resources are used."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:702
+#: src/Nunil_Admin_Help_Tabs.php:724
 msgid ""
 "These options allow you to choose which algorithms use for the calculation "
 "of the cryptographic hashes used for external resources."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:705
+#: src/Nunil_Admin_Help_Tabs.php:727
 msgid ""
 "You have to select at least one if you are using the SRI and/or if you are "
 "using the identification of external resources with individual hashes."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:708
+#: src/Nunil_Admin_Help_Tabs.php:730
 msgid ""
 "If you use more algorithms, the hashes calculated with these latter will "
 "all be used (both as sources in CSP directives, and as like integrity "
 "metadata)."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:711
+#: src/Nunil_Admin_Help_Tabs.php:733
 msgid ""
 "Elements would be allowed to execute only if they contain integrity "
 "metadata that matches the policy."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:722
+#: src/Nunil_Admin_Help_Tabs.php:744
 msgid ""
 "Subresource Integrity is a mechanism by which user agents may verify that a "
 "fetched resource has been delivered without unexpected manipulation."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:725
+#: src/Nunil_Admin_Help_Tabs.php:747
 msgid ""
 "In this way it is possible to block the loading or execution of a resource "
 "if its contents is different from the expected one."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:728
+#: src/Nunil_Admin_Help_Tabs.php:750
 msgid ""
 "The specifications of the \"Subresource Integrity\" extend two HTML "
 "elements with an integrity attribute that contains a cryptographic hash of "
 "the resource representation that the author expects to load."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:729
+#: src/Nunil_Admin_Help_Tabs.php:751
 msgid ""
 "By adding the integrity assignment hash to the HTML element allows the user "
 "agent to verify that the data loaded by a certain URL correspond to the "
 "expected hash and, otherwise, block the execution."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:734
+#: src/Nunil_Admin_Help_Tabs.php:756
 #. translators: %s is the link to a paragraph in SRI specifications.
 msgid ""
 "Right now SRI specs (%s) states that \"a new integrity attribute is added "
 "to the list of content attributes for the link and script elements\""
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:737
+#: src/Nunil_Admin_Help_Tabs.php:759
 msgid ""
 "A Note in specs says: \"A future revision of this specification is likely "
 "to include integrity support for all possible subresources, i.e., a, audio, "
@@ -1744,62 +2164,69 @@ msgid ""
 "elements.\""
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:749
+#: src/Nunil_Admin_Help_Tabs.php:771
 msgid ""
 "With this option you can choose how inline contents, present in your pages "
 "and authorized in the \"Inline Whitelist\" tab, will be identified in your "
 "\"Content Security Policy\"."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:752
+#: src/Nunil_Admin_Help_Tabs.php:774
 msgid ""
 "You can choose to identify these contents through a cryptographic hash or "
 "by means of a nonce generated at each view."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:755
+#: src/Nunil_Admin_Help_Tabs.php:777
 msgid "Misc Options"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:761
-msgid "Choose here if to add 'strict-dynamic' in script-src or not."
+#: src/Nunil_Admin_Help_Tabs.php:783
+msgid "Choose here if to add 'strict-dynamic' in script-src and default-src or not."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:769
+#: src/Nunil_Admin_Help_Tabs.php:791
 msgid ""
 "Choose here if to add 'upgrade-insecure-requests' to your \"Content "
 "Security Policy\"; this will instruct a user agent to upgrade a priori "
 "insecure resource requests to secure transport before fetching them."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:777
+#: src/Nunil_Admin_Help_Tabs.php:799
 msgid ""
 "Choose here if to output \"Content Security Policy\"'s header in admin "
 "pages of your site."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:793
+#: src/Nunil_Admin_Help_Tabs.php:807
 msgid ""
-"By enabling this option, scripts will be injected into your pages to get "
-"around some uses of the SetAttribute() function in the scripts in your "
-"pages."
+"Choose here if to capture data to be used in \"Content Security Policy\" "
+"for admin pages of your site."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:801
+#: src/Nunil_Admin_Help_Tabs.php:823
+msgid ""
+"By enabling this option, scripts will be injected into your pages to get "
+"around some uses of the methods: Element.setAttribute(), "
+"Element.insertAdjacentHTML(), Element.innerHTML setter, Node.appendChild(), "
+"Node.insertBefore() in the scripts of your pages."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:831
 msgid ""
 "By enabling this option, the plugin will add to an authorized cluster of "
 "inline scripts or event handlers scripts, the new scripts detected on the "
 "page and authorized by the classification function."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:802
+#: src/Nunil_Admin_Help_Tabs.php:832
 msgid ""
 "You may need to activate this option to avoid having to frequently enable "
 "the capturing phase as it is not possible to know the clusters' shape and "
 "to know a minimum needed numerosity of each cluster."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:805
+#: src/Nunil_Admin_Help_Tabs.php:835
 msgid ""
 "However, this option can present a potential security risk if an attacker "
 "may be able to obtain the authorization for some scripts by voluntarily "
@@ -1807,227 +2234,542 @@ msgid ""
 "classification function."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:810
+#: src/Nunil_Admin_Help_Tabs.php:836
+msgid ""
+"For this reason the option is disabled by default on new installations, and "
+"every script added to the database in this way is recorded in the logs "
+"(level info)."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:839
+msgid ""
+"A script is authorized by classification only if its distance from at least "
+"one script of the whitelisted cluster is not greater than the radius used "
+"to build the clusters (DBSCAN epsilon)."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:844
 msgid "bytes value"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:813
+#: src/Nunil_Admin_Help_Tabs.php:847
 msgid "The HTTP response header size allowed by your server."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:816
+#: src/Nunil_Admin_Help_Tabs.php:850
 msgid ""
 "If your CSP is too large for this limit, a simplified CSP will be sent by a "
 "meta tag instead of using an HTTP header."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:819
+#: src/Nunil_Admin_Help_Tabs.php:859
+msgid ""
+"Adds the require-trusted-types-for directive to your CSP (with value "
+"'script')."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:867
+msgid "Adds the trusted-types directive to your CSP."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:875
+msgid "The expression used as a value for the trusted-types directive."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:878
+msgid ""
+"You can use the checkboxes to write a trusted-types expression (policy "
+"names and keywords separated by spaces)."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:882
+msgid "Value used in the directory ."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:884
 msgid "Log"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:822
+#: src/Nunil_Admin_Help_Tabs.php:887
 msgid "Log to database"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:822
+#: src/Nunil_Admin_Help_Tabs.php:887
 msgid "PHP error_log()"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:825
+#: src/Nunil_Admin_Help_Tabs.php:890
 msgid "Choose here if to allow the plugin to write log messages to the database."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:830
+#: src/Nunil_Admin_Help_Tabs.php:895
 msgid "Log level to record"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:833
+#: src/Nunil_Admin_Help_Tabs.php:898
 msgid "Select logs level to record in the database or to report by error_log()."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:840
+#: src/Nunil_Admin_Help_Tabs.php:905
 msgid "In this section you can add endpoints where to report captured violation."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:843
-msgid "The plugin will add both a report-uri and a report-to directive."
+#: src/Nunil_Admin_Help_Tabs.php:908
+msgid "The plugin can add both a report-uri and a report-to directive."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:846
+#: src/Nunil_Admin_Help_Tabs.php:916
+msgid "The plugin will add a report-uri directive in the CSP."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:919
 msgid ""
-"If no group name will be specified, the plugin will use 'csp-endpoint' as a "
+"This directive is deprecated, and should be used only for compatibility "
+"reasons."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:922
+msgid ""
+"The report-to directive is intended to replace report-uri, and in browsers "
+"that support report-to, the report-uri directive is ignored."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:930
+msgid "The plugin will add a report-to directive in the CSP."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:933
+msgid ""
+"The report-to directive should be used in conjunction with the "
+"Reporting-Endpoints response HTTP header."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:938
+msgid "a token that associates a name with the reporting endpoint"
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:941
+msgid "In Report-To JSON object the plugin will add all endpoints in one group."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:943
+msgid ""
+"In Reporting-Endpoints this value will be used for the first endpoint of "
+"the list."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:946
+msgid ""
+"This token is used as value for report-to directive in "
+"Content-Security-Policy HTTP header."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:949
+msgid ""
+"If no value will be specified, the plugin will use 'csp-endpoint' as a "
 "default one."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:851
+#: src/Nunil_Admin_Help_Tabs.php:957
+msgid "The plugin will add a Reporting-Endpoints HTTP response header field."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:960
+msgid ""
+"In this header field each endpoint needs to be identificated with a name "
+"and an url."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:962
+msgid ""
+"The plugin accepts only https as protocol for the URL, and http only if URL "
+"is localhost."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:964
+msgid "Endpoints' names has to be unique ascii short strings."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:972
+msgid "The plugin will add a Report-To HTTP response header field."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:975
+msgid "This is a non standard, retired, legacy feature."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:977
+msgid ""
+"Endpoints should be in a group and they need a max-age value to define the "
+"reporting endpoint's lifetime in seconds."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:980
+msgid ""
+"The Reporting-Endpoints is included in Reporting API v.1 and should be used "
+"instead of the legacy Report-To header, proposed in Reporting API v.0"
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:985
+msgid ""
+"defines the reporting endpoint's lifetime, as a non-negative integer number "
+"of seconds"
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:988
+msgid "The plugin will use the same value for all endpoints."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:991
+msgid "This value is used only if the Report-To response HTTP header is set."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:997
+msgid "defines the reporting endpoints"
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:1000
+msgid ""
+"In Reporting-Endpoints HTTP response header field each endpoint needs a "
+"unique name."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:1003
+msgid ""
+"This list is used both in the Report-To and in the Reporting-Endpoints "
+"response HTTP header fields."
+msgstr ""
+
+#: src/Nunil_Admin_Help_Tabs.php:1009
 #. translators: %s is the link to a paragraph in CSP3 specifications.
 msgid "Read %s for info about reporting directives."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:856
+#: src/Nunil_Admin_Help_Tabs.php:1014
 msgid "Remember to save options after you added or removed report urls."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:867
+#: src/Nunil_Admin_Help_Tabs.php:1025
 msgid ""
 "If no option is selected, no data will be removed from the database upon "
 "plugin deactivation."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:870
+#: src/Nunil_Admin_Help_Tabs.php:1028
 msgid ""
 "Here you can select if you want options or tables to be removed upon "
 "deactivation."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:873
+#: src/Nunil_Admin_Help_Tabs.php:1031
 msgid ""
 "These options will be honored only on single site activation. No data will "
 "be removed on network deactivation."
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:891
+#: src/Nunil_Admin_Help_Tabs.php:1049
 msgid "For more information:"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:892
+#: src/Nunil_Admin_Help_Tabs.php:1050
 msgid "Plugin page on WordPress.org"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:893
+#: src/Nunil_Admin_Help_Tabs.php:1051
 msgid "Support forum"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:894
+#: src/Nunil_Admin_Help_Tabs.php:1052
 msgid "Code page on GitHub"
 msgstr ""
 
-#: src/Nunil_Admin_Help_Tabs.php:895
+#: src/Nunil_Admin_Help_Tabs.php:1053
 msgid "Report issues"
 msgstr ""
 
-#: src/Nunil_Classification.php:86
+#: src/Nunil_Admin_Support_Box.php:40
+msgid "Software version"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:45
+msgid "Software"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:46 src/Nunil_Admin_Support_Box.php:137
+msgid "Version"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:52 src/Nunil_Admin_Support_Box.php:284
+msgid "Operating System"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:56
+msgid "Host name"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:60
+msgid "Release Name"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:64
+msgid "Version information"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:68
+msgid "Machine Type"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:72 src/Nunil_Admin_Support_Box.php:285
+msgid "Web Server"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:76 src/Nunil_Admin_Support_Box.php:289
+msgid "Unknown"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:81
+msgid "Server Signature"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:87 src/Nunil_Admin_Support_Box.php:293
+msgid "PHP Version"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:96 src/Nunil_Admin_Support_Box.php:295
+msgid "libxml Version"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:131
+msgid "PHP Extensions Status"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:136
+msgid "Extension"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:138
+msgid "Status"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:171
+msgid "Report an issue"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:173
+msgid ""
+"If you encounter any issues while using the No unsafe-inline plugin, please "
+"report them on our GitHub issue tracker:"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:174
+msgid "GitHub Issue Tracker"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:175
+msgid ""
+"When reporting an issue, please include the following system information to "
+"help us diagnose the problem:"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:181
+msgid "Copy the report to clipboard"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:189
+msgid "Get support"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:191
+msgid ""
+"For support and assistance with the No unsafe-inline plugin, please visit "
+"our support forum on WordPress.org:"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:192
+msgid "WordPress.org Support Forum"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:193
+msgid ""
+"We and community members will try to help you with any questions or issues "
+"you may have."
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:292
+msgid "WordPress Version"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:294
+msgid "No unsafe-inline Version"
+msgstr ""
+
+#: src/Nunil_Admin_Support_Box.php:296
+msgid "PHP extensions"
+msgstr ""
+
+#: src/Nunil_Base_Src_Rules.php:79
+msgid "Error retriving base src rules: $directives should be an array"
+msgstr ""
+
+#: src/Nunil_Capture_CSP_Violations.php:69
+#: src/Nunil_Capture_CSP_Violations.php:77
+msgid "no json in REST response"
+msgstr ""
+
+#: src/Nunil_Capture_CSP_Violations.php:74
+msgid "json could not be decoded: "
+msgstr ""
+
+#: src/Nunil_Capture_CSP_Violations.php:105
+msgid "The option no-unsafe-inline has to be an array"
+msgstr ""
+
+#: src/Nunil_Capture_CSP_Violations.php:269
+#. translators: %s is a string with document-uri, column-number and line
+#. number.
+msgid "CSP blocked inline script while capture is enabled: %s"
+msgstr ""
+
+#: src/Nunil_Classification.php:42
 msgid "TEST CLASSIFIER: "
 msgstr ""
 
-#: src/Nunil_Classification.php:87
-msgid "Start time DB GET: "
+#: src/Nunil_Classification.php:51
+#. translators: %s is the internal name of the classifier.
+msgid "Reports on %s classifier"
 msgstr ""
 
-#: src/Nunil_Classification.php:96
-msgid "End time DB GET: "
+#: src/Nunil_Classification.php:129
+msgid "Execution time (sec): "
 msgstr ""
 
-#: src/Nunil_Classification.php:97
-msgid "Tag: "
+#: src/Nunil_Classification.php:130
+msgid "Sec. to got trained: "
 msgstr ""
 
-#: src/Nunil_Classification.php:98
-msgid "Num of hashes: "
+#: src/Nunil_Classification.php:131
+msgid "Sec. to build dataset: "
 msgstr ""
 
-#: src/Nunil_Classification.php:101
-msgid "Execution time DB GET (sec): "
+#: src/Nunil_Classification.php:132
+msgid "Sec. to make predictions: "
 msgstr ""
 
-#: src/Nunil_Classification.php:104
-msgid "Start time Training: "
+#: src/Nunil_Classification.php:133
+msgid "Sec. to generate report: "
 msgstr ""
 
-#: src/Nunil_Classification.php:111
-msgid "End time Training: "
+#: src/Nunil_Classification.php:136
+msgid "RubixML Runtime exception"
 msgstr ""
 
-#: src/Nunil_Classification.php:114
-msgid "Execution time Training (sec): "
-msgstr ""
-
-#: src/Nunil_Classification.php:117
-msgid "Start time Classifying: "
-msgstr ""
-
-#: src/Nunil_Classification.php:127
-msgid "Expected:"
-msgstr ""
-
-#: src/Nunil_Classification.php:128
-msgid "Returned:"
-msgstr ""
-
-#: src/Nunil_Classification.php:134
-msgid "End time Classifying: "
-msgstr ""
-
-#: src/Nunil_Classification.php:137
-msgid "Table is empty. No test performed."
-msgstr ""
-
-#: src/Nunil_Classification.php:141
+#: src/Nunil_Classification.php:142
 msgid "Execution time Global (sec): "
 msgstr ""
 
-#: src/Nunil_Clustering.php:179
+#: src/Nunil_Clustering.php:184
 msgid "CLUSTERING DATABASE"
 msgstr ""
 
-#: src/Nunil_Clustering.php:181
+#: src/Nunil_Clustering.php:186
 msgid "Start time: "
 msgstr ""
 
-#: src/Nunil_Clustering.php:196
+#: src/Nunil_Clustering.php:201
 #. translators:: %s is the table internal name.
 msgid "Clustering %s"
 msgstr ""
 
-#: src/Nunil_Clustering.php:209
+#: src/Nunil_Clustering.php:218
+#. translators: first and second %s are parameters (numbers) fo the DBSCAN
+#. Clusterer.
+msgid "DBSCAN params: radius: %1$s - minDensity: %2$s"
+msgstr ""
+
+#: src/Nunil_Clustering.php:232
 msgid "Processed hashes: "
 msgstr ""
 
-#: src/Nunil_Clustering.php:211
+#: src/Nunil_Clustering.php:236
 msgid "Clusters built: "
 msgstr ""
 
-#: src/Nunil_Clustering.php:221
+#: src/Nunil_Clustering.php:246
+#. translators: %s is table name.
+msgid "Performed clustering on %s"
+msgstr ""
+
+#: src/Nunil_Clustering.php:253
 msgid "End time: "
 msgstr ""
 
-#: src/Nunil_Clustering.php:225
+#: src/Nunil_Clustering.php:257
 msgid "Execution time of script (sec): "
 msgstr ""
 
-#: src/Nunil_Manage_Muplugin.php:61
-#. translators: %s is the path to mu-plugin dir.
-msgid "Error! The following directory could not be created: %s."
+#: src/Nunil_Lib_Db.php:620
+#. translators: %s is the order_by parameter.
+msgid "The order by [%s] field is not allowed"
 msgstr ""
 
-#: src/Nunil_Manage_Muplugin.php:66 src/Nunil_Manage_Muplugin.php:68
+#: src/Nunil_Manage_Muplugin.php:59
 #. translators: %s is the path to mu-plugin dir.
 msgid ""
-"Error in installing mu-plugin! The following directory could not be "
-"created: %s."
+"Error in plugin activation! The following directory could not be created: "
+"%s."
 msgstr ""
 
-#: src/Nunil_Manage_Muplugin.php:71 src/Nunil_Manage_Muplugin.php:74
-#: src/Nunil_Manage_Muplugin.php:76
+#: src/Nunil_Manage_Muplugin.php:66
 #. translators: %1$s is the source directory;  %2$s is the dest directory.
-msgid "Error! Could not copy the No unsafe-inline's mu-plugin from %1$s to %2$s."
+msgid ""
+"Error in plugin activation! Could not copy the No unsafe-inline's mu-plugin "
+"from %1$s to %2$s."
 msgstr ""
 
-#: src/Nunil_Manage_Muplugin.php:81
+#: src/Nunil_Manage_Muplugin.php:71
 #. translators: %s is the path to mu-plugin dir.
-msgid "Error! Could not remove the No unsafe-inline's mu-plugin from %s."
+msgid ""
+"Error in plugin deactivation! Could not remove the No unsafe-inline's "
+"mu-plugin from %s."
 msgstr ""
 
-#: src/Nunil_Manage_Muplugin.php:84 src/Nunil_Manage_Muplugin.php:86
-#. translators: %s is the path to mu-plugin dir.
-msgid "Error ! Could not remove the No unsafe-inline's mu-plugin from %s."
+#: src/Nunil_Manipulate_DOM.php:838
+msgid "$input_index was not array in manipulate_external_node()"
 msgstr ""
 
-#: src/Nunil_Prune_Db.php:44
+#: src/Nunil_Manipulate_DOM.php:1048
+msgid "estimator could not be trained: "
+msgstr ""
+
+#: src/Nunil_Manipulate_DOM.php:1093
+#. translators: %1$s is the name of a cluster, %2$s is a distance, %3$s is the
+#. maximum distance.
+msgid ""
+"Content not whitelisted: classified in cluster %1$s, but its nearest sample "
+"is at distance %2$s (maximum %3$s)."
+msgstr ""
+
+#: src/Nunil_Manipulate_DOM.php:1129
+#. translators: %1$s is a tag name, %2$s is a hash, %3$s is the name of a
+#. cluster.
+msgid ""
+"Inline %1$s %2$s whitelisted by classification in cluster %3$s and added to "
+"the database."
+msgstr ""
+
+#: src/Nunil_Manipulate_DOM.php:1189
+#. translators: %1$s is an event attribute, %2$s is a tag name, %3$s is a hash,
+#. %4$s is the name of a cluster.
+msgid ""
+"Event handler %1$s of %2$s %3$s whitelisted by classification in cluster "
+"%4$s and added to the database."
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:54
 msgid "Starting deleting orphans in occurences table"
 msgstr ""
 
-#: src/Nunil_Prune_Db.php:59
+#: src/Nunil_Prune_Db.php:69
 #. translators: %1$d is the number of lines deleted from occurences table; %2$s
 #. is the internal table name.
 msgid ""
@@ -2035,24 +2777,115 @@ msgid ""
 "in %2$s"
 msgstr ""
 
-#: src/Nunil_Prune_Db.php:81
+#: src/Nunil_Prune_Db.php:94
 msgid "Starting pruning big clusters"
 msgstr ""
 
-#: src/Nunil_Prune_Db.php:85
+#: src/Nunil_Prune_Db.php:98
 #. translators: %s is the internal tablename.
 msgid "Pruning big clusters in %s"
 msgstr ""
 
-#: src/Nunil_Prune_Db.php:99 src/Nunil_Prune_Db.php:113
+#: src/Nunil_Prune_Db.php:112 src/Nunil_Prune_Db.php:126
 #. translators: %1$d is the number of scripts deleted; %2$s is the clustername;
 #. %3$s is the internal table name.
 msgid "Deleted %1$d scripts from cluster %2$s in %3$s table"
 msgstr ""
 
-#: src/Nunil_Prune_Db.php:126
+#: src/Nunil_Prune_Db.php:139
 #. translators: %s is the clustername.
 msgid "Pruned cluster %s"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:158
+msgid "Starting pruning old core resources"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:206
+#. translators: %1$s is the asset url; %2$s is the internal table name.
+msgid "Deleted asset: %1$s from table %2$s"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:219
+#. translators: %1$s is the asset url; %2$s is the internal table name.
+msgid "Deleted duplicated asset: %1$s from table %2$s"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:232
+#. translators: %1$s is the asset url..
+msgid "Found multiple asset: %1$s"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:239
+#. translators: %1$s is the asset url..
+msgid " asset with different query not removed: %1$s"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:263
+msgid "Starting pruning old occurences"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:268
+#. translators: $d is a number of days.
+msgid "No occurence found older than %d days"
+msgstr ""
+
+#: src/Nunil_Prune_Db.php:275
+#. translators: %1$d is the number of entries deleted; %2$d is a number of
+#. days.
+msgid "Deleted %1$d occurrences older than %2$d days"
+msgstr ""
+
+#: src/Nunil_SRI.php:120
+#. translators: %d is the script ID in external table.
+msgid "Wrong data retrieved for external script with ID: %d"
+msgstr ""
+
+#: src/Nunil_SRI.php:130
+#. translators: %s is the URL of the resource to fetch.
+msgid "Unable to fetch %s"
+msgstr ""
+
+#: src/Nunil_SRI.php:134
+#. translators: %s is the internal ID of the script.
+msgid "Unable to get hashes of script with ID: %s"
+msgstr ""
+
+#: src/Nunil_Script_Upgrader.php:233
+#. translators: %1$s is the type of wp asset (plugin, theme), %2$s is the slug
+#. of the wp asset, %3$s is the old version, %4$s is the new version.
+msgid ""
+"The following script has been updated while upgrading %1$s %2$s from "
+"version %3$s to version %4$s: "
+msgstr ""
+
+#: src/Nunil_Script_Upgrader.php:244
+#. translators: %1$s is the type of wp asset (plugin, theme), %2$s is the slug
+#. of the wp asset, %3$s is the old version, %4$s is the new version.
+msgid ""
+"The following script has been deleted while upgrading %1$s %2$s from "
+"version %3$s to version %4$s: "
+msgstr ""
+
+#: src/rubix/ml/Classifiers/Nunil_Knn_Trainer.php:178
+#. translators: %s is a directory path.
+msgid "AI estimators cannot be persistent because %s is unwritable by PHP."
+msgstr ""
+
+#: src/rubix/ml/Classifiers/Nunil_Knn_Trainer.php:291
+msgid "Error serializing RBX file: "
+msgstr ""
+
+#: src/rubix/ml/Classifiers/Nunil_Knn_Trainer.php:296
+msgid "Error saving RBX file: "
+msgstr ""
+
+#: src/rubix/ml/Classifiers/Nunil_Knn_Trainer.php:357
+msgid "Error loading RBX file: "
+msgstr ""
+
+#: src/rubix/ml/Classifiers/Nunil_Knn_Trainer.php:364
+msgid "Error deserializing RBX file: "
 msgstr ""
 
 #. Plugin Name of the plugin/theme
