@@ -264,6 +264,13 @@ class Nunil_Prune_Db {
 		$deleted     = DB::delete_old_occurence( self::$max_occ_days );
 		if ( false === $deleted ) {
 			$end_message = $end_message . sprintf(
+				// translators: %d is a number of days.
+				esc_html__( 'Error deleting the occurrences older than %d days', 'no-unsafe-inline' ),
+				self::$max_occ_days
+			)
+			. '<br>';
+		} elseif ( 0 === $deleted ) {
+			$end_message = $end_message . sprintf(
 				// translators: $d is a number of days.
 				esc_html__( 'No occurence found older than %d days', 'no-unsafe-inline' ),
 				self::$max_occ_days

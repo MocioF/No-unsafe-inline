@@ -1994,17 +1994,21 @@ class Nunil_Lib_Db {
 	/**
 	 * Delete occurences older than n days
 	 *
+	 * The limit is calculated in PHP with the same clock used to write lastseen
+	 * (wp_date(), the time zone of the site), and compared as a date: until 1.3.x
+	 * lastseen was compared with a Unix timestamp, so no occurrence was ever deleted.
+	 *
 	 * @param int    $days How many days old are occurences to be deleted.
 	 * @param string $table The internal table name.
-	 * @return int|false
+	 * @return int|false The number of deleted rows, false on error.
 	 */
 	public static function delete_old_occurence( $days, $table = '' ) {
 		global $wpdb;
 
-		$sql = $wpdb->prepare(
-			'DELETE FROM ' . self::occurences_table() . ' ' .
-			'WHERE `lastseen` < UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL %d DAY))',
-			$days
+		$limit = time() - intval( $days ) * DAY_IN_SECONDS;
+		$sql   = $wpdb->prepare(
+			'DELETE FROM ' . self::occurences_table() . ' WHERE `lastseen` < %s',
+			function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i:s', $limit ) : gmdate( 'Y-m-d H:i:s', $limit )
 		);
 		if ( '' !== $table ) {
 			$sql .= $wpdb->prepare(
