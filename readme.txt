@@ -191,6 +191,9 @@ No.
 5. A database summary table at the bottom of tools tab.
 
 == Changelog ==
+= 1.4.0 =
+* Performance: the distance between Nilsimsa digests, used to classify the inline scripts, styles and event handlers not in the whitelist and to build the clusters, is computed on integers instead of hex strings. The classification is about five times faster; the results do not change
+
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off
 * Fixed the plugin's own scripts and styles being removed from the whitelist after an update made without the WordPress updater (zip upload, file copy)
