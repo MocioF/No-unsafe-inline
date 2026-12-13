@@ -184,6 +184,27 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $page_nonce;
 
 	/**
+	 * Decisions taken in this request, by content
+	 *
+	 * The whitelist and the classifiers do not change while the page is manipulated:
+	 * a content repeated in the page is hashed and classified once.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, array{hashes: array{sha256: string, sha384: string, sha512: string, in_use: string}, allowed: bool, cluster: string|false, digest: string|null}>
+	 */
+	private $decisions = array();
+
+	/**
+	 * Contents whitelisted by cluster already queued to be added to the database
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, true>
+	 */
+	private $queued_inserts = array();
+
+	/**
 	 * The class constructor.
 	 *
 	 * Set the domdocument attribute.
@@ -413,59 +434,109 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				if ( ! $node instanceof \DOMElement && ! $node instanceof \Dom\Element ) {
 					continue;
 				}
-				$content = $node->textContent;
-				$content = $this->clean_text_content( $content );
-				if ( 'script' === $tagname || 'style' === $tagname ) {
-					$utf8 = true;
-				} else {
-					$utf8 = false;
+				$content  = $this->clean_text_content( $node->textContent );
+				$decision = $this->decide( $content, $tagname, null, true );
+				if ( ! $decision['allowed'] ) {
+					continue;
 				}
-				$hashes = $this->get_hashes( $content, $utf8 );
+				$this->allow_whitelisted( $node, $decision['hashes'], $directive );
 
-				$wl_index = $this->check_single_whitelist( $hashes, $tagname );
-				if ( false !== $wl_index ) {
-					$this->allow_whitelisted( $node, $hashes, $directive );
-					// Devi aggiornare un lastseen ?
-				} else {
-					$lsh            = new Nilsimsa( $content );
-					$lsh_hex_digest = $lsh->hexDigest();
-					$wl_cluster     = $this->check_cluster_whitelist( $lsh_hex_digest, $tagname );
-
-					if ( false !== $wl_cluster ) {
-						$this->allow_whitelisted( $node, $hashes, $directive );
-
-						$options = (array) get_option( 'no-unsafe-inline' );
-						if ( 1 === $options['add_wl_by_cluster_to_db'] ) {
-							if ( class_exists( '\\Fiber' ) ) {
-								global $nunil_fibers;
-								$nunil_fibers[] = new \Fiber(
-									function () use ( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster ) {
-										$this->insert_new_inline_in_db( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster );
-									}
-								);
-								$nunil_fibers[] = new \Fiber(
-									function () use ( $tagname, $lsh_hex_digest, $wl_cluster ) {
-										if ( 'script' === $tagname ) {
-											$this->nunil_trainer_script->update( $lsh_hex_digest, $wl_cluster );
-										}
-										if ( 'style' === $tagname ) {
-											$this->nunil_trainer_style->update( $lsh_hex_digest, $wl_cluster );
-										}
-									}
-								);
-							} else {
-								$this->insert_new_inline_in_db( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster );
-								if ( 'script' === $tagname ) {
-									$this->nunil_trainer_script->update( $lsh_hex_digest, $wl_cluster );
-								}
-								if ( 'style' === $tagname ) {
-									$this->nunil_trainer_style->update( $lsh_hex_digest, $wl_cluster );
-								}
-							}
-						}
-					}
+				if ( false !== $decision['cluster'] && is_string( $decision['digest'] ) ) {
+					$hashes         = $decision['hashes'];
+					$lsh_hex_digest = $decision['digest'];
+					$wl_cluster     = $decision['cluster'];
+					$trainer        = 'script' === $tagname ? $this->nunil_trainer_script : $this->nunil_trainer_style;
+					$this->queue_cluster_insert(
+						'inline' . "\0" . $tagname . "\0" . $content,
+						function () use ( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster ) {
+							$this->insert_new_inline_in_db( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster );
+						},
+						$trainer,
+						$lsh_hex_digest,
+						$wl_cluster
+					);
 				}
 			}
+		}
+	}
+
+	/**
+	 * Decides whether a content is whitelisted, once for each distinct content in the page
+	 *
+	 * A content is allowed if its hash is whitelisted or, otherwise, if it is classified in a
+	 * whitelisted cluster within the radius used to build the clusters.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @param string      $content The content (script, style, event handler or style attribute).
+	 * @param string      $tagname The tagname.
+	 * @param string|null $event The event handler attribute, null if the content is not an event handler.
+	 * @param bool        $utf8 Convert (true) the string to UTF8, before calculating hash.
+	 * @return array{hashes: array{sha256: string, sha384: string, sha512: string, in_use: string}, allowed: bool, cluster: string|false, digest: string|null}
+	 */
+	private function decide( $content, $tagname, $event, $utf8 ) {
+		$key = $tagname . "\0" . strval( $event ) . "\0" . ( $utf8 ? '1' : '0' ) . "\0" . $content;
+		if ( isset( $this->decisions[ $key ] ) ) {
+			return $this->decisions[ $key ];
+		}
+
+		$hashes = $this->get_hashes( $content, $utf8 );
+		if ( false !== $this->check_single_whitelist( $hashes, $tagname, $event ) ) {
+			$decision = array(
+				'hashes'  => $hashes,
+				'allowed' => true,
+				'cluster' => false,
+				'digest'  => null,
+			);
+		} else {
+			$lsh            = new Nilsimsa( $content );
+			$lsh_hex_digest = $lsh->hexDigest();
+			$wl_cluster     = $this->check_cluster_whitelist( $lsh_hex_digest, $tagname, $event );
+			$decision       = array(
+				'hashes'  => $hashes,
+				'allowed' => ( false !== $wl_cluster ),
+				'cluster' => $wl_cluster,
+				'digest'  => $lsh_hex_digest,
+			);
+		}
+		$this->decisions[ $key ] = $decision;
+		return $decision;
+	}
+
+	/**
+	 * Queues the insertion in the database of a content whitelisted by cluster
+	 *
+	 * Only if add_wl_by_cluster_to_db is enabled, and once for each row of the database:
+	 * the same content repeated in the page is inserted once.
+	 * The jobs run after the page is sent (Fibers); without Fibers they run immediately.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @param string                                  $key Identifies the row of the database.
+	 * @param callable():void                         $insert Inserts the content in the database.
+	 * @param \Rubix\ML\Classifiers\Nunil_Knn_Trainer $trainer The trainer of the model to update.
+	 * @param string                                  $lsh_hex_digest Nilsimsa digest of the content.
+	 * @param string                                  $wl_cluster The predicted cluster.
+	 * @return void
+	 */
+	private function queue_cluster_insert( $key, $insert, $trainer, $lsh_hex_digest, $wl_cluster ): void {
+		$options = (array) get_option( 'no-unsafe-inline' );
+		if ( 1 !== $options['add_wl_by_cluster_to_db'] || isset( $this->queued_inserts[ $key ] ) ) {
+			return;
+		}
+		$this->queued_inserts[ $key ] = true;
+
+		if ( class_exists( '\\Fiber' ) ) {
+			global $nunil_fibers;
+			$nunil_fibers[] = new \Fiber( $insert );
+			$nunil_fibers[] = new \Fiber(
+				function () use ( $trainer, $lsh_hex_digest, $wl_cluster ) {
+					$trainer->update( $lsh_hex_digest, $wl_cluster );
+				}
+			);
+		} else {
+			$insert();
+			$trainer->update( $lsh_hex_digest, $wl_cluster );
 		}
 	}
 
@@ -1276,40 +1347,25 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				if ( $node instanceof \DOMElement || $node instanceof \Dom\Element ) {
 					$rows = $this->get_event_handlers_in_node( $node );
 					foreach ( $rows as $row ) {
-						$hashes = $this->get_hashes( $row['script'], true );
+						$decision = $this->decide( $row['script'], $row['tagname'], $row['event_attribute'], true );
+						if ( ! $decision['allowed'] ) {
+							continue;
+						}
+						$this->evh_allow_wl_hash( $node, $row['event_attribute'] );
 
-						$index = $this->check_single_whitelist( $hashes, $row['tagname'], $row['event_attribute'] );
-
-						if ( false !== $index ) {
-							$this->evh_allow_wl_hash( $node, $row['event_attribute'] );
-						} else {
-							$lsh            = new Nilsimsa( $row['script'] );
-							$lsh_hex_digest = $lsh->hexDigest();
-							$wl_cluster     = $this->check_cluster_whitelist( $lsh_hex_digest, $row['tagname'], $row['event_attribute'] );
-
-							if ( false !== $wl_cluster ) {
-								$this->evh_allow_wl_hash( $node, $row['event_attribute'] );
-
-								$options = (array) get_option( 'no-unsafe-inline' );
-								if ( 1 === $options['add_wl_by_cluster_to_db'] ) {
-									if ( class_exists( '\\Fiber' ) ) {
-										global $nunil_fibers;
-										$nunil_fibers[] = new \Fiber(
-											function () use ( $row, $hashes, $lsh_hex_digest, $wl_cluster ) {
-												$this->insert_new_event_in_db( $row, $hashes, $lsh_hex_digest, $wl_cluster );
-											}
-										);
-										$nunil_fibers[] = new \Fiber(
-											function () use ( $lsh_hex_digest, $wl_cluster ) {
-												$this->nunil_trainer_event->update( $lsh_hex_digest, $wl_cluster );
-											}
-										);
-									} else {
-										$this->insert_new_event_in_db( $row, $hashes, $lsh_hex_digest, $wl_cluster );
-										$this->nunil_trainer_event->update( $lsh_hex_digest, $wl_cluster );
-									}
-								}
-							}
+						if ( false !== $decision['cluster'] && is_string( $decision['digest'] ) ) {
+							$hashes         = $decision['hashes'];
+							$lsh_hex_digest = $decision['digest'];
+							$wl_cluster     = $decision['cluster'];
+							$this->queue_cluster_insert(
+								'event' . "\0" . $row['tagname'] . "\0" . $row['tagid'] . "\0" . $row['event_attribute'] . "\0" . $row['script'],
+								function () use ( $row, $hashes, $lsh_hex_digest, $wl_cluster ) {
+									$this->insert_new_event_in_db( $row, $hashes, $lsh_hex_digest, $wl_cluster );
+								},
+								$this->nunil_trainer_event,
+								$lsh_hex_digest,
+								$wl_cluster
+							);
 						}
 					}
 				}
@@ -1335,22 +1391,10 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 					$row = $this->get_inline_style_in_node( $node );
 
 					if ( false !== $row ) {
-						$hashes = $this->get_hashes( $row['script'], false );
-
-						$index = $this->check_single_whitelist( $hashes, $row['tagname'] );
-
-						if ( false !== $index ) {
+						$decision = $this->decide( $row['script'], $row['tagname'], null, false );
+						if ( $decision['allowed'] ) {
 							$class = 'nunil-fly-' . $this->generate_nonce();
 							$this->ils_allow_wl_hash( $node, $class );
-						} else {
-							$lsh            = new Nilsimsa( $row['script'] );
-							$lsh_hex_digest = $lsh->hexDigest();
-							$wl_cluster     = $this->check_cluster_whitelist( $lsh_hex_digest, $row['tagname'] );
-
-							if ( false !== $wl_cluster ) {
-								$class = 'nunil-fly-' . $this->generate_nonce();
-								$this->ils_allow_wl_hash( $node, $class );
-							}
 						}
 					}
 				}
