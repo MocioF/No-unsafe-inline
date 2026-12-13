@@ -205,6 +205,47 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $queued_inserts = array();
 
 	/**
+	 * Keys of inline_rows and events_rows, by hash
+	 *
+	 * Built at the first lookup, for each list and hash algorithm: [list][algo][hash] => keys,
+	 * in the order of the list.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, array<string, array<string, array<int|string>>>>
+	 */
+	private $hash_index = array();
+
+	/**
+	 * Keys of inline_rows and events_rows, by cluster
+	 *
+	 * Built at the first lookup, for each list: [list][clustername] => keys, in the order of the list.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, array<string, array<int|string>>>
+	 */
+	private $cluster_index = array();
+
+	/**
+	 * Key of the first row of external_rows, by src_attrib
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, int|string>|null
+	 */
+	private $external_index = null;
+
+	/**
+	 * Managed tags grouped by tag name (see get_tags_by_tagname())
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, array<\NUNIL\Nunil_HTML_Tag>>|null
+	 */
+	private $tags_by_tagname = null;
+
+	/**
 	 * The class constructor.
 	 *
 	 * Set the domdocument attribute.
@@ -766,7 +807,10 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return array<int|false> An array where each element is the index of external_rows array if resource is whitelisted, false if not.
 	 */
 	private function check_external_whitelist( $node ) {
-		$tag_lists = $this->get_tags_by_tagname( $this->managed_tags );
+		if ( is_null( $this->tags_by_tagname ) ) {
+			$this->tags_by_tagname = $this->get_tags_by_tagname( $this->managed_tags );
+		}
+		$tag_lists = $this->tags_by_tagname;
 		$node_name = strtolower( $node->nodeName );
 
 		// We need to process only the list where $tag_lists[index] === $mytagname.
@@ -842,13 +886,20 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				return false;
 			}
 
-			foreach ( $ext_wlist as $index => $obj ) {
-				if ( $src_attrib === $obj->src_attrib ) {
-					if ( '1' === $obj->whitelist ) {
-						return (int) $index; // WL.
-					} else {
-						return false; // BL.
+			if ( is_null( $this->external_index ) ) {
+				$this->external_index = array();
+				foreach ( $ext_wlist as $index => $obj ) {
+					if ( is_string( $obj->src_attrib ) && ! isset( $this->external_index[ $obj->src_attrib ] ) ) {
+						$this->external_index[ $obj->src_attrib ] = $index;
 					}
+				}
+			}
+			if ( isset( $this->external_index[ $src_attrib ] ) ) {
+				$index = $this->external_index[ $src_attrib ];
+				if ( '1' === $ext_wlist[ $index ]->whitelist ) {
+					return (int) $index; // WL.
+				} else {
+					return false; // BL.
 				}
 			}
 		}
@@ -1044,12 +1095,24 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$fhash  = $hashes[ $in_use ];
 
 		if ( ! is_null( $event ) ) {
-			$list = $this->events_rows;
+			$list_name = 'events_rows';
+			$list      = $this->events_rows;
 		} else {
-			$list = $this->inline_rows;
+			$list_name = 'inline_rows';
+			$list      = $this->inline_rows;
 		}
 		if ( ! is_null( $list ) ) {
-			foreach ( $list as $index => $obj ) {
+			if ( ! isset( $this->hash_index[ $list_name ][ $in_use ] ) ) {
+				$this->hash_index[ $list_name ][ $in_use ] = array();
+				foreach ( $list as $index => $obj ) {
+					if ( isset( $obj->$in_use ) && is_string( $obj->$in_use ) ) {
+						$this->hash_index[ $list_name ][ $in_use ][ $obj->$in_use ][] = $index;
+					}
+				}
+			}
+			$candidates = isset( $this->hash_index[ $list_name ][ $in_use ][ $fhash ] ) ? $this->hash_index[ $list_name ][ $in_use ][ $fhash ] : array();
+			foreach ( $candidates as $index ) {
+				$obj = $list[ $index ];
 				if ( $fhash === $obj->$in_use && ( 'v-capt' === $obj->tagname || $tagname === $obj->tagname ) && ( null === $event || $event === $obj->event_attribute ) ) {
 					if ( '1' === $obj->whitelist ) {
 						return $index;
@@ -1100,18 +1163,18 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				if ( is_null( $event ) && 'script' === $tagname && isset( $this->inline_scripts_classifier ) ) {
 					$predicted_labels = $this->inline_scripts_classifier->predict( $dataset );
 					$predicted_label  = $predicted_labels[0];
-					$list             = $this->inline_rows;
+					$list_name        = 'inline_rows';
 				} elseif ( is_null( $event ) && 'script' !== $tagname && isset( $this->internal_css_classifier ) ) {
 					$predicted_labels = $this->internal_css_classifier->predict( $dataset );
 					$predicted_label  = $predicted_labels[0];
-					$list             = $this->inline_rows;
+					$list_name        = 'inline_rows';
 				} elseif ( null !== $event && isset( $this->event_handlers_classifier ) ) {
 					$predicted_labels         = $this->event_handlers_classifier->predict( $dataset );
 					$combined_predicted_label = $predicted_labels[0];
 					$label_parts              = explode( '#', $combined_predicted_label, 2 );
 					$my_evh                   = $label_parts[0];
 					$predicted_label          = $label_parts[1];
-					$list                     = $this->events_rows;
+					$list_name                = 'events_rows';
 				} else {
 					return false;
 				}
@@ -1123,8 +1186,17 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			return false;
 		}
 
+		$list = $this->$list_name;
 		if ( ! is_array( $list ) || 'Unclustered' === $predicted_label ) {
 			return false;
+		}
+		if ( ! isset( $this->cluster_index[ $list_name ] ) ) {
+			$this->cluster_index[ $list_name ] = array();
+			foreach ( $list as $index => $obj ) {
+				if ( is_string( $obj->clustername ) ) {
+					$this->cluster_index[ $list_name ][ $obj->clustername ][] = $index;
+				}
+			}
 		}
 
 		/*
@@ -1138,7 +1210,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$whitelisted  = false;
 		$near         = false;
 		$min_distance = INF;
-		foreach ( $list as $obj ) {
+		$candidates   = isset( $this->cluster_index[ $list_name ][ $predicted_label ] ) ? $this->cluster_index[ $list_name ][ $predicted_label ] : array();
+		foreach ( $candidates as $index ) {
+			$obj = $list[ $index ];
 			if ( $predicted_label !== $obj->clustername ) {
 				continue;
 			}
