@@ -895,7 +895,7 @@ class Nunil_Capture {
 	 * @return string
 	 */
 	protected static function xpath_script_run_condition() {
-		$lower = static function ( $expr ) {
+		$lower    = static function ( $expr ) {
 			return 'translate(normalize-space(' . $expr . '), \'ABCDEFGHIJKLMNOPQRSTUVWXYZ\', \'abcdefghijklmnopqrstuvwxyz\')';
 		};
 		$in_types = static function ( $expr ) {
