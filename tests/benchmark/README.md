@@ -74,6 +74,18 @@ numbers. `compare-counts.php` also checks that the hashes of the HTML and of the
 header are unchanged, and exits with 1 if they are not. The time in these files is a
 single run and only indicative.
 
+## Phases of the pipeline
+
+    make bench-phases                      # scenarios without capture, 5 runs each
+    make bench-phases FILTER=large RUNS=10
+
+`profile-phases.php` measures, for every scenario, the whole request (as PipelineBench)
+and the phases of the manipulation repeated on the same data: construction (rows of the
+database and models), parsing, manipulation and, inside it, the time spent in `predict()`
+of the classifiers, measured wrapping them (the code of the plugin does not change).
+It prints the median of the runs. It tells where the time goes, not whether a version is
+faster than another: use PHPBench for that.
+
 ## Level 2: times (PHPBench)
 
     make bench-baseline     # on the baseline: runs and stores the results with tag "baseline"

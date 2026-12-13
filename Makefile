@@ -24,6 +24,7 @@ default:
 	@echo "  bench-compare-counts: Compares two counters files (OLD=... NEW=...)"
 	@echo "  bench-baseline: Runs PHPBench and stores the results with tag $$(BENCH_TAG)"
 	@echo "  bench: Runs PHPBench and compares the results with tag $$(BENCH_TAG)"
+	@echo "  bench-phases: Splits the time of the pipeline in phases (FILTER=..., RUNS=...)"
 
 up:
 	@./bin/run.sh up	
@@ -97,7 +98,10 @@ bench-baseline: $(PHPBENCH)
 bench: $(PHPBENCH)
 	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) $(PHPBENCH) run --ref=$(BENCH_TAG) $(if $(BENCH_RETRY),--retry-threshold=$(BENCH_RETRY)) --report=aggregate $(BENCH_ARGS)
 
-.PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench
+bench-phases:
+	$(NO_XDEBUG) $(PHP) tests/benchmark/profile-phases.php $(if $(FILTER),--filter=$(FILTER)) $(if $(RUNS),--runs=$(RUNS))
+
+.PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench bench-phases
 
 # Public Suffix List: regenerates src/data/public-suffix-list.php (needs the intl extension).
 psl:
