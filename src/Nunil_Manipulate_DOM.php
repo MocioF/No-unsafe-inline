@@ -12,7 +12,7 @@
 namespace NUNIL;
 
 use Beager\Nilsimsa;
-use Rubix\ML\Datasets\Unlabeled;
+use Rubix\ML\Classifiers\Nunil_Knn_Predictor;
 use NUNIL\Nunil_Lib_Db as DB;
 use NUNIL\Nunil_Lib_Log as Log;
 use NUNIL\Nunil_Lib_Utils as Utils;
@@ -1155,22 +1155,17 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return string|false The clustername if whitelisted, else false
 	 */
 	private function check_cluster_whitelist( $lsh_hex_digest, $tagname, $event = null ) {
-		$samples   = array();
-		$samples[] = $lsh_hex_digest;
-		$dataset   = new Unlabeled( $samples );
 		try {
 			try {
+				// Same label as predict() on the whole model, see Nunil_Knn_Predictor.
 				if ( is_null( $event ) && 'script' === $tagname && isset( $this->inline_scripts_classifier ) ) {
-					$predicted_labels = $this->inline_scripts_classifier->predict( $dataset );
-					$predicted_label  = $predicted_labels[0];
-					$list_name        = 'inline_rows';
+					$predicted_label = Nunil_Knn_Predictor::predict_label( $this->inline_scripts_classifier, $lsh_hex_digest );
+					$list_name       = 'inline_rows';
 				} elseif ( is_null( $event ) && 'script' !== $tagname && isset( $this->internal_css_classifier ) ) {
-					$predicted_labels = $this->internal_css_classifier->predict( $dataset );
-					$predicted_label  = $predicted_labels[0];
-					$list_name        = 'inline_rows';
+					$predicted_label = Nunil_Knn_Predictor::predict_label( $this->internal_css_classifier, $lsh_hex_digest );
+					$list_name       = 'inline_rows';
 				} elseif ( null !== $event && isset( $this->event_handlers_classifier ) ) {
-					$predicted_labels         = $this->event_handlers_classifier->predict( $dataset );
-					$combined_predicted_label = $predicted_labels[0];
+					$combined_predicted_label = Nunil_Knn_Predictor::predict_label( $this->event_handlers_classifier, $lsh_hex_digest );
 					$label_parts              = explode( '#', $combined_predicted_label, 2 );
 					$my_evh                   = $label_parts[0];
 					$predicted_label          = $label_parts[1];

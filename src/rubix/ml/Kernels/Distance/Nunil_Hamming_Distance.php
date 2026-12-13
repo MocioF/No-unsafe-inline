@@ -116,6 +116,20 @@ class Nunil_Hamming_Distance implements Distance {
 	}
 
 	/**
+	 * The words of a digest, as compared by compute()
+	 *
+	 * Eight unsigned 32-bit integers, or false if the digest is not 64 hexadecimal digits.
+	 * Used by Nunil_Knn_Predictor, which counts the different bits in the same way.
+	 *
+	 * @since 1.4.0
+	 * @param mixed $digest The digest.
+	 * @return list<int>|false
+	 */
+	public static function digest_words( $digest ) {
+		return is_string( $digest ) ? self::to_words( $digest ) : false;
+	}
+
+	/**
 	 * Return the string representation of the object.
 	 *
 	 * @internal

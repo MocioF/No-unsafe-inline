@@ -10,8 +10,8 @@
  * - the manipulation is repeated with the same data, measuring its phases: construction
  *   (rows of the database and models), parsing of the page, manipulation and, inside the
  *   manipulation, the time spent in predict() of the classifiers.
- * The time spent in predict() is measured wrapping the classifiers: the code of the plugin
- * does not change. The median of the runs is printed (milliseconds).
+ * The time spent in predict() (since 1.4.0 in Nunil_Knn_Predictor::predict_label()) is measured
+ * wrapping the classifiers: the code of the plugin does not change. The median of the runs is printed (milliseconds).
  *
  * The times are indicative: use PHPBench (make bench) to compare versions.
  *
@@ -72,8 +72,17 @@ final class Nunil_Timed_Classifier {
 	 * @return mixed
 	 */
 	public function predict( $dataset ) {
-		$start         = hrtime( true );
-		$result        = $this->inner->predict( $dataset );
+		$start = hrtime( true );
+		if ( class_exists( '\\Rubix\\ML\\Classifiers\\Nunil_Knn_Predictor' ) ) {
+			// Since 1.4.0 the plugin classifies through Nunil_Knn_Predictor, which calls predict()
+			// only for objects that are not KNearestNeighbors, like this wrapper.
+			$result = array();
+			foreach ( $dataset->samples() as $sample ) {
+				$result[] = \Rubix\ML\Classifiers\Nunil_Knn_Predictor::predict_label( $this->inner, (string) $sample[0] );
+			}
+		} else {
+			$result = $this->inner->predict( $dataset );
+		}
 		self::$ns     += hrtime( true ) - $start;
 		self::$calls  += 1;
 		return $result;
