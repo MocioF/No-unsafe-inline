@@ -204,6 +204,7 @@ No.
 * Performance: a content repeated in the page (inline script or style, event handler, style attribute) is hashed and classified once, and a content whitelisted by classification is added to the database once. The page and the policy do not change
 * Performance: the whitelist of inline contents, event handlers and external resources is looked up through indexes built in memory once per request (by hash, by cluster and by URL), instead of scanning all the rows for every content. The page and the policy do not change
 * Performance: while the page is manipulated only the hash of the algorithm in use (inline_scripts_mode) is calculated for each content, instead of all three. The page and the policy do not change
+* Performance: the output is recognized as HTML by looking for its first tag, instead of removing all the tags of the page twice for every request. The result does not change
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off

@@ -157,7 +157,16 @@ class No_Unsafe_Inline_Public {
 	/**
 	 * Check if string is HTML
 	 *
+	 * A string that is not JSON nor XML is HTML if it contains a tag.
+	 *
+	 * Until 1.3.x this compared wp_strip_all_tags( $mystring ) with trim( $mystring ), which
+	 * strips the whole page twice for every request. The result is the same as looking for
+	 * the first '<' that strip_tags() would treat as the start of a tag (a '<' not followed by
+	 * whitespace) or for a NUL byte inside the trimmed string (strip_tags() removes NUL bytes):
+	 * for an HTML page the search stops at the first characters.
+	 *
 	 * @since 1.0.2
+	 * @since 1.4.0 Looks for the first tag instead of stripping all the tags.
 	 * @access private
 	 * @param string $mystring The string to check.
 	 * @return bool
@@ -169,7 +178,7 @@ class No_Unsafe_Inline_Public {
 		if ( $this->is_xml( $mystring ) ) {
 			return false;
 		}
-		return wp_strip_all_tags( $mystring ) !== trim( $mystring ) ? true : false;
+		return 1 === preg_match( '/<(?!\s)/', $mystring ) || false !== strpos( trim( $mystring ), "\0" );
 	}
 
 	/**
