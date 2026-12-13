@@ -115,22 +115,7 @@ add_action(
 				}
 				// phpcs:ignore
 				echo $manipulated;
-				if ( class_exists( 'Fiber' ) ) {
-					global $nunil_fibers;
-					if ( is_array( $nunil_fibers ) ) {
-						foreach ( $nunil_fibers as $i => $fiber ) {
-							if ( $fiber instanceof Fiber ) {
-								if ( ! $fiber->isStarted() ) {
-									$fiber->start();
-								}
-								if ( $fiber->isSuspended() ) {
-									$fiber->resume();
-								}
-							}
-						}
-					}
-				}
-				wp_ob_end_flush_all();
+				no_unsafe_inline_run_deferred_jobs();
 			},
 			200 // This huge value tries to execute this action after all actions added to the shutdown hook.
 		);
@@ -166,4 +151,76 @@ function no_unsafe_inline_search_by_name( $name ) {
 		}
 	}
 	return null;
+}
+
+/**
+ * Sends the page to the browser and then runs the deferred jobs
+ *
+ * The deferred jobs (capture of the page, insertion of the items whitelisted
+ * by cluster) are queued as Fibers in the global $nunil_fibers.
+ * The output is flushed and, when the SAPI allows it (PHP-FPM, LiteSpeed),
+ * the response is closed before running them: the visitor doesn't wait for
+ * the database writes.
+ * Output sent by callbacks hooked on shutdown after this one (priority > 200)
+ * is discarded once the response is closed: the closing can be disabled with
+ * the filter no_unsafe_inline_finish_request.
+ *
+ * @since 1.4.0
+ * @return void
+ */
+function no_unsafe_inline_run_deferred_jobs() {
+	global $nunil_fibers;
+
+	$jobs = array();
+	if ( class_exists( 'Fiber' ) && is_array( $nunil_fibers ) ) {
+		foreach ( $nunil_fibers as $fiber ) {
+			if ( $fiber instanceof Fiber ) {
+				$jobs[] = $fiber;
+			}
+		}
+	}
+
+	wp_ob_end_flush_all();
+
+	if ( array() === $jobs ) {
+		return;
+	}
+
+	no_unsafe_inline_finish_request();
+
+	foreach ( $jobs as $fiber ) {
+		if ( ! $fiber->isStarted() ) {
+			$fiber->start();
+		}
+		if ( $fiber->isSuspended() ) {
+			$fiber->resume();
+		}
+	}
+}
+
+/**
+ * Closes the response to the browser, if the SAPI allows it
+ *
+ * @since 1.4.0
+ * @return bool True if the response was closed.
+ */
+function no_unsafe_inline_finish_request() {
+	/**
+	 * Filters whether to close the response before running the deferred jobs.
+	 *
+	 * @since 1.4.0
+	 * @param bool $finish True to close the response (default).
+	 */
+	if ( false === apply_filters( 'no_unsafe_inline_finish_request', true ) ) {
+		return false;
+	}
+	// The jobs write to the database: they must end even if the visitor goes away.
+	ignore_user_abort( true );
+	if ( function_exists( 'fastcgi_finish_request' ) ) {
+		return fastcgi_finish_request();
+	}
+	if ( function_exists( 'litespeed_finish_request' ) ) {
+		return litespeed_finish_request();
+	}
+	return false;
 }

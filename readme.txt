@@ -143,6 +143,11 @@ no_unsafe_inline_public_suffix_list is available since version 1.3.1 and adds ru
 		return $rules;
 	} );
 
+* [no_unsafe_inline_finish_request](https://github.com/MocioF/No-unsafe-inline/blob/main/mu-plugin/no-unsafe-inline-output-buffering.php)
+no_unsafe_inline_finish_request is available since version 1.4.0. The capture of the page and the insertion in the database of the contents whitelisted by cluster run after the page is generated; on PHP-FPM and LiteSpeed the response is closed before running them, so the visitor doesn't wait for the database writes. After the response is closed, the output of callbacks hooked on shutdown with a priority higher than 200 is no longer sent to the browser: if another plugin needs it, return false to keep the response open until the end:
+
+	add_filter( 'no_unsafe_inline_finish_request', '__return_false' );
+
 * [no_unsafe_inline_final_output](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L100)
 no_unsafe_inline_final_output is an internal filter used to manipulate the output of the WordPress process just before the output is sent to the browser.
 * [no_unsafe_inline_meta_injector](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L107)
@@ -195,6 +200,7 @@ No.
 * Performance: the distance between Nilsimsa digests, used to classify the inline scripts, styles and event handlers not in the whitelist and to build the clusters, is computed on integers instead of hex strings. The classification is about five times faster; the results do not change
 * Performance: when contents are whitelisted by classification and added to the database (option add_wl_by_cluster_to_db), each AI model is trained again and saved once at the end of the request, instead of twice for every content. The saved models do not change. The model file is written to a temporary file and then renamed, so a concurrent request never reads a partially written file
 * Performance: during the capture the rows already in the database are looked up in memory, loaded once, instead of a query for every element, and the last-seen times of the elements are updated with one query at the end of the capture. The content of the database does not change
+* Performance: on PHP-FPM and LiteSpeed the response is sent to the browser before the capture of the page and the other database writes (PHP 8.1 or later), so the time the visitor waits no longer depends on the capture (filter no_unsafe_inline_finish_request). The mu-plugin is updated with the plugin
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off
