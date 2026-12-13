@@ -171,6 +171,19 @@ class No_Unsafe_Inline_Admin {
 	}
 
 	/**
+	 * Updates the plugin tables if the DB version changed
+	 *
+	 * This method is hooked on admin_init, before nunil_upgrade(): it does not depend on
+	 * the plugin version, so that development versions are updated too.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function upgrade_db(): void {
+		DB::maybe_upgrade_db();
+	}
+
+	/**
 	 * Updates the plugin version number in the database
 	 *
 	 * This method is hooked on admin_init.

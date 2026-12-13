@@ -206,6 +206,8 @@ No.
 * Performance: while the page is manipulated only the hash of the algorithm in use (inline_scripts_mode) is calculated for each content, instead of all three. The page and the policy do not change
 * Performance: the output is recognized as HTML by looking for its first tag, instead of removing all the tags of the page twice for every request. The result does not change
 * Performance: the classification of the contents not whitelisted by hash computes the distances from the samples of the model in a single loop and lets the k-NN classifier decide only on the nearest ones. The predicted cluster does not change
+* Performance: the occurrences table (the pages where each inline content, event handler and external resource was seen) is indexed by a SHA-256 hash of the page URL and by item, so the lookups for a page and for an item no longer scan the whole table. Database version 1.1: the table is updated, and the hashes of the existing rows are calculated, the first time an administration page is loaded after the update of the plugin
+* Changed: the URLs of the pages are compared exactly, also in the letter case (/Page and /page are two pages), and URLs longer than 255 characters are now recorded in the occurrences table
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off

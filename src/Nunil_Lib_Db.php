@@ -192,13 +192,21 @@ class Nunil_Lib_Db {
 				) $charset_collate;";
 		dbDelta( $sql );
 
+		/*
+		 * Since DB version 1.1 (plugin 1.4.0): the page URL is a TEXT (URLs longer than 255
+		 * characters could not be inserted) and is looked up through its sha256 (pageurl_hash),
+		 * which is indexed together with dbtable and itemid.
+		 */
 		$sql = "CREATE TABLE $occurences_table (
 				ID INT(11) NOT NULL AUTO_INCREMENT,
 				dbtable VARCHAR(50),
 				itemid INT(11) NOT NULL,
-				pageurl VARCHAR(255),
+				pageurl TEXT,
+				pageurl_hash CHAR(64) COLLATE ascii_bin,
 				lastseen TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-				PRIMARY KEY  (ID)
+				PRIMARY KEY  (ID),
+				KEY page_item_ind (pageurl_hash,dbtable,itemid),
+				KEY item_ind (dbtable,itemid)
 				) $charset_collate;";
 		dbDelta( $sql );
 
@@ -210,15 +218,95 @@ class Nunil_Lib_Db {
 		dbDelta( $sql );
 
 		if ( NO_UNSAFE_INLINE_DB_VERSION !== $db_version ) {
-			/**
-			 * Manage future changes on different DB Versions not
-			 * managed by dbDelta.
+			/*
+			 * Changes on different DB versions not managed by dbDelta.
 			 *
-			 * //   if ( $db_version == 1 ) {
-			 * //   }
+			 * 1.1: hash of the page URL of the occurrences already recorded. It is computed
+			 * again after the new version is registered, for rows inserted meanwhile by
+			 * requests that still used the previous schema.
 			 */
+			self::fill_occurences_pageurl_hash();
 			update_option( 'no-unsafe-inline_db_version', NO_UNSAFE_INLINE_DB_VERSION );
+			self::fill_occurences_pageurl_hash();
+			self::$occ_hash_ready = null;
 		}
+	}
+
+	/**
+	 * Creates or updates the tables if the DB version is not the current one
+	 *
+	 * Hooked on admin_init: the tables are created on activation, while an update of the
+	 * plugin can change NO_UNSAFE_INLINE_DB_VERSION without a new activation.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public static function maybe_upgrade_db(): void {
+		if ( NO_UNSAFE_INLINE_DB_VERSION === get_option( 'no-unsafe-inline_db_version' ) ) {
+			return;
+		}
+		// One upgrade at a time: the lock expires after 10 minutes.
+		$lock = 'no-unsafe-inline_db_upgrading';
+		if ( ! add_option( $lock, time(), '', false ) ) {
+			$started = intval( Nunil_Lib_Utils::safe_strval( get_option( $lock ) ) );
+			if ( time() - $started < 600 ) {
+				return;
+			}
+			update_option( $lock, time(), false );
+		}
+		self::db_create();
+		delete_option( $lock );
+	}
+
+	/**
+	 * Computes pageurl_hash for the occurrences that do not have it
+	 *
+	 * SHA2() of the database gives the same value as hash( 'sha256' ) of PHP on the same
+	 * (UTF-8) string.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	private static function fill_occurences_pageurl_hash(): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( 'UPDATE ' . self::occurences_table() . ' SET `pageurl_hash` = SHA2(`pageurl`, 256) WHERE `pageurl_hash` IS NULL AND `pageurl` IS NOT NULL' );
+	}
+
+	/**
+	 * Whether the occurrences table has pageurl_hash (DB version 1.1 or later)
+	 *
+	 * Until the update of the tables (see maybe_upgrade_db()), the occurrences are looked
+	 * up and inserted as in DB version 1.0.
+	 *
+	 * @since 1.4.0
+	 * @var bool|null
+	 */
+	private static $occ_hash_ready = null;
+
+	/**
+	 * Whether the occurrences table has pageurl_hash
+	 *
+	 * @since 1.4.0
+	 * @return bool
+	 */
+	private static function occ_hash_ready(): bool {
+		if ( null === self::$occ_hash_ready ) {
+			$db_version           = get_option( 'no-unsafe-inline_db_version' );
+			self::$occ_hash_ready = is_string( $db_version ) && version_compare( $db_version, '1.1', '>=' );
+		}
+		return self::$occ_hash_ready;
+	}
+
+	/**
+	 * The hash of a page URL, as stored in pageurl_hash
+	 *
+	 * @since 1.4.0
+	 * @param string $page_url The page URL.
+	 * @return string
+	 */
+	public static function pageurl_hash( $page_url ) {
+		return hash( 'sha256', $page_url );
 	}
 
 	/**
@@ -299,12 +387,21 @@ class Nunil_Lib_Db {
 
 		$page_url = is_null( $page_url ) ? Nunil_Lib_Utils::get_page_url() : $page_url;
 
-		$sql    = $wpdb->prepare(
-			'SELECT `ID` FROM ' . self::occurences_table() . ' WHERE `dbtable`=%s AND `itemid`=%d AND `pageurl`=%s',
-			$tbl_string,
-			intval( $id ),
-			$page_url
-		);
+		if ( self::occ_hash_ready() ) {
+			$sql = $wpdb->prepare(
+				'SELECT `ID` FROM ' . self::occurences_table() . ' WHERE `pageurl_hash`=%s AND `dbtable`=%s AND `itemid`=%d ORDER BY `ID` ASC LIMIT 1',
+				self::pageurl_hash( $page_url ),
+				$tbl_string,
+				intval( $id )
+			);
+		} else {
+			$sql = $wpdb->prepare(
+				'SELECT `ID` FROM ' . self::occurences_table() . ' WHERE `dbtable`=%s AND `itemid`=%d AND `pageurl`=%s',
+				$tbl_string,
+				intval( $id ),
+				$page_url
+			);
+		}
 		$result = $wpdb->get_var( $sql );
 		if ( ! is_null( $result ) ) {
 			return intval( $result );
@@ -480,7 +577,8 @@ class Nunil_Lib_Db {
 	/**
 	 * Returns the occurrences recorded for a page
 	 *
-	 * The page URL is compared by the database, as in get_occ_id().
+	 * The page URL is compared as in get_occ_id(): through pageurl_hash (exact comparison)
+	 * since DB version 1.1.
 	 *
 	 * @since 1.4.0
 	 * @param string $page_url The page URL.
@@ -489,10 +587,17 @@ class Nunil_Lib_Db {
 	public static function get_occ_ids_for_page( $page_url ) {
 		global $wpdb;
 		$ids = array();
-		$sql = $wpdb->prepare(
-			'SELECT `ID`, `dbtable`, `itemid` FROM ' . self::occurences_table() . ' WHERE `pageurl`=%s ORDER BY `ID` ASC',
-			$page_url
-		);
+		if ( self::occ_hash_ready() ) {
+			$sql = $wpdb->prepare(
+				'SELECT `ID`, `dbtable`, `itemid` FROM ' . self::occurences_table() . ' WHERE `pageurl_hash`=%s ORDER BY `ID` ASC',
+				self::pageurl_hash( $page_url )
+			);
+		} else {
+			$sql = $wpdb->prepare(
+				'SELECT `ID`, `dbtable`, `itemid` FROM ' . self::occurences_table() . ' WHERE `pageurl`=%s ORDER BY `ID` ASC',
+				$page_url
+			);
+		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 		foreach ( (array) $rows as $row ) {
@@ -643,18 +748,22 @@ class Nunil_Lib_Db {
 
 		$page_url = is_null( $page_url ) ? Nunil_Lib_Utils::get_page_url() : $page_url;
 
-		$data = array(
+		$data   = array(
 			'dbtable' => $tbl_string,
 			'itemid'  => intval( $id ),
 			'pageurl' => $page_url,
 		);
+		$format = array( '%s', '%d', '%s' );
+		if ( self::occ_hash_ready() ) {
+			$data['pageurl_hash'] = self::pageurl_hash( $page_url );
+			$format[]             = '%s';
+		}
 		if ( function_exists( 'wp_date' ) ) {
 			$data['lastseen'] = wp_date( 'Y-m-d H:i:s' );
 		} else {
 			$data['lastseen'] = gmdate( 'Y-m-d H:i:s' );
 		}
-
-		$format = array( '%s', '%d', '%s', '%s' );
+		$format[] = '%s';
 
 		$wpdb->insert( self::occurences_table(), $data, $format );
 
