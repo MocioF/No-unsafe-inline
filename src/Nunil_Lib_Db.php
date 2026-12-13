@@ -394,6 +394,142 @@ class Nunil_Lib_Db {
 	}
 
 	/**
+	 * Returns the column of a hash algorithm, or null if the algorithm is not supported
+	 *
+	 * @since 1.4.0
+	 * @param string $algo One of sha256, sha384, sha512.
+	 * @return string|null
+	 */
+	private static function hash_column( $algo ) {
+		return in_array( $algo, array( 'sha256', 'sha384', 'sha512' ), true ) ? $algo : null;
+	}
+
+	/**
+	 * Returns the IDs of the inline scripts and styles, by tag name and hash
+	 *
+	 * Used by the capture to look up the rows without a query for every element. When the same
+	 * tag name and hash are in more rows, the lowest ID is kept.
+	 *
+	 * @since 1.4.0
+	 * @param string $algo The hash in use (sha256, sha384, sha512).
+	 * @return array<string, int> Keys are tagname . "\0" . hash.
+	 */
+	public static function get_inl_ids_by_hash( $algo ) {
+		global $wpdb;
+		$ids    = array();
+		$column = self::hash_column( $algo );
+		if ( null === $column ) {
+			return $ids;
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( 'SELECT `ID`, `tagname`, `' . $column . '` AS `hash` FROM ' . self::inline_scripts_table() . ' ORDER BY `ID` ASC', ARRAY_A );
+		foreach ( (array) $rows as $row ) {
+			$key = Nunil_Lib_Utils::safe_strval( $row['tagname'] ) . "\0" . Nunil_Lib_Utils::safe_strval( $row['hash'] );
+			if ( ! isset( $ids[ $key ] ) ) {
+				$ids[ $key ] = intval( $row['ID'] );
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Returns the IDs of the event handlers, by tag name, tag id, event attribute and hash
+	 *
+	 * @since 1.4.0
+	 * @param string $algo The hash in use (sha256, sha384, sha512).
+	 * @return array<string, int> Keys are tagname, tagid, event_attribute and hash joined by "\0".
+	 */
+	public static function get_evh_ids_by_hash( $algo ) {
+		global $wpdb;
+		$ids    = array();
+		$column = self::hash_column( $algo );
+		if ( null === $column ) {
+			return $ids;
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( 'SELECT `ID`, `tagname`, `tagid`, `event_attribute`, `' . $column . '` AS `hash` FROM ' . self::event_handlers_table() . ' ORDER BY `ID` ASC', ARRAY_A );
+		foreach ( (array) $rows as $row ) {
+			$key = implode( "\0", array( Nunil_Lib_Utils::safe_strval( $row['tagname'] ), Nunil_Lib_Utils::safe_strval( $row['tagid'] ), Nunil_Lib_Utils::safe_strval( $row['event_attribute'] ), Nunil_Lib_Utils::safe_strval( $row['hash'] ) ) );
+			if ( ! isset( $ids[ $key ] ) ) {
+				$ids[ $key ] = intval( $row['ID'] );
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Returns the IDs of the external resources, by directive, tag name and URL
+	 *
+	 * @since 1.4.0
+	 * @return array<string, int> Keys are directive, tagname and src_attrib joined by "\0".
+	 */
+	public static function get_ext_ids() {
+		global $wpdb;
+		$ids = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( 'SELECT `ID`, `directive`, `tagname`, `src_attrib` FROM ' . self::external_scripts_table() . ' ORDER BY `ID` ASC', ARRAY_A );
+		foreach ( (array) $rows as $row ) {
+			$key = implode( "\0", array( Nunil_Lib_Utils::safe_strval( $row['directive'] ), Nunil_Lib_Utils::safe_strval( $row['tagname'] ), Nunil_Lib_Utils::safe_strval( $row['src_attrib'] ) ) );
+			if ( ! isset( $ids[ $key ] ) ) {
+				$ids[ $key ] = intval( $row['ID'] );
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Returns the occurrences recorded for a page
+	 *
+	 * The page URL is compared by the database, as in get_occ_id().
+	 *
+	 * @since 1.4.0
+	 * @param string $page_url The page URL.
+	 * @return array<string, int> Occurrence IDs; keys are dbtable . "\0" . itemid.
+	 */
+	public static function get_occ_ids_for_page( $page_url ) {
+		global $wpdb;
+		$ids = array();
+		$sql = $wpdb->prepare(
+			'SELECT `ID`, `dbtable`, `itemid` FROM ' . self::occurences_table() . ' WHERE `pageurl`=%s ORDER BY `ID` ASC',
+			$page_url
+		);
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		foreach ( (array) $rows as $row ) {
+			$key = Nunil_Lib_Utils::safe_strval( $row['dbtable'] ) . "\0" . intval( $row['itemid'] );
+			if ( ! isset( $ids[ $key ] ) ) {
+				$ids[ $key ] = intval( $row['ID'] );
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Updates the lastseen time of many occurrences with one query for every 500 IDs
+	 *
+	 * @since 1.4.0
+	 * @param array<int> $occurrence_ids The occurrence IDs.
+	 * @return void
+	 */
+	public static function update_lastseen_many( $occurrence_ids ) {
+		global $wpdb;
+		$occurrence_ids = array_values( array_unique( array_map( 'intval', $occurrence_ids ) ) );
+		if ( empty( $occurrence_ids ) ) {
+			return;
+		}
+		$lastseen = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i:s' ) : gmdate( 'Y-m-d H:i:s' );
+		foreach ( array_chunk( $occurrence_ids, 500 ) as $chunk ) {
+			// IDs are integers: no placeholder needed for them.
+			$sql = $wpdb->prepare(
+				'UPDATE ' . self::occurences_table() . ' SET `lastseen`=%s WHERE `ID` IN (' . implode( ',', $chunk ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$lastseen
+			);
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( $sql );
+		}
+	}
+
+	/**
 	 * Insert a new inline script or style in inline_scripts table.
 	 * Used in \NUNIL\Nunil_Capture
 	 *

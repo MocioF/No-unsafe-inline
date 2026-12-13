@@ -95,6 +95,19 @@ class Nunil_Capture {
 	private $hash_in_use;
 
 	/**
+	 * Lookups and pending writes of the capture in progress
+	 *
+	 * While a capture runs (begin_batch() … end_batch()) the IDs of the rows are looked up in maps
+	 * loaded once from the database, instead of a query for every element, and the lastseen
+	 * times of the occurrences are updated with one query at the end. Null outside a capture.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array{inline: array<string, int>|null, event: array<string, int>|null, external: array<string, int>|null, occ: array<string, array<string, int>>, lastseen: array<int, true>}|null
+	 */
+	private $batch = null;
+
+	/**
 	 * The output displayed if a debug info is shown when WP_DISPLAY_DEBUG is true
 	 *
 	 * @since 1.2.1
@@ -226,10 +239,14 @@ class Nunil_Capture {
 	 * @return void
 	 */
 	public function capture_tags( $tags ): void {
+		$started  = $this->begin_batch();
 		$tagnames = $this->get_tags_by_tagname( $tags );
 
 		foreach ( $tagnames as $tagname => $taglist ) {
 			$this->capture_tag( $tagname, $taglist );
+		}
+		if ( $started ) {
+			$this->end_batch();
 		}
 	}
 
@@ -241,8 +258,12 @@ class Nunil_Capture {
 	 * @return void
 	 */
 	public function capture_handlers(): void {
-		$rows = $this->get_event_handlers_in_page();
+		$started = $this->begin_batch();
+		$rows    = $this->get_event_handlers_in_page();
 		$this->put_handlers_in_db( $rows );
+		if ( $started ) {
+			$this->end_batch();
+		}
 		Utils::set_last_modified( 'event_handlers' );
 	}
 
@@ -254,9 +275,201 @@ class Nunil_Capture {
 	 * @return void
 	 */
 	public function capture_inline_style(): void {
-		$rows = $this->get_inline_style_in_page();
+		$started = $this->begin_batch();
+		$rows    = $this->get_inline_style_in_page();
 		$this->put_styles_in_db( $rows );
+		if ( $started ) {
+			$this->end_batch();
+		}
 		Utils::set_last_modified( 'inline_scripts' );
+	}
+
+	/**
+	 * Starts the lookups in memory for a capture
+	 *
+	 * @since 1.4.0
+	 * @return bool True if this call started the batch (and has to end it).
+	 */
+	protected function begin_batch() {
+		if ( null !== $this->batch ) {
+			return false;
+		}
+		$this->batch = array(
+			'inline'   => null,
+			'event'    => null,
+			'external' => null,
+			'occ'      => array(),
+			'lastseen' => array(),
+		);
+		return true;
+	}
+
+	/**
+	 * Ends the lookups in memory and writes the pending lastseen times
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	protected function end_batch() {
+		if ( null === $this->batch ) {
+			return;
+		}
+		$occurrence_ids = array_keys( $this->batch['lastseen'] );
+		$this->batch    = null;
+		Nunil_Lib_Db::update_lastseen_many( $occurrence_ids );
+	}
+
+	/**
+	 * Returns the ID of an inline script or style, or null if it is not in the database
+	 *
+	 * In a capture the ID is looked up in a map loaded once; a content not in the map (for
+	 * example inserted meanwhile by another process) is looked up in the database as before.
+	 *
+	 * @since 1.4.0
+	 * @param string $tagname The tag name.
+	 * @param string $hash    The hash of the content.
+	 * @return int|null
+	 */
+	private function find_inl_id( $tagname, $hash ) {
+		if ( null === $this->batch ) {
+			return Nunil_Lib_Db::get_inl_id( $tagname, $hash );
+		}
+		if ( null === $this->batch['inline'] ) {
+			$this->batch['inline'] = Nunil_Lib_Db::get_inl_ids_by_hash( $this->hash_in_use );
+		}
+		$key = $tagname . "\0" . $hash;
+		if ( isset( $this->batch['inline'][ $key ] ) ) {
+			return $this->batch['inline'][ $key ];
+		}
+		$id = Nunil_Lib_Db::get_inl_id( $tagname, $hash );
+		if ( null !== $id ) {
+			$this->batch['inline'][ $key ] = $id;
+		}
+		return $id;
+	}
+
+	/**
+	 * Returns the ID of an event handler, or null if it is not in the database
+	 *
+	 * @since 1.4.0
+	 * @param array<string, string> $row  The event handler (tagname, tagid, event_attribute).
+	 * @param string                $hash The hash of the handler.
+	 * @return int|null
+	 */
+	private function find_evh_id( $row, $hash ) {
+		if ( null === $this->batch ) {
+			return Nunil_Lib_Db::get_evh_id( $row['tagname'], $row['tagid'], $row['event_attribute'], $hash );
+		}
+		if ( null === $this->batch['event'] ) {
+			$this->batch['event'] = Nunil_Lib_Db::get_evh_ids_by_hash( $this->hash_in_use );
+		}
+		$key = implode( "\0", array( $row['tagname'], $row['tagid'], $row['event_attribute'], $hash ) );
+		if ( isset( $this->batch['event'][ $key ] ) ) {
+			return $this->batch['event'][ $key ];
+		}
+		$id = Nunil_Lib_Db::get_evh_id( $row['tagname'], $row['tagid'], $row['event_attribute'], $hash );
+		if ( null !== $id ) {
+			$this->batch['event'][ $key ] = $id;
+		}
+		return $id;
+	}
+
+	/**
+	 * Returns the ID of an external resource, or null if it is not in the database
+	 *
+	 * @since 1.4.0
+	 * @param string $directive  The directive.
+	 * @param string $tagname    The tag name.
+	 * @param string $src_attrib The URL.
+	 * @return int|null
+	 */
+	private function find_ext_id( $directive, $tagname, $src_attrib ) {
+		if ( null === $this->batch ) {
+			return Nunil_Lib_Db::get_ext_id( $directive, $tagname, $src_attrib );
+		}
+		if ( null === $this->batch['external'] ) {
+			$this->batch['external'] = Nunil_Lib_Db::get_ext_ids();
+		}
+		$key = implode( "\0", array( $directive, $tagname, $src_attrib ) );
+		if ( isset( $this->batch['external'][ $key ] ) ) {
+			return $this->batch['external'][ $key ];
+		}
+		$id = Nunil_Lib_Db::get_ext_id( $directive, $tagname, $src_attrib );
+		if ( null !== $id ) {
+			$this->batch['external'][ $key ] = $id;
+		}
+		return $id;
+	}
+
+	/**
+	 * Keeps the ID of a row just inserted, so that the same content is found again in the capture
+	 *
+	 * @since 1.4.0
+	 * @param 'inline'|'event'|'external' $map The map.
+	 * @param string                      $key The key of the row in the map.
+	 * @param int                         $id  The ID.
+	 * @return void
+	 */
+	private function remember_id( $map, $key, $id ) {
+		if ( null === $this->batch || 0 >= $id ) {
+			return;
+		}
+		switch ( $map ) {
+			case 'inline':
+				if ( null !== $this->batch['inline'] ) {
+					$this->batch['inline'][ $key ] = $id;
+				}
+				break;
+			case 'event':
+				if ( null !== $this->batch['event'] ) {
+					$this->batch['event'][ $key ] = $id;
+				}
+				break;
+			case 'external':
+				if ( null !== $this->batch['external'] ) {
+					$this->batch['external'][ $key ] = $id;
+				}
+				break;
+		}
+	}
+
+	/**
+	 * Records that an item has been seen in a page
+	 *
+	 * Inserts the occurrence if it is not recorded yet, otherwise updates its lastseen time (in a
+	 * capture, with one query at the end of the capture). In a capture the occurrences of the page
+	 * are read with one query.
+	 *
+	 * @since 1.4.0
+	 * @param int         $id         The item ID.
+	 * @param string      $tbl_string The table of the item (inline_scripts, event_handlers, external_scripts).
+	 * @param string|null $page_url   The page URL; null for the current page.
+	 * @param bool        $is_new     True if the item has just been inserted (no occurrence to look up).
+	 * @return void
+	 */
+	private function record_occurrence( $id, $tbl_string, $page_url = null, $is_new = false ) {
+		if ( null === $this->batch ) {
+			$occurrence_id = $is_new ? null : Nunil_Lib_Db::get_occ_id( $id, $tbl_string, $page_url );
+			if ( is_null( $occurrence_id ) ) {
+				Nunil_Lib_Db::insert_occ_in_db( $id, $tbl_string, $page_url );
+			} else {
+				Nunil_Lib_Db::update_lastseen( $occurrence_id );
+			}
+			return;
+		}
+		$page_url = is_null( $page_url ) ? Utils::get_page_url() : $page_url;
+		if ( ! isset( $this->batch['occ'][ $page_url ] ) ) {
+			$this->batch['occ'][ $page_url ] = Nunil_Lib_Db::get_occ_ids_for_page( $page_url );
+		}
+		$key = $tbl_string . "\0" . intval( $id );
+		if ( ! $is_new && isset( $this->batch['occ'][ $page_url ][ $key ] ) ) {
+			$this->batch['lastseen'][ $this->batch['occ'][ $page_url ][ $key ] ] = true;
+		} else {
+			$occurrence_id = Nunil_Lib_Db::insert_occ_in_db( $id, $tbl_string, $page_url );
+			if ( 0 < $occurrence_id ) {
+				$this->batch['occ'][ $page_url ][ $key ] = $occurrence_id;
+			}
+		}
 	}
 
 	/**
@@ -363,7 +576,7 @@ class Nunil_Capture {
 				break;
 		}
 		if ( $hash ) {
-			$event_script_id = Nunil_Lib_Db::get_evh_id( $row['tagname'], $row['tagid'], $row['event_attribute'], $hash );
+			$event_script_id = $this->find_evh_id( $row, $hash );
 		} else {
 			$event_script_id = null;
 		}
@@ -371,20 +584,14 @@ class Nunil_Capture {
 		if ( is_null( $event_script_id ) ) {// The script is not in the db.
 
 			$event_script_id = Nunil_Lib_Db::insert_evh_in_db( $row );
-
-			Nunil_Lib_Db::insert_occ_in_db( $event_script_id, 'event_handlers' );
-		} else {
-			// The script is already in the db.
-			// Now check if there is an occurence for the script in the page.
-			$occurrence_id = Nunil_Lib_Db::get_occ_id( $event_script_id, 'event_handlers' );
-
-			if ( is_null( $occurrence_id ) ) {
-				Nunil_Lib_Db::insert_occ_in_db( $event_script_id, 'event_handlers' );
-			} else {
-
-				// We have alredy recorded the occurence of the script in the page, so just update the timestamp.
-				Nunil_Lib_Db::update_lastseen( $occurrence_id );
+			if ( $hash ) {
+				$this->remember_id( 'event', implode( "\0", array( $row['tagname'], $row['tagid'], $row['event_attribute'], $hash ) ), $event_script_id );
 			}
+
+			$this->record_occurrence( $event_script_id, 'event_handlers', null, true );
+		} else {
+			// The script is already in the db: insert its occurrence in the page or update the timestamp.
+			$this->record_occurrence( $event_script_id, 'event_handlers' );
 		}
 	}
 
@@ -967,7 +1174,7 @@ class Nunil_Capture {
 		}
 
 		if ( $hash ) {
-			$inline_script_id = Nunil_Lib_Db::get_inl_id( $tagname, $hash );
+			$inline_script_id = $this->find_inl_id( $tagname, $hash );
 		} else {
 			$inline_script_id = null;
 		}
@@ -976,19 +1183,15 @@ class Nunil_Capture {
 
 			// Insert row in inline_scripts.
 			$inline_script_id = Nunil_Lib_Db::insert_inl_in_db( $directive, $tagname, $content, $sticky, $utf8 );
+			if ( $hash ) {
+				$this->remember_id( 'inline', $tagname . "\0" . $hash, $inline_script_id );
+			}
 
 			// Insert row in occurences.
-			Nunil_Lib_Db::insert_occ_in_db( $inline_script_id, 'inline_scripts', $page_url );
+			$this->record_occurrence( $inline_script_id, 'inline_scripts', $page_url, true );
 		} else {
-			// The script is in already in the db.
-			// Now check if there is an occurence for the script in the page.
-			$occurrence_id = Nunil_Lib_Db::get_occ_id( $inline_script_id, 'inline_scripts', $page_url );
-
-			if ( is_null( $occurrence_id ) ) {
-				Nunil_Lib_Db::insert_occ_in_db( $inline_script_id, 'inline_scripts', $page_url );
-			} else {
-				Nunil_Lib_Db::update_lastseen( $occurrence_id );
-			}
+			// The script is already in the db: insert its occurrence in the page or update the timestamp.
+			$this->record_occurrence( $inline_script_id, 'inline_scripts', $page_url );
 		}
 	}
 
@@ -1023,7 +1226,7 @@ class Nunil_Capture {
 				}
 			}
 
-			$external_script_id = Nunil_Lib_Db::get_ext_id( $directive, $tagname, $src_attrib );
+			$external_script_id = $this->find_ext_id( $directive, $tagname, $src_attrib );
 
 			$add_hashes_and_occurences = Nunil_Lib_Utils::is_resource_hash_needed( $directive, $tagname );
 
@@ -1031,6 +1234,7 @@ class Nunil_Capture {
 
 				// Insert row in external_scripts.
 				$external_script_id = Nunil_Lib_Db::insert_ext_in_db( $directive, $tagname, $src_attrib );
+				$this->remember_id( 'external', implode( "\0", array( $directive, $tagname, $src_attrib ) ), $external_script_id );
 
 				if ( true === $add_hashes_and_occurences ) {
 					$this->insert_hashes_in_db( $external_script_id );
@@ -1041,21 +1245,12 @@ class Nunil_Capture {
 				// Insert row in occurences.
 				// since 1.1.3: we need occurences only for hashed content.
 				if ( true === $add_hashes_and_occurences ) {
-					Nunil_Lib_Db::insert_occ_in_db( $external_script_id, 'external_scripts', $this_page_url );
+					$this->record_occurrence( $external_script_id, 'external_scripts', $this_page_url, true );
 				}
 			} elseif ( true === $add_hashes_and_occurences ) {
-				// The script is already in the db.
-				// Now check if there is an occurence for the script in the page.
+				// The script is already in the db: insert its occurrence in the page or update the timestamp.
 				// since 1.1.3: we need occurences only for hashed content.
-
-				$occurrence_id = Nunil_Lib_Db::get_occ_id( $external_script_id, 'external_scripts', $this_page_url );
-
-				if ( is_null( $occurrence_id ) ) {
-					Nunil_Lib_Db::insert_occ_in_db( $external_script_id, 'external_scripts', $this_page_url );
-				} else {
-					// We have alredy recorded the occurence of the script in the page, so just update the timestamp.
-					Nunil_Lib_Db::update_lastseen( $occurrence_id );
-				}
+				$this->record_occurrence( $external_script_id, 'external_scripts', $this_page_url );
 			}
 		}
 
