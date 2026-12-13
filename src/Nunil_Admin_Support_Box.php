@@ -27,6 +27,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Nunil_Admin_Support_Box {
 
 	/**
+	 * The cell with the DB version of the plugin tables
+	 *
+	 * Shows the version registered in the option no-unsafe-inline_db_version. It is
+	 * marked as right only if it is the version expected by the code
+	 * (NO_UNSAFE_INLINE_DB_VERSION) and the tables have the expected structure
+	 * (Nunil_Lib_Db::check_schema()); otherwise the expected version and the problems
+	 * found are listed.
+	 *
+	 * @since 1.4.0
+	 * @return string The escaped HTML of the cell.
+	 */
+	public static function db_version_cell() {
+		$registered = get_option( 'no-unsafe-inline_db_version' );
+		$registered = is_string( $registered ) && '' !== $registered ? $registered : __( 'not registered', 'no-unsafe-inline' );
+		$problems   = Nunil_Lib_Db::check_schema();
+		if ( NO_UNSAFE_INLINE_DB_VERSION !== $registered ) {
+			array_unshift(
+				$problems,
+				// translators: %s is a DB version.
+				sprintf( __( 'expected version %s', 'no-unsafe-inline' ), NO_UNSAFE_INLINE_DB_VERSION )
+			);
+		}
+		$class = array() === $problems ? 'nunil_req_ok' : 'nunil_req_fail';
+		$html  = '<td data-th="Version" class="' . esc_attr( $class ) . '">' . esc_html( $registered );
+		if ( array() !== $problems ) {
+			$html .= '<br>' . implode( '<br>', array_map( 'esc_html', $problems ) );
+		}
+		return $html . '</td>';
+	}
+
+	/**
 	 * Render the support box content.
 	 *
 	 * @return void
@@ -121,6 +152,10 @@ class Nunil_Admin_Support_Box {
 									$class = 'nunil_req_unknown';
 								}
 									echo '<td data-th="Version" class="' . esc_attr( $class ) . '">' . esc_html( NO_UNSAFE_INLINE_VERSION ) . '</td>';
+								echo '</tr>';
+								echo '<tr>';
+									echo '<td data-th="Software">' . esc_html__( 'No unsafe-inline database', 'no-unsafe-inline' ) . '</td>';
+									echo self::db_version_cell(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in db_version_cell().
 								echo '</tr>';
 								?>
 							</tbody>

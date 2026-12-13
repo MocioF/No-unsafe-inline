@@ -222,6 +222,7 @@ No.
 * Changed: the URLs of the pages are compared exactly, also in the letter case (/Page and /page are two pages), and URLs longer than 255 characters are now recorded in the occurrences table
 * Fixed: pruning the database (Tools) never deleted the occurrences not seen for more than 180 days, because their last-seen date was compared with a Unix timestamp. The first pruning after the update deletes all the old occurrences accumulated until then. The report of the pruning tells apart no occurrence found and a database error
 * Changed: the page URLs recorded in the occurrences are normalized: scheme and host in lowercase, without the default port, the fragment and the tracking parameters (utm_*, fbclid, gclid, msclkid and others), so that visits from campaigns and social networks are recorded as the same page. The list of parameters can be changed with the filter no_unsafe_inline_tracking_params, the resulting URL with the filter no_unsafe_inline_page_url. The occurrences already recorded do not change
+* Added: the Software version table (Tools, support box) shows the DB version of the plugin tables, checked against the version expected by the plugin and against the structure of the tables (missing tables, columns or indexes, occurrences without the hash of the page URL). The new DB version is registered only if the update of the tables succeeded: otherwise the error is logged, the plugin keeps using the tables as before and tries the update again after 10 minutes
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off

@@ -118,8 +118,12 @@ class Nunil_Lib_Db {
 	/**
 	 * Creates the tables in the WordPress DB and register the DB version
 	 *
+	 * The new DB version is registered only if the tables have the expected structure
+	 * (see check_schema()): if dbDelta fails, e.g. because the database user cannot alter
+	 * the tables, the plugin keeps using the tables as in the previous version.
+	 *
 	 * @since 1.0.0
-	 * @return void
+	 * @return bool False if the tables do not have the structure of the current version.
 	 */
 	public static function db_create() {
 		global $wpdb;
@@ -225,11 +229,103 @@ class Nunil_Lib_Db {
 			 * again after the new version is registered, for rows inserted meanwhile by
 			 * requests that still used the previous schema.
 			 */
+			$problems = self::check_schema( false );
+			if ( array() !== $problems ) {
+				Nunil_Lib_Log::error(
+					sprintf(
+						// translators: %1$s is the DB version; %2$s is the list of the problems found.
+						esc_html__( 'The plugin tables could not be updated to the DB version %1$s: %2$s', 'no-unsafe-inline' ),
+						NO_UNSAFE_INLINE_DB_VERSION,
+						esc_html( implode( '; ', $problems ) )
+					)
+				);
+				return false;
+			}
 			self::fill_occurences_pageurl_hash();
 			update_option( 'no-unsafe-inline_db_version', NO_UNSAFE_INLINE_DB_VERSION );
 			self::fill_occurences_pageurl_hash();
 			self::$occ_hash_ready = null;
 		}
+		return true;
+	}
+
+	/**
+	 * Checks that the plugin tables have the structure of the current DB version
+	 *
+	 * Checks that all the tables exist and the changes of DB version 1.1 to the
+	 * occurrences table (pageurl as TEXT, pageurl_hash and its indexes).
+	 *
+	 * @since 1.4.0
+	 * @param bool $check_rows Also check that no occurrence lacks pageurl_hash.
+	 * @return array<string> The problems found; empty if the structure is right.
+	 */
+	public static function check_schema( $check_rows = true ) {
+		global $wpdb;
+
+		$problems = array();
+		$tables   = array(
+			self::inline_scripts_table(),
+			self::external_scripts_table(),
+			self::event_handlers_table(),
+			self::occurences_table(),
+			self::logs_table(),
+		);
+
+		$columns = array();
+		foreach ( $tables as $table ) {
+			/*
+			 * SHOW COLUMNS instead of SHOW TABLES, which does not list temporary tables
+			 * (used by the WordPress test suite).
+			 */
+			$suppress = $wpdb->suppress_errors( true );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+			$rows = $wpdb->get_results( 'SHOW COLUMNS FROM ' . $table, ARRAY_A );
+			$wpdb->suppress_errors( $suppress );
+			if ( ! is_array( $rows ) || array() === $rows ) {
+				// translators: %s is a table name.
+				$problems[] = sprintf( __( 'missing table %s', 'no-unsafe-inline' ), $table );
+				continue;
+			}
+			foreach ( $rows as $row ) {
+				if ( is_array( $row ) ) {
+					$columns[ $table ][ Nunil_Lib_Utils::safe_strval( $row['Field'] ) ] = strtolower( Nunil_Lib_Utils::safe_strval( $row['Type'] ) );
+				}
+			}
+		}
+		$occurences = self::occurences_table();
+		if ( isset( $columns[ $occurences ] ) ) {
+			$columns = $columns[ $occurences ];
+			if ( ! isset( $columns['pageurl_hash'] ) ) {
+				// translators: %1$s is a column name; %2$s is a table name.
+				$problems[] = sprintf( __( 'missing column %1$s in %2$s', 'no-unsafe-inline' ), 'pageurl_hash', $occurences );
+			}
+			if ( isset( $columns['pageurl'] ) && 'text' !== $columns['pageurl'] ) {
+				// translators: %1$s is a column name; %2$s is a table name; %3$s is a column type.
+				$problems[] = sprintf( __( 'column %1$s in %2$s is not %3$s', 'no-unsafe-inline' ), 'pageurl', $occurences, 'TEXT' );
+			}
+			$indexes = array();
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+			foreach ( (array) $wpdb->get_results( 'SHOW INDEX FROM ' . $occurences, ARRAY_A ) as $row ) {
+				if ( is_array( $row ) ) {
+					$indexes[ Nunil_Lib_Utils::safe_strval( $row['Key_name'] ) ] = true;
+				}
+			}
+			foreach ( array( 'page_item_ind', 'item_ind' ) as $index ) {
+				if ( ! isset( $indexes[ $index ] ) ) {
+					// translators: %1$s is an index name; %2$s is a table name.
+					$problems[] = sprintf( __( 'missing index %1$s in %2$s', 'no-unsafe-inline' ), $index, $occurences );
+				}
+			}
+			if ( $check_rows && isset( $columns['pageurl_hash'] ) ) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+				$without_hash = intval( $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $occurences . ' WHERE `pageurl_hash` IS NULL AND `pageurl` IS NOT NULL' ) );
+				if ( $without_hash > 0 ) {
+					// translators: %d is a number of rows.
+					$problems[] = sprintf( _n( '%d occurrence without the hash of the page URL', '%d occurrences without the hash of the page URL', $without_hash, 'no-unsafe-inline' ), $without_hash );
+				}
+			}
+		}
+		return $problems;
 	}
 
 	/**
@@ -254,8 +350,11 @@ class Nunil_Lib_Db {
 			}
 			update_option( $lock, time(), false );
 		}
-		self::db_create();
-		delete_option( $lock );
+		// If the tables could not be updated, the lock stays: the update is tried again
+		// after 10 minutes, not on every page of the administration.
+		if ( self::db_create() ) {
+			delete_option( $lock );
+		}
 	}
 
 	/**

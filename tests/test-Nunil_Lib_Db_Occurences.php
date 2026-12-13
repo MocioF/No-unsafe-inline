@@ -18,6 +18,13 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 	 */
 	private $schema_changed = false;
 
+	/**
+	 * Filter on the queries that makes ALTER TABLE fail.
+	 *
+	 * @var callable|null
+	 */
+	private $block_alter = null;
+
 	public function set_up(): void {
 		parent::set_up();
 		\NUNIL\no_unsafe_inline_activate( false );
@@ -26,6 +33,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 
 	public function tear_down(): void {
 		global $wpdb;
+		$this->allow_alter();
 		if ( $this->schema_changed ) {
 			update_option( 'no-unsafe-inline_db_version', '1.0' );
 			delete_option( 'no-unsafe-inline_db_upgrading' );
@@ -206,5 +214,102 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 		DB::maybe_upgrade_db();
 		$this->assertSame( '1.1', get_option( 'no-unsafe-inline_db_version' ) );
 		$this->assertArrayHasKey( 'pageurl_hash', self::columns() );
+	}
+
+	/**
+	 * Makes every ALTER TABLE fail, as for a database user without the ALTER privilege.
+	 *
+	 * @return void
+	 */
+	private function block_alter(): void {
+		$this->block_alter = static function ( $query ) {
+			return 0 === stripos( ltrim( $query ), 'ALTER TABLE' ) ? '' : $query;
+		};
+		add_filter( 'query', $this->block_alter );
+	}
+
+	/**
+	 * Removes the filter added by block_alter().
+	 *
+	 * @return void
+	 */
+	private function allow_alter(): void {
+		if ( null !== $this->block_alter ) {
+			remove_filter( 'query', $this->block_alter );
+			$this->block_alter = null;
+		}
+	}
+
+	public function test_check_schema_after_activation(): void {
+		$this->assertSame( array(), DB::check_schema() );
+	}
+
+	public function test_check_schema_finds_the_problems(): void {
+		global $wpdb;
+		$this->downgrade_schema();
+		$problems = DB::check_schema();
+		$table    = $wpdb->prefix . 'nunil_occurences';
+		$this->assertContains( 'missing column pageurl_hash in ' . $table, $problems );
+		$this->assertContains( 'column pageurl in ' . $table . ' is not TEXT', $problems );
+		$this->assertContains( 'missing index page_item_ind in ' . $table, $problems );
+		$this->assertContains( 'missing index item_ind in ' . $table, $problems );
+
+		$wpdb->query( 'DROP TABLE ' . $wpdb->prefix . 'nunil_logs' );
+		$this->assertContains( 'missing table ' . $wpdb->prefix . 'nunil_logs', DB::check_schema() );
+	}
+
+	public function test_check_schema_finds_rows_without_hash(): void {
+		global $wpdb;
+		DB::insert_occ_in_db( 1, 'inline_scripts', 'https://example.org/a' );
+		DB::insert_occ_in_db( 2, 'inline_scripts', 'https://example.org/b' );
+		$wpdb->query( 'UPDATE ' . self::table() . ' SET pageurl_hash = NULL' );
+
+		$this->assertSame( array( '2 occurrences without the hash of the page URL' ), DB::check_schema() );
+		$this->assertSame( array(), DB::check_schema( false ) );
+	}
+
+	public function test_failed_update_keeps_the_previous_version(): void {
+		global $wpdb;
+		// No query on the missing column: wpdb would print the database error.
+		$this->expectOutputString( '' );
+		$this->downgrade_schema();
+		$this->block_alter();
+
+		DB::maybe_upgrade_db();
+
+		// The version is not registered and the occurrences keep working as in DB version 1.0.
+		$this->assertSame( '1.0', get_option( 'no-unsafe-inline_db_version' ) );
+		$this->assertArrayNotHasKey( 'pageurl_hash', self::columns() );
+		self::forget_wpdb_metadata();
+		$id = DB::insert_occ_in_db( 9, 'inline_scripts', 'https://example.org/c' );
+		$this->assertGreaterThan( 0, $id, $wpdb->last_error );
+		$this->assertSame( $id, DB::get_occ_id( 9, 'inline_scripts', 'https://example.org/c' ) );
+
+		// The lock stays: no new attempt before 10 minutes.
+		$this->assertNotFalse( get_option( 'no-unsafe-inline_db_upgrading' ) );
+		$this->allow_alter();
+		DB::maybe_upgrade_db();
+		$this->assertSame( '1.0', get_option( 'no-unsafe-inline_db_version' ) );
+
+		// After 10 minutes the update is tried again.
+		update_option( 'no-unsafe-inline_db_upgrading', time() - 601, false );
+		DB::maybe_upgrade_db();
+		$this->assertSame( '1.1', get_option( 'no-unsafe-inline_db_version' ) );
+		$this->assertFalse( get_option( 'no-unsafe-inline_db_upgrading' ) );
+		$this->assertSame( array(), DB::check_schema() );
+		self::forget_wpdb_metadata();
+		$this->assertSame( $id, DB::get_occ_id( 9, 'inline_scripts', 'https://example.org/c' ) );
+	}
+
+	public function test_db_version_cell(): void {
+		$cell = \NUNIL\Nunil_Admin_Support_Box::db_version_cell();
+		$this->assertSame( '<td data-th="Version" class="nunil_req_ok">1.1</td>', $cell );
+
+		$this->downgrade_schema();
+		$cell = \NUNIL\Nunil_Admin_Support_Box::db_version_cell();
+		$this->assertStringContainsString( 'class="nunil_req_fail">1.0<br>expected version 1.1<br>missing column pageurl_hash', $cell );
+
+		delete_option( 'no-unsafe-inline_db_version' );
+		$this->assertStringContainsString( '>not registered<br>expected version 1.1', \NUNIL\Nunil_Admin_Support_Box::db_version_cell() );
 	}
 }
