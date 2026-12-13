@@ -36,6 +36,121 @@ class Nunil_Lib_Utils {
 	}
 
 	/**
+	 * Query parameters removed from the page URLs recorded in the occurrences
+	 *
+	 * Parameters added by campaigns and social networks, which do not change the page.
+	 * A name ending with * is a prefix.
+	 *
+	 * @since 1.4.0
+	 * @var array<string>
+	 */
+	const TRACKING_PARAMS = array( 'utm_*', 'fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid', 'yclid', 'igshid', 'mc_cid', 'mc_eid', '_ga', '_gl', 'srsltid' );
+
+	/**
+	 * Normalizes a page URL before it is recorded in, or looked up in, the occurrences
+	 *
+	 * Lowercases the scheme and the host, removes the default port, the fragment and the
+	 * tracking parameters (filter no_unsafe_inline_tracking_params). The path, the
+	 * encoding and the order of the other parameters do not change: they can tell apart
+	 * different pages. The result can be changed with the filter no_unsafe_inline_page_url.
+	 *
+	 * @since 1.4.0
+	 * @param string $url The page URL.
+	 * @return string
+	 */
+	public static function normalize_page_url( $url ) {
+		$original = $url;
+
+		$hash = strpos( $url, '#' );
+		if ( false !== $hash ) {
+			$url = substr( $url, 0, $hash );
+		}
+
+		if ( 1 === preg_match( '/^([a-z][a-z0-9+.\-]*):\/\/([^\/?]*)(.*)$/is', $url, $parts ) ) {
+			$scheme    = strtolower( $parts[1] );
+			$authority = $parts[2];
+			$rest      = $parts[3];
+
+			$at       = strrpos( $authority, '@' );
+			$userinfo = false === $at ? '' : substr( $authority, 0, $at + 1 );
+			$hostport = strtolower( false === $at ? $authority : substr( $authority, $at + 1 ) );
+			if ( ( 'http' === $scheme && ':80' === substr( $hostport, -3 ) ) || ( 'https' === $scheme && ':443' === substr( $hostport, -4 ) ) ) {
+				$hostport = substr( $hostport, 0, (int) strrpos( $hostport, ':' ) );
+			}
+			$url = $scheme . '://' . $userinfo . $hostport . self::remove_tracking_params( $rest );
+		} else {
+			$url = self::remove_tracking_params( $url );
+		}
+
+		/**
+		 * Filters the page URL recorded in the occurrences.
+		 *
+		 * @since 1.4.0
+		 * @param string $url      The normalized URL.
+		 * @param string $original The URL before the normalization.
+		 */
+		return self::safe_strval( apply_filters( 'no_unsafe_inline_page_url', $url, $original ) );
+	}
+
+	/**
+	 * Removes the tracking parameters from the query of a path
+	 *
+	 * @since 1.4.0
+	 * @param string $path_query A path with an optional query string (no fragment).
+	 * @return string
+	 */
+	private static function remove_tracking_params( $path_query ) {
+		$question = strpos( $path_query, '?' );
+		if ( false === $question ) {
+			return $path_query;
+		}
+
+		/**
+		 * Filters the query parameters removed from the page URLs recorded in the occurrences.
+		 *
+		 * A name ending with * is a prefix. Names are compared without distinguishing case.
+		 *
+		 * @since 1.4.0
+		 * @param array<string> $params The parameter names.
+		 */
+		$names    = apply_filters( 'no_unsafe_inline_tracking_params', self::TRACKING_PARAMS );
+		$exact    = array();
+		$prefixes = array();
+		foreach ( (array) $names as $name ) {
+			$name = strtolower( self::safe_strval( $name ) );
+			if ( '' === $name ) {
+				continue;
+			}
+			if ( '*' === substr( $name, -1 ) ) {
+				$prefixes[] = (string) substr( $name, 0, -1 );
+			} else {
+				$exact[ $name ] = true;
+			}
+		}
+
+		$kept = array();
+		foreach ( explode( '&', substr( $path_query, $question + 1 ) ) as $pair ) {
+			if ( '' === $pair ) {
+				continue;
+			}
+			$equal = strpos( $pair, '=' );
+			$key   = strtolower( urldecode( false === $equal ? $pair : substr( $pair, 0, $equal ) ) );
+			if ( isset( $exact[ $key ] ) ) {
+				continue;
+			}
+			foreach ( $prefixes as $prefix ) {
+				if ( '' !== $prefix && 0 === strpos( $key, $prefix ) ) {
+					continue 2;
+				}
+			}
+			$kept[] = $pair;
+		}
+
+		$path = substr( $path_query, 0, $question );
+		return array() === $kept ? $path : $path . '?' . implode( '&', $kept );
+	}
+
+	/**
 	 * Displays a message
 	 *
 	 * @since  1.0.0

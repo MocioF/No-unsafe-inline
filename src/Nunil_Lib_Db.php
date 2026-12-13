@@ -385,7 +385,7 @@ class Nunil_Lib_Db {
 	public static function get_occ_id( $id, $tbl_string, $page_url = null ) {
 		global $wpdb;
 
-		$page_url = is_null( $page_url ) ? Nunil_Lib_Utils::get_page_url() : $page_url;
+		$page_url = Nunil_Lib_Utils::normalize_page_url( is_null( $page_url ) ? Nunil_Lib_Utils::get_page_url() : $page_url );
 
 		if ( self::occ_hash_ready() ) {
 			$sql = $wpdb->prepare(
@@ -586,7 +586,8 @@ class Nunil_Lib_Db {
 	 */
 	public static function get_occ_ids_for_page( $page_url ) {
 		global $wpdb;
-		$ids = array();
+		$ids      = array();
+		$page_url = Nunil_Lib_Utils::normalize_page_url( $page_url );
 		if ( self::occ_hash_ready() ) {
 			$sql = $wpdb->prepare(
 				'SELECT `ID`, `dbtable`, `itemid` FROM ' . self::occurences_table() . ' WHERE `pageurl_hash`=%s ORDER BY `ID` ASC',
@@ -746,7 +747,7 @@ class Nunil_Lib_Db {
 	public static function insert_occ_in_db( $id, $tbl_string, $page_url = null ) {
 		global $wpdb;
 
-		$page_url = is_null( $page_url ) ? Nunil_Lib_Utils::get_page_url() : $page_url;
+		$page_url = Nunil_Lib_Utils::normalize_page_url( is_null( $page_url ) ? Nunil_Lib_Utils::get_page_url() : $page_url );
 
 		$data   = array(
 			'dbtable' => $tbl_string,

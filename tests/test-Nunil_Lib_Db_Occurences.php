@@ -144,7 +144,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 
 	public function test_long_url_is_recorded(): void {
 		global $wpdb;
-		$url = 'https://example.org/?utm_source=' . str_repeat( 'a', 300 );
+		$url = 'https://example.org/?q=' . str_repeat( 'a', 300 );
 		$id  = DB::insert_occ_in_db( 3, 'inline_scripts', $url );
 		$this->assertGreaterThan( 0, $id, $wpdb->last_error );
 		$this->assertSame( $url, $wpdb->get_var( $wpdb->prepare( 'SELECT pageurl FROM ' . self::table() . ' WHERE ID = %d', $id ) ) );

@@ -148,6 +148,18 @@ no_unsafe_inline_finish_request is available since version 1.4.0. The capture of
 
 	add_filter( 'no_unsafe_inline_finish_request', '__return_false' );
 
+* [no_unsafe_inline_tracking_params](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Lib_Utils.php)
+no_unsafe_inline_tracking_params is available since version 1.4.0 and sets the query parameters removed from the page URLs recorded in the occurrences (the pages where each content was seen), so that the visits from campaigns and social networks are recorded as the same page. A name ending with * is a prefix; names are compared without distinguishing case:
+
+	add_filter( 'no_unsafe_inline_tracking_params', function ( $params ) {
+		$params[] = 'ref';
+		$params[] = 'pk_*';
+		return $params;
+	} );
+
+* [no_unsafe_inline_page_url](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Lib_Utils.php)
+no_unsafe_inline_page_url is available since version 1.4.0 and filters the normalized page URL recorded in the occurrences (second argument: the URL before the normalization).
+
 * [no_unsafe_inline_final_output](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L100)
 no_unsafe_inline_final_output is an internal filter used to manipulate the output of the WordPress process just before the output is sent to the browser.
 * [no_unsafe_inline_meta_injector](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L107)
@@ -209,6 +221,7 @@ No.
 * Performance: the occurrences table (the pages where each inline content, event handler and external resource was seen) is indexed by a SHA-256 hash of the page URL and by item, so the lookups for a page and for an item no longer scan the whole table. Database version 1.1: the table is updated, and the hashes of the existing rows are calculated, the first time an administration page is loaded after the update of the plugin
 * Changed: the URLs of the pages are compared exactly, also in the letter case (/Page and /page are two pages), and URLs longer than 255 characters are now recorded in the occurrences table
 * Fixed: pruning the database (Tools) never deleted the occurrences not seen for more than 180 days, because their last-seen date was compared with a Unix timestamp. The first pruning after the update deletes all the old occurrences accumulated until then. The report of the pruning tells apart no occurrence found and a database error
+* Changed: the page URLs recorded in the occurrences are normalized: scheme and host in lowercase, without the default port, the fragment and the tracking parameters (utm_*, fbclid, gclid, msclkid and others), so that visits from campaigns and social networks are recorded as the same page. The list of parameters can be changed with the filter no_unsafe_inline_tracking_params, the resulting URL with the filter no_unsafe_inline_page_url. The occurrences already recorded do not change
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off
