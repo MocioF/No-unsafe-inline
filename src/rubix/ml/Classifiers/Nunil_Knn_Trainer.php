@@ -120,6 +120,14 @@ class Nunil_Knn_Trainer {
 	private Serializer $serializer;
 
 	/**
+	 * Trainers whose persistent model has to be trained again and saved at the end of the request
+	 *
+	 * @since 1.4.0
+	 * @var array<string, Nunil_Knn_Trainer>
+	 */
+	private static $pending_saves = array();
+
+	/**
 	 * The persister object
 	 *
 	 * @var \Rubix\ML\Persisters\Filesystem
@@ -291,7 +299,7 @@ class Nunil_Knn_Trainer {
 				throw new Nunil_Exception( esc_html__( 'Error serializing RBX file: ', 'no-unsafe-inline' ) . $e->getMessage(), 3051, 3 );
 			}
 			try {
-				$this->persister->save( $encoding );
+				$this->write_persistent( $encoding );
 			} catch ( \Exception $e ) {
 				throw new Nunil_Exception( esc_html__( 'Error saving RBX file: ', 'no-unsafe-inline' ) . $e->getMessage(), 3052, 3 );
 			}
@@ -397,24 +405,79 @@ class Nunil_Knn_Trainer {
 	}
 
 	/**
-	 * Updates the classifier adding a new labeled sample.
+	 * Schedules the update of the persistent model after a new sample has been added to the database
 	 *
-	 * @param string $sample The new sample to add.
-	 * @param string $label The new label to add.
+	 * The sample is already in the database (inserted by the caller): the persistent model is
+	 * trained again from the database and saved once, at the end of the request, for every
+	 * model updated during the request (see save_pending_models()). Before 1.4.0 the model was
+	 * trained twice and saved for every new sample; the model saved at the end of the request
+	 * is the same, because every save trained the model again from all the rows of the table.
+	 * Models in use in the current request are not changed.
+	 *
+	 * @since 1.0.0
+	 * @since 1.4.0 The model is saved at the end of the request.
+	 * @param string $sample The new sample (nilsimsa digest), already saved in the database.
+	 * @param string $label  The label of the new sample.
 	 * @return void
 	 */
 	public function update( $sample, $label ) {
-		$knn             = $this->get_trained();
-		$samples         = array();
-		$labels          = array();
-		$samples[]       = array( $sample );
-		$labels[]        = $label;
-		$partial_dataset = new Labeled( $samples, $labels );
-		$knn->partial( $partial_dataset );
-		if ( $this->can_use_persistent ) {
-			$this->save_trained();
+		if ( ! $this->can_use_persistent ) {
+			// Without persistent models every request trains the classifiers from the database.
+			return;
+		}
+		self::$pending_saves[ $this->model_type ] = $this;
+		if ( false === has_action( 'shutdown', array( self::class, 'save_pending_models' ) ) ) {
+			// When update() runs in the deferred jobs (Fibers), shutdown is already running:
+			// a later priority still runs in this request.
+			add_action( 'shutdown', array( self::class, 'save_pending_models' ), PHP_INT_MAX );
 		}
 	}
+
+	/**
+	 * Trains again from the database and saves the persistent models updated in the request
+	 *
+	 * Hooked to shutdown, after the deferred jobs, by update(). Each model is saved once.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public static function save_pending_models() {
+		$pending             = self::$pending_saves;
+		self::$pending_saves = array();
+		foreach ( $pending as $trainer ) {
+			$trainer->save_trained();
+		}
+	}
+
+	/**
+	 * Writes an encoded model to the persistent file
+	 *
+	 * The model is written to a temporary file in the same folder, then renamed: a request that
+	 * loads the model never reads a file written in part. If the rename fails, the file is
+	 * written in place by the persister.
+	 *
+	 * @since 1.4.0
+	 * @param \Rubix\ML\Encoding $encoding The encoded model.
+	 * @return void
+	 * @throws \RuntimeException If the persister cannot write the file.
+	 */
+	private function write_persistent( $encoding ) {
+		if ( 0 < $encoding->bytes() ) {
+			$tmp = $this->rbx_file_name . '.' . uniqid( '', true ) . '.tmp';
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			if ( false !== file_put_contents( $tmp, $encoding->data(), LOCK_EX ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged
+				if ( @rename( $tmp, $this->rbx_file_name ) ) {
+					return;
+				}
+			}
+			if ( file_exists( $tmp ) ) {
+				wp_delete_file( $tmp );
+			}
+		}
+		$this->persister->save( $encoding );
+	}
+
 
 	/**
 	 * Returns the time when the content of the persister file was changed

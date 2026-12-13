@@ -268,6 +268,10 @@ class Nunil_Bench_Runner {
 				}
 			}
 		}
+		// Models updated by the deferred jobs, saved at shutdown since 1.4.0.
+		if ( method_exists( '\\Rubix\\ML\\Classifiers\\Nunil_Knn_Trainer', 'save_pending_models' ) ) {
+			\Rubix\ML\Classifiers\Nunil_Knn_Trainer::save_pending_models();
+		}
 
 		$time_ms = ( hrtime( true ) - $start ) / 1e6;
 

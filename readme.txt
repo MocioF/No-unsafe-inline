@@ -193,6 +193,7 @@ No.
 == Changelog ==
 = 1.4.0 =
 * Performance: the distance between Nilsimsa digests, used to classify the inline scripts, styles and event handlers not in the whitelist and to build the clusters, is computed on integers instead of hex strings. The classification is about five times faster; the results do not change
+* Performance: when contents are whitelisted by classification and added to the database (option add_wl_by_cluster_to_db), each AI model is trained again and saved once at the end of the request, instead of twice for every content. The saved models do not change. The model file is written to a temporary file and then renamed, so a concurrent request never reads a partially written file
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off
