@@ -203,6 +203,7 @@ No.
 * Performance: on PHP-FPM and LiteSpeed the response is sent to the browser before the capture of the page and the other database writes (PHP 8.1 or later), so the time the visitor waits no longer depends on the capture (filter no_unsafe_inline_finish_request). The mu-plugin is updated with the plugin
 * Performance: a content repeated in the page (inline script or style, event handler, style attribute) is hashed and classified once, and a content whitelisted by classification is added to the database once. The page and the policy do not change
 * Performance: the whitelist of inline contents, event handlers and external resources is looked up through indexes built in memory once per request (by hash, by cluster and by URL), instead of scanning all the rows for every content. The page and the policy do not change
+* Performance: while the page is manipulated only the hash of the algorithm in use (inline_scripts_mode) is calculated for each content, instead of all three. The page and the policy do not change
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off

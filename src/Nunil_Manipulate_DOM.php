@@ -1375,32 +1375,17 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function allow_whitelisted( &$node, $hashes, $directive ): void {
-		switch ( $this->inline_scripts_mode ) {
-			case 'nonce':
-				/* Adding nonce to script in DOM */
-				$node->setAttribute( 'nonce', $this->page_nonce );
-				break;
-
-			case 'sha256':
-				$this->csp_local_whitelist[] = array(
-					'directive' => $directive,
-					'source'    => 'sha256-' . $hashes['sha256'],
-				);
-				break;
-
-			case 'sha384':
-				$this->csp_local_whitelist[] = array(
-					'directive' => $directive,
-					'source'    => 'sha384-' . $hashes['sha384'],
-				);
-				break;
-
-			case 'sha512':
-				$this->csp_local_whitelist[] = array(
-					'directive' => $directive,
-					'source'    => 'sha512-' . $hashes['sha512'],
-				);
-				break;
+		if ( 'nonce' === $this->inline_scripts_mode ) {
+			/* Adding nonce to script in DOM */
+			$node->setAttribute( 'nonce', $this->page_nonce );
+			return;
+		}
+		$in_use = $hashes['in_use'];
+		if ( in_array( $in_use, array( 'sha256', 'sha384', 'sha512' ), true ) ) {
+			$this->csp_local_whitelist[] = array(
+				'directive' => $directive,
+				'source'    => $in_use . '-' . $hashes[ $in_use ],
+			);
 		}
 	}
 
@@ -1651,9 +1636,16 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
-	 * Calculates relevant hash based on user's settings
+	 * Calculates the hash used to look up and to allow a content
+	 *
+	 * Only the algorithm in use (inline_scripts_mode; sha256 in nonce mode) is calculated:
+	 * it is the only one used for the whitelist lookup, for the CSP sources and for the
+	 * database lookups of the deferred jobs. The insertion of a new row in the database
+	 * calculates all the hashes from the content.
+	 * The keys of the other algorithms are empty strings.
 	 *
 	 * @since 1.0.0
+	 * @since 1.4.0 Only the hash of the algorithm in use is calculated.
 	 * @param string $content The content to hash.
 	 * @param bool   $utf8 Convert (true) the string to UTF8, before calculating hash.
 	 * @return array{sha256: string, sha384: string, sha512: string, in_use: string}
@@ -1663,16 +1655,16 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		if ( 'nonce' === $fhash ) {
 			$fhash = 'sha256';
 		}
-		$sha256 = self::calculate_hash( 'sha256', $content, $utf8 );
-		$sha384 = self::calculate_hash( 'sha384', $content, $utf8 );
-		$sha512 = self::calculate_hash( 'sha512', $content, $utf8 );
-
 		$hashes = array(
-			'sha256' => $sha256 ? $sha256 : '',
-			'sha384' => $sha384 ? $sha384 : '',
-			'sha512' => $sha512 ? $sha512 : '',
+			'sha256' => '',
+			'sha384' => '',
+			'sha512' => '',
 			'in_use' => $fhash,
 		);
+		if ( isset( $hashes[ $fhash ] ) && 'in_use' !== $fhash ) {
+			$hash             = self::calculate_hash( $fhash, $content, $utf8 );
+			$hashes[ $fhash ] = $hash ? $hash : '';
+		}
 		return $hashes;
 	}
 }
