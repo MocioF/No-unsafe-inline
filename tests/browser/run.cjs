@@ -1,0 +1,170 @@
+/**
+ * Browser tests: the pages built by build-pages.php are served with their CSP header and
+ * checked in headless Chromium (Playwright).
+ *
+ * Usage: node tests/browser/run.cjs (see make browser-test).
+ * Exits with 1 if a check fails.
+ */
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const OUT = path.join(__dirname, 'out');
+const STATIC = path.join(__dirname, 'static');
+const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.gif': 'image/gif', '.html': 'text/html; charset=utf-8' };
+
+function serve() {
+	const server = http.createServer((req, res) => {
+		const url = new URL(req.url, 'http://localhost');
+		if (url.pathname.startsWith('/static/')) {
+			const file = path.join(STATIC, path.basename(url.pathname));
+			if (!fs.existsSync(file)) {
+				res.writeHead(404);
+				res.end();
+				return;
+			}
+			res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+			res.end(fs.readFileSync(file));
+			return;
+		}
+		const name = path.basename(url.pathname, '.html');
+		const html = path.join(OUT, name + '.html');
+		if (!fs.existsSync(html)) {
+			res.writeHead(404);
+			res.end();
+			return;
+		}
+		const headers = { 'Content-Type': TYPES['.html'] };
+		const csp = fs.readFileSync(path.join(OUT, name + '.csp'), 'utf8').trim();
+		const colon = csp.indexOf(':');
+		if (colon > 0) {
+			headers[csp.slice(0, colon)] = csp.slice(colon + 1).trim();
+		}
+		res.writeHead(200, headers);
+		res.end(fs.readFileSync(html));
+	});
+	return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+// Defined before the scripts of the page (not subject to the CSP of the page).
+function init() {
+	window.L = [];
+	window.V = [];
+	window.log = function (x) { window.L.push(String(x)); };
+	window.el = 'G-el';
+	window.H = 'G-H';
+	window.t = 'G-t';
+	document.addEventListener('securitypolicyviolation', function (e) {
+		window.V.push(e.violatedDirective + ' ' + (e.blockedURI || '') + ' ' + (e.sample || ''));
+	});
+}
+
+const results = [];
+function check(name, ok, detail) {
+	results.push({ name, ok, detail });
+	console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ' — ' + detail));
+}
+
+async function eventHandlers(browser, base, name) {
+	console.log('\n' + name);
+	const page = await browser.newPage();
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await page.addInitScript(init);
+	await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	await page.waitForTimeout(200);
+	const log = async () => page.evaluate(() => window.L.slice());
+	const count = (list, item) => list.filter((x) => x === item).length;
+
+	let L = await log();
+	check('body onload on window, this = window', count(L, 'body-load:true') === 1, JSON.stringify(L));
+	check('link preload onload once', count(L, 'css-load') === 1, JSON.stringify(L));
+	check('preloaded stylesheet applied', 'rgb(0, 128, 0)' === await page.evaluate(() => getComputedStyle(document.getElementById('styled')).color), 'color');
+	check('script onload once', count(L, 'lib-load') === 1, JSON.stringify(L));
+	check('img onload once', count(L, 'img-load') === 1, JSON.stringify(L));
+	check('img onerror once', count(L, 'img-error') === 1, JSON.stringify(L));
+	check('no data-nunil-evh left', 0 === await page.evaluate(() => document.querySelectorAll('[data-nunil-evh]').length), 'attributes');
+	check('ids not added', 0 === await page.evaluate(() => document.querySelectorAll('[id^="nunil-"]').length), 'ids');
+	check('handler in the event handler property', 'function' === await page.evaluate(() => typeof document.getElementById('cancel').onclick), 'onclick');
+	check('this.onload = null removes the handler', null === await page.evaluate(() => document.querySelector('link[href="/static/style.css"]').onload), 'onload');
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#dup >> nth=1').click();
+	L = await log();
+	check('duplicated id: handler on its own element', JSON.stringify(L) === '["second"]', JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#q').press('x');
+	L = await log();
+	check('element scope: value = this.value', L[0] === 'value:' + await page.inputValue('#q'), JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#owner').click();
+	L = await log();
+	check('form owner scope: other = form.other', L[0] === 'owner:X:f1', JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#submit-f1').click();
+	await page.waitForTimeout(200);
+	L = await log();
+	check('form scope in onsubmit and return false cancels', L[0] === 'email:a@b.c' && page.url().endsWith('/' + name + '.html'), JSON.stringify(L) + ' ' + page.url());
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#cancel').click();
+	L = await log();
+	check('return false cancels the click', L[0] === 'cancel' && !page.url().includes('#cancelled'), page.url());
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#event').click();
+	L = await log();
+	check('event parameter and this', L[0] === 'event:click:true', JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#doc-scope').click();
+	L = await log();
+	check('document scope: open = document.open', L[0] === 'open:true', JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#globals').click();
+	L = await log();
+	check('variables of the injected script not visible', L[0] === 'globals:G-el:G-H:G-t', JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#many').hover();
+	await page.locator('#many').click();
+	L = await log();
+	check('more handlers on one element', L.includes('many-over') && L.includes('many-click'), JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#injected').click();
+	L = await log();
+	check('token already in the markup ignored, handler attached once', JSON.stringify(L) === '["injected"]', JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; setTimeout(function () { throw new Error('boom'); }); });
+	await page.waitForTimeout(200);
+	L = await log();
+	check('body onerror on window with (message, source, …), true cancels', L.length === 1 && /^body-error:string:string:.*boom/.test(L[0]) && 0 === errors.length, JSON.stringify(L) + ' ' + JSON.stringify(errors));
+
+	const V = await page.evaluate(() => window.V.slice());
+	check('no CSP violations', V.length === 0, JSON.stringify(V));
+	await page.close();
+}
+
+(async () => {
+	const server = await serve();
+	const base = 'http://127.0.0.1:' + server.address().port;
+	const browser = await chromium.launch(process.env.NUNIL_CHROME ? { executablePath: process.env.NUNIL_CHROME } : {});
+	try {
+		await eventHandlers(browser, base, 'event-handlers');
+		await eventHandlers(browser, base, 'event-handlers-sha256');
+	} finally {
+		await browser.close();
+		server.close();
+	}
+	const failed = results.filter((r) => !r.ok).length;
+	console.log(`\n${results.length - failed}/${results.length} checks passed`);
+	process.exit(failed ? 1 : 0);
+})();

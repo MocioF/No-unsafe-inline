@@ -1,0 +1,78 @@
+<?php
+/**
+ * Builds the pages of the browser tests: every page in tests/browser/pages/ is processed by
+ * the plugin, with all its event handlers allowed, and written with its CSP header in
+ * tests/browser/out/ (<name>.html and <name>.csp), once with nonces (protect-nonce) and once
+ * with hashes (protect-sha256, <name>-sha256.*).
+ *
+ * Usage: WP_TESTS_SKIP_INSTALL=1 php tests/browser/build-pages.php (see make browser-test).
+ * It uses the database of the PHPUnit tests (WP_TESTS_DIR), as the benchmarks.
+ *
+ * @package No_unsafe-inline
+ * @subpackage Tests
+ */
+
+// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions
+
+require dirname( __DIR__ ) . '/benchmark/bootstrap.php';
+
+global $wpdb;
+
+$nunil_out = __DIR__ . '/out';
+if ( ! is_dir( $nunil_out ) ) {
+	mkdir( $nunil_out );
+}
+
+Nunil_Bench_Runner::delete_models();
+$nunil_runner = new Nunil_Bench_Runner();
+$nunil_runner->hook( false );
+
+foreach ( array( 'protect-nonce' => '', 'protect-sha256' => '-sha256' ) as $nunil_config => $nunil_suffix ) {
+	Nunil_Bench_Fixtures::configure( $nunil_config );
+	foreach ( (array) glob( __DIR__ . '/pages/*.html' ) as $nunil_page ) {
+		$nunil_page = (string) $nunil_page;
+		$nunil_html = (string) file_get_contents( $nunil_page );
+
+		foreach ( array( 'inline_scripts', 'event_handlers', 'external_scripts', 'occurences' ) as $nunil_table ) {
+			$wpdb->query( 'DELETE FROM ' . $wpdb->prefix . 'nunil_' . $nunil_table ); // phpcs:ignore WordPress.DB
+		}
+
+		// Every event handler of the page is allowed.
+		$nunil_doc = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$nunil_doc->loadHTML( $nunil_html );
+		libxml_clear_errors();
+		foreach ( $nunil_doc->getElementsByTagName( '*' ) as $nunil_element ) {
+			foreach ( iterator_to_array( $nunil_element->attributes ) as $nunil_attribute ) {
+				if ( 0 !== strpos( $nunil_attribute->name, 'on' ) ) {
+					continue;
+				}
+				$nunil_script = $nunil_attribute->value;
+				$wpdb->insert( // phpcs:ignore WordPress.DB
+					$wpdb->prefix . 'nunil_event_handlers',
+					array(
+						'tagname'         => $nunil_element->tagName,
+						'tagid'           => $nunil_element->getAttribute( 'id' ),
+						'event_attribute' => $nunil_attribute->name,
+						'script'          => $nunil_script,
+						'sha256'          => \NUNIL\Nunil_Capture::calculate_hash( 'sha256', $nunil_script, true ),
+						'sha384'          => \NUNIL\Nunil_Capture::calculate_hash( 'sha384', $nunil_script, true ),
+						'sha512'          => \NUNIL\Nunil_Capture::calculate_hash( 'sha512', $nunil_script, true ),
+						'nilsimsa'        => ( new \Beager\Nilsimsa( $nunil_script ) )->hexDigest(),
+						'clustername'     => 'Unclustered',
+						'whitelist'       => 1,
+					)
+				);
+			}
+		}
+		foreach ( array( 'event_handlers', 'inline_scripts', 'external_scripts' ) as $nunil_table ) {
+			\NUNIL\Nunil_Lib_Utils::set_last_modified( $nunil_table );
+		}
+
+		$nunil_result = $nunil_runner->run( $nunil_html );
+		$nunil_name   = basename( $nunil_page, '.html' ) . $nunil_suffix;
+		file_put_contents( $nunil_out . '/' . $nunil_name . '.html', $nunil_result['final'] );
+		file_put_contents( $nunil_out . '/' . $nunil_name . '.csp', $nunil_result['csp'] );
+		fwrite( STDOUT, $nunil_name . "\n" );
+	}
+}

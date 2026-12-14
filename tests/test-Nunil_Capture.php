@@ -231,9 +231,9 @@ final class Nunil_CaptureTest extends \WP_UnitTestCase {
         $rp_nonce->setValue($instance, 'testnonce');
 
         // 1) inject inline script
-        $rp_inj_script = $ref->getProperty('injected_inline_script');
+        $rp_inj_script = $ref->getProperty('evh_handlers');
         $rp_inj_script->setAccessible(true);
-        $rp_inj_script->setValue($instance, 'console.log("hi");');
+        $rp_inj_script->setValue($instance, array('p-0' => array('click', 'console.log("hi");')));
 
         $rp_mode = $ref->getProperty('inline_scripts_mode');
         $rp_mode->setAccessible(true);

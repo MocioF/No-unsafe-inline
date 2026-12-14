@@ -619,8 +619,14 @@ class Nunil_Capture {
 		$event_attributes = new Nunil_Event_Attributes();
 		$rows             = array();
 		$attributes       = $event_attributes->get_attributes();
+		$seen             = array();
 
 		foreach ( $attributes as $attribute ) {
+			// Some attributes are in more groups (onerror): one row for each attribute.
+			if ( isset( $seen[ $attribute['attr'] ] ) ) {
+				continue;
+			}
+			$seen[ $attribute['attr'] ] = true;
 			if ( $node->getAttribute( $attribute['attr'] ) ) {
 				$row    = array(
 					'tagname'         => strtolower( $node->nodeName ),

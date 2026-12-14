@@ -31,7 +31,8 @@
     "grunt-contrib-watch": "^1.1.0",
     "grunt-wp-i18n": "^1.0.3",
     "grunt-wp-readme-to-markdown": "^2.1.0",
-    "npm-check-updates": "^17"
+    "npm-check-updates": "^17",
+    "playwright": "^1.63.0"
   },
   "overrides": {
     "globule": {

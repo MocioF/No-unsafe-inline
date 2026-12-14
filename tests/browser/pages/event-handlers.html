@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event handlers</title>
+<link rel="preload" as="style" href="/static/style.css" onload="this.onload=null;this.rel='stylesheet'; log('css-load')">
+<script src="/static/lib.js" onload="log('lib-load')"></script>
+</head>
+<body onload="log('body-load:' + (this === window))" onerror="log('body-error:' + (typeof event) + ':' + (typeof source) + ':' + event); return true;">
+<p id="styled">Styled by the preloaded stylesheet</p>
+
+<button id="dup" onclick="log('first')">first</button>
+<button id="dup" onclick="log('second')">second</button>
+
+<input id="q" value="abc" onkeyup="log('value:' + value)">
+
+<form id="f1" action="/static/never.html" onsubmit="log('email:' + email.value); return false;">
+	<input name="email" value="a@b.c">
+	<input name="other" value="X">
+	<input id="owner" type="button" value="owner" onclick="log('owner:' + other.value + ':' + form.id)">
+	<button id="submit-f1">send</button>
+</form>
+
+<a id="cancel" href="#cancelled" onclick="log('cancel'); return false;">cancel</a>
+<a id="event" href="#event" onclick="log('event:' + event.type + ':' + (this === event.currentTarget))">event</a>
+<div id="doc-scope" onclick="log('open:' + (open === document.open))">document scope</div>
+<div id="globals" onclick="log('globals:' + el + ':' + H + ':' + t)">globals</div>
+<span id="many" onmouseover="log('many-over')" onclick="log('many-click')">many</span>
+
+<img id="img-ok" src="/static/pixel.gif" onload="log('img-load')" alt="">
+<img id="img-ko" src="/static/missing.gif" onerror="log('img-error')" alt="">
+
+<p id="injected" data-nunil-evh="injected-0" onclick="log('injected')">markup with a fake token</p>
+</body>
+</html>

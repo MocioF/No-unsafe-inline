@@ -105,13 +105,46 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $manipulated_html;
 
 	/**
-	 * Inline script injected to substitute event handlers.
+	 * Event handlers moved from the attributes to the injected script, by token.
 	 *
-	 * @since 1.0.0
+	 * One entry for each distinct handler (same event and same code); the elements
+	 * refer to it with the attribute data-nunil-evh.
+	 *
+	 * @since 1.4.0
 	 * @access private
-	 * @var string $injected_inline_script Script tag injected in the page.
+	 * @var array<string, array{0: string, 1: string}> Token => array( event, code ).
 	 */
-	private $injected_inline_script;
+	private $evh_handlers = array();
+
+	/**
+	 * Tokens of the event handlers, by event and code.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, string>
+	 */
+	private $evh_tokens = array();
+
+	/**
+	 * Random prefix of the tokens of this page, so that markup in the page cannot refer to a handler.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var string
+	 */
+	private $evh_prefix = '';
+
+	/**
+	 * Whether a load or error handler was moved from an element (not <body> or <frameset>).
+	 *
+	 * These events can happen before the injected script runs: a small script at the start
+	 * of <head> records them (see EVH_RECORDER).
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var bool
+	 */
+	private $evh_needs_recorder = false;
 
 	/**
 	 * Inline style injected to substitute inline style attributes.
@@ -1457,11 +1490,14 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
-	 * Create the injected inline script
+	 * Moves an event handler from its attribute to the injected script
 	 *
-	 * Inserts event handlers whitelisted scripts in a string used
-	 * to create an inline script.
-	 * Removes the event handler attribute from the node.
+	 * The attribute is removed and the element gets, in data-nunil-evh, the token of the
+	 * handler (one for each distinct event and code; tokens separated by spaces if the
+	 * element has more handlers). The injected script (see evh_script()) attaches the
+	 * handlers to the elements with those tokens. The id of the element is not used nor
+	 * added: until 1.3.x getElementById() attached the handler to the first element with
+	 * a duplicated id.
 	 *
 	 * @since 1.0.0
 	 * @access private
@@ -1470,30 +1506,156 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function evh_allow_wl_hash( &$node, $evh ): void {
-		if ( $node->hasAttribute( 'id' ) ) {
-			$tag_id = $node->getAttribute( 'id' );
-		} else {
-			$tag_id = 'nunil-' . $this->generate_nonce();
-			$node->setAttribute( 'id', $tag_id );
+		$code = strval( $node->getAttribute( $evh ) );
+		$node->removeAttribute( $evh );
+		$event = strtolower( substr( $evh, 2 ) );
+
+		if ( '' === $this->evh_prefix ) {
+			$prefix           = preg_replace( '/[^A-Za-z0-9]/', '', $this->generate_nonce() );
+			$this->evh_prefix = substr( is_string( $prefix ) ? $prefix : '', 0, 16 );
+		}
+		if ( ( 'load' === $event || 'error' === $event ) && ! in_array( strtolower( $node->nodeName ), array( 'body', 'frameset' ), true ) ) {
+			$this->evh_needs_recorder = true;
+		}
+		$key = $event . "\0" . $code;
+		if ( ! isset( $this->evh_tokens[ $key ] ) ) {
+			$token                        = $this->evh_prefix . '-' . count( $this->evh_tokens );
+			$this->evh_tokens[ $key ]     = $token;
+			$this->evh_handlers[ $token ] = array( $event, $code );
+		}
+		$token = $this->evh_tokens[ $key ];
+
+		// Tokens already in the page (not of this page) are dropped.
+		$tokens = array();
+		if ( $node->hasAttribute( 'data-nunil-evh' ) ) {
+			foreach ( explode( ' ', strval( $node->getAttribute( 'data-nunil-evh' ) ) ) as $old ) {
+				if ( 0 === strpos( $old, $this->evh_prefix . '-' ) ) {
+					$tokens[] = $old;
+				}
+			}
+		}
+		if ( ! in_array( $token, $tokens, true ) ) {
+			$tokens[] = $token;
+		}
+		$node->setAttribute( 'data-nunil-evh', implode( ' ', $tokens ) );
+	}
+
+	/**
+	 * Returns the script that attaches the event handlers moved from the attributes
+	 *
+	 * Each handler runs as an event handler attribute runs in the browsers:
+	 * - its code is the body of function (event) { … } (for the error event of window:
+	 *   function (event, source, lineno, colno, error));
+	 * - the function is assigned to the event handler property of the element (el.onclick):
+	 *   a function, not a string, so CSP allows it. As for the attribute, the browser calls it
+	 *   with this = the element, cancels the event if it returns false (beforeunload: any
+	 *   value; error of window: true), forwards to window the window events written on
+	 *   <body> or <frameset> (onload, onresize, onbeforeunload, onhashchange, …) and lets the
+	 *   page remove or replace it (this.onload = null). addEventListener() only for the
+	 *   events without a property in that browser;
+	 * - the names in the code are looked up on the element, then on its form (for the
+	 *   form-associated elements), then on the document, then in the global scope (for the
+	 *   window events of <body>: only the global scope). The browsers create the function in
+	 *   these scopes; here the same chain is made with with statements (allowed: the script
+	 *   is not in strict mode, and CSP does not block them), so that e.g. value means
+	 *   this.value and open() means document.open();
+	 * - load and error events of elements dispatched before the script runs (the script is
+	 *   at the end of <body>: stylesheets and preloads, images, classic scripts) are
+	 *   recorded by EVH_RECORDER at the start of <head>, and their handlers are run at once
+	 *   with a synthetic event (target = the element). The state of the element (complete,
+	 *   sheet) is not enough: it changes before the event is dispatched.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @return string Empty if there are no handlers.
+	 */
+	private function evh_script() {
+		if ( array() === $this->evh_handlers ) {
+			return '';
+		}
+		$json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+		$entries    = array();
+		foreach ( $this->evh_handlers as $token => $handler ) {
+			list( $event, $code ) = $handler;
+			$code                 = self::escape_script_content( $code );
+			$function             = "function (event) {\n" . $code . "\n}";
+			if ( 'error' === $event ) {
+				$function = "__nunil_w ? function (event, source, lineno, colno, error) {\n" . $code . "\n} : " . $function;
+			}
+			$entries[] = Utils::safe_strval( wp_json_encode( $token, $json_flags ) ) . ': [' . Utils::safe_strval( wp_json_encode( $event, $json_flags ) ) . ', function (__nunil_d, __nunil_f, __nunil_e, __nunil_w) { with (__nunil_d) with (__nunil_f) with (__nunil_e) { return ' . $function . '; } }]';
 		}
 
-		$script = strval( $node->getAttribute( $evh ) );
-		$node->removeAttribute( $evh );
-		$event_listener = substr( $evh, 2 );
-
 		/*
-		 * The id and the event name are inserted as JavaScript string literals.
-		 * The code of the handler cannot be escaped, but it must not close the
-		 * <script> element: the HTML serializer writes the content of a script as it is.
+		 * The handlers are created in the argument of the function, that is in the global
+		 * scope: the variables of the runtime are not visible to their code.
 		 */
-		$json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
-		$js_id      = Utils::safe_strval( wp_json_encode( strval( $tag_id ), $json_flags ) );
-		$js_event   = Utils::safe_strval( wp_json_encode( $event_listener, $json_flags ) );
-		$script     = self::escape_script_content( $script );
-		$line       = "document.getElementById($js_id).addEventListener($js_event, function() {\n\t$script;\n});\n";
-
-		$this->injected_inline_script = $this->injected_inline_script . $line;
+		return "(function (H) {\n" . self::EVH_RUNTIME . "})({\n" . implode( ",\n", $entries ) . "\n});\n";
 	}
+
+	/**
+	 * Script at the start of <head> that records the load and error events of the elements
+	 *
+	 * The events do not bubble, but a capturing listener on the document receives them.
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const EVH_RECORDER = "(function () {\nvar s = { load: new WeakSet(), error: new WeakSet() };\nwindow.__nunil_evh_seen = s;\nfunction r(e) { if (e.target && 1 === e.target.nodeType) { s[e.type].add(e.target); } }\ndocument.addEventListener('load', r, true);\ndocument.addEventListener('error', r, true);\n})();\n";
+
+	/**
+	 * Code that attaches the handlers of evh_script() (argument H) to the elements
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const EVH_RUNTIME = <<<'JS'
+var W = ' blur error focus load resize scroll afterprint beforeprint beforeunload hashchange languagechange message messageerror offline online pagehide pagereveal pageshow pageswap popstate rejectionhandled storage unhandledrejection unload ';
+var F = /^(BUTTON|FIELDSET|INPUT|OBJECT|OUTPUT|SELECT|TEXTAREA)$/;
+var S = window.__nunil_evh_seen;
+function happened(el, type) {
+	return !!(S && S[type] && S[type].has(el));
+}
+function bind(el, h) {
+	var type = h[0],
+		prop = 'on' + type,
+		win = -1 !== W.indexOf(' ' + type + ' ') && ('BODY' === el.tagName || 'FRAMESET' === el.tagName),
+		fn = win ? h[1]({}, {}, {}, true) : h[1](el.ownerDocument, (F.test(el.tagName) && el.form) || {}, el, false),
+		ev;
+	if (prop in el) {
+		el[prop] = fn;
+	} else {
+		el.addEventListener(type, function (e) {
+			if (false === fn.call(el, e)) { e.preventDefault(); }
+		});
+	}
+	if (!win && happened(el, type)) {
+		ev = new Event(type);
+		try {
+			Object.defineProperty(ev, 'target', { value: el });
+			Object.defineProperty(ev, 'currentTarget', { value: el });
+		} catch (x) {
+			// The handler gets the event without target.
+		}
+		fn.call(el, ev);
+	}
+}
+var nodes = document.querySelectorAll('[data-nunil-evh]'), i, j, el, t;
+for (i = 0; i < nodes.length; i++) {
+	el = nodes[i];
+	t = el.getAttribute('data-nunil-evh').split(' ');
+	el.removeAttribute('data-nunil-evh');
+	for (j = 0; j < t.length; j++) {
+		if (Object.prototype.hasOwnProperty.call(H, t[j])) {
+			try {
+				bind(el, H[t[j]]);
+			} catch (x) {
+				setTimeout(function () { throw x; });
+			}
+		}
+	}
+}
+
+JS;
 
 	/**
 	 * Creates the internal CSS
@@ -1558,26 +1720,13 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function inject_inline_script(): void {
-		if ( $this->injected_inline_script ) {
-			$content = $this->injected_inline_script;
-
+		$content = $this->evh_script();
+		if ( '' !== $content ) {
 			$script_node = $this->domdocument->createElement( 'script' );
 			$script_node->setAttribute( 'type', 'text/javascript' );
-			if ( 'nonce' === $this->inline_scripts_mode ) {
-				$script_node->setAttribute( 'nonce', $this->page_nonce );
-			}
-
 			$script_node->appendChild( $this->domdocument->createTextNode( $content ) );
+			$this->allow_injected_script( $script_node, $content );
 
-			if ( 'nonce' !== $this->inline_scripts_mode ) {
-				$hashes = $this->get_hashes( $content, true );
-				$in_use = $hashes['in_use'];
-
-				$this->csp_local_whitelist[] = array(
-					'directive' => 'script-src',
-					'source'    => $in_use . '-' . $hashes[ $in_use ],
-				);
-			}
 			$body_node = $this->domdocument->getElementsByTagName( 'body' );
 			if ( 0 < $body_node->length ) {
 				$body_node = $body_node->item( 0 );
@@ -1588,6 +1737,55 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				}
 			}
 		}
+
+		if ( '' !== $content && $this->evh_needs_recorder ) {
+			$recorder_node = $this->domdocument->createElement( 'script' );
+			$recorder_node->setAttribute( 'type', 'text/javascript' );
+			$recorder_node->appendChild( $this->domdocument->createTextNode( self::EVH_RECORDER ) );
+			$this->allow_injected_script( $recorder_node, self::EVH_RECORDER );
+
+			$head_node_list = $this->domdocument->getElementsByTagName( 'head' );
+			if ( 0 < $head_node_list->length ) {
+				$head_node = $head_node_list->item( 0 );
+				if ( ! is_null( $head_node ) ) {
+					// After <meta charset>, if it is the first element: it has to stay in the first 1024 bytes.
+					// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM properties.
+					$before = $head_node->firstChild;
+					$first  = $head_node->firstElementChild;
+					if ( null !== $first && 'meta' === strtolower( $first->nodeName ) && $first->hasAttribute( 'charset' ) ) {
+						$before = $first->nextSibling;
+					}
+					// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+					if ( null === $before ) {
+						$head_node->appendChild( $recorder_node );
+					} else {
+						$head_node->insertBefore( $recorder_node, $before );
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Allows an injected inline <script> (nonce or hash in the policy)
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @param \DOMElement|\Dom\Element $script_node The <script> element.
+	 * @param string                   $content     Its code.
+	 * @return void
+	 */
+	private function allow_injected_script( $script_node, $content ): void {
+		if ( 'nonce' === $this->inline_scripts_mode ) {
+			$script_node->setAttribute( 'nonce', $this->page_nonce );
+			return;
+		}
+		$hashes                      = $this->get_hashes( $content, true );
+		$in_use                      = $hashes['in_use'];
+		$this->csp_local_whitelist[] = array(
+			'directive' => 'script-src',
+			'source'    => $in_use . '-' . $hashes[ $in_use ],
+		);
 	}
 
 	/**

@@ -25,6 +25,7 @@ default:
 	@echo "  bench-baseline: Runs PHPBench and stores the results with tag $$(BENCH_TAG)"
 	@echo "  bench: Runs PHPBench and compares the results with tag $$(BENCH_TAG)"
 	@echo "  bench-phases: Splits the time of the pipeline in phases (FILTER=..., RUNS=...)"
+	@echo "  browser-test: Checks the injected scripts in headless Chromium (Node.js and Playwright)"
 
 up:
 	@./bin/run.sh up	
@@ -101,7 +102,14 @@ bench: $(PHPBENCH)
 bench-phases:
 	$(NO_XDEBUG) $(PHP) tests/benchmark/profile-phases.php $(if $(FILTER),--filter=$(FILTER)) $(if $(RUNS),--runs=$(RUNS))
 
-.PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench bench-phases
+# Browser tests: the pages in tests/browser/pages are processed by the plugin and checked in
+# headless Chromium. Needs Node.js, npm install and npx playwright install chromium
+# (or NUNIL_CHROME=/path/to/chrome to use an installed Chrome).
+browser-test:
+	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) tests/browser/build-pages.php
+	node tests/browser/run.cjs
+
+.PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench bench-phases browser-test
 
 # Public Suffix List: regenerates src/data/public-suffix-list.php (needs the intl extension).
 psl:

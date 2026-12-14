@@ -582,6 +582,10 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'Event handler scripts can be authorized either by using the \'unsafe-hashes\' keyword (not recommended, which authorizes all event handlers scripts present, significantly reducing the level of protection offered) or by injecting in your pages an inline script created on the fly by the plugin and that only includes scripts whitelisted through this tab.', 'no-unsafe-inline' ) . '</strong>'
 			. '</p>'
 			. '<p>'
+			. esc_html__( 'The injected script runs every whitelisted handler as the browser runs the attribute: with this set to the element, the event in event, the names looked up on the element, on its form and on the document, the event cancelled if the handler returns false, and the window events written on <body> (onload, onresize, onbeforeunload…) attached to window. The load and error events of stylesheets, images and scripts that happen before the end of the page are recorded by a small script at the start of <head>.', 'no-unsafe-inline' ) . '<br>'
+			. esc_html__( 'Only the handlers in the HTML of the page are moved: handlers in HTML added later by JavaScript are still blocked by the policy.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
 			. esc_html__( 'The authorization mode of the event handlers scripts can be chosen by selecting the appropriate option.', 'no-unsafe-inline' )
 			. '<p>'
 			. '</p>'

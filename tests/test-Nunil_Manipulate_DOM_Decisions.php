@@ -98,7 +98,8 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 		$run     = $this->manipulate( $body );
 
 		$this->assertStringNotContainsString( 'onclick=', $run['html'], 'Every handler is moved to the injected script' );
-		$this->assertSame( 4, substr_count( $run['html'], 'addEventListener("click"' ) );
+		$this->assertSame( 4, preg_match_all( '/data-nunil-evh="([0-9a-f]{16}-0)"/', $run['html'] ), 'The four buttons refer to the same handler' );
+		$this->assertSame( 1, substr_count( $run['html'], '["click", function' ) );
 		$this->assertSame( 1, $this->decisions( $run['dom'] ) );
 		// Rows: b1, b2 and the buttons without id (same tagid '').
 		$this->assertSame( 6, $this->jobs() );
