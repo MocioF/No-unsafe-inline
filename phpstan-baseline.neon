@@ -33,7 +33,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getElementsByTagName() on an unknown class Dom\HTMLDocument.'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: src/Nunil_Capture.php
 
 		-

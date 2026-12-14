@@ -160,6 +160,9 @@ no_unsafe_inline_tracking_params is available since version 1.4.0 and sets the q
 * [no_unsafe_inline_page_url](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Lib_Utils.php)
 no_unsafe_inline_page_url is available since version 1.4.0 and filters the normalized page URL recorded in the occurrences (second argument: the URL before the normalization).
 
+* [no_unsafe_inline_base_url](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Capture.php)
+no_unsafe_inline_base_url is available since version 1.4.0 and filters the base URL used to resolve the relative URLs of the external resources found in the page (by default the href of the first <base> element, or the URL of the request; second argument: the URL of the request).
+
 * [no_unsafe_inline_final_output](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L100)
 no_unsafe_inline_final_output is an internal filter used to manipulate the output of the WordPress process just before the output is sent to the browser.
 * [no_unsafe_inline_meta_injector](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L107)
@@ -223,6 +226,7 @@ No.
 * Fixed: pruning the database (Tools) never deleted the occurrences not seen for more than 180 days, because their last-seen date was compared with a Unix timestamp. The first pruning after the update deletes all the old occurrences accumulated until then. The report of the pruning tells apart no occurrence found and a database error
 * Changed: the page URLs recorded in the occurrences are normalized: scheme and host in lowercase, without the default port, the fragment and the tracking parameters (utm_*, fbclid, gclid, msclkid and others), so that visits from campaigns and social networks are recorded as the same page. The list of parameters can be changed with the filter no_unsafe_inline_tracking_params, the resulting URL with the filter no_unsafe_inline_page_url. The occurrences already recorded do not change
 * Added: the Software version table (Tools, support box) shows the DB version of the plugin tables, checked against the version expected by the plugin and against the structure of the tables (missing tables, columns or indexes, occurrences without the hash of the page URL). The new DB version is registered only if the update of the tables succeeded: otherwise the error is logged, the plugin keeps using the tables as before and tries the update again after 10 minutes
+* Fixed: the relative URLs of the external resources are resolved as browsers do: against the URL in <base href>, if the page has one, otherwise against the URL of the request. Until now they were resolved against the home URL plus the path of the request without its trailing slash, so js/a.js in /blog/post/ was recorded as /blog/js/a.js, and <base href> was ignored. Resources with a relative path (not starting with / or with a scheme) already in the database with the wrong URL are captured again with the right one and have to be allowed again. The base URL can be changed with the filter no_unsafe_inline_base_url
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off

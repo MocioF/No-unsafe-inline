@@ -126,6 +126,17 @@ class Nunil_Capture {
 	private $dommethod;
 
 	/**
+	 * The base URL of the document, used to resolve the relative URLs found in it
+	 *
+	 * Calculated at the first use (get_base_url()), reset when a new document is loaded.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var string|null
+	 */
+	private $base_url = null;
+
+	/**
 	 * The class constructor.
 	 *
 	 * Set the htmlsource attribute.
@@ -192,6 +203,7 @@ class Nunil_Capture {
 	 * @return void
 	 */
 	public function load_html( $htmlsource ): void {
+		$this->base_url = null;
 		if ( '' !== $htmlsource ) {
 			$htmlsource = $this->remove_debug_display( $htmlsource );
 			switch ( $this->dommethod ) {
@@ -1357,6 +1369,63 @@ class Nunil_Capture {
 	}
 
 	/**
+	 * Returns the base URL of the document
+	 *
+	 * As in browsers: the href of the first <base> element with an href attribute,
+	 * resolved against the URL of the document, if it is an http(s) URL; otherwise the
+	 * URL of the document (the URL of the request). Until 1.3.x the relative URLs were
+	 * resolved against home_url( $wp->request ), which drops the trailing slash of the
+	 * path (js/a.js in /blog/post/ became /blog/js/a.js) and ignores <base href>.
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	protected function get_base_url() {
+		if ( is_string( $this->base_url ) ) {
+			return $this->base_url;
+		}
+
+		$document_url = Utils::get_page_url();
+		if ( '' === $document_url ) {
+			global $wp;
+			$request      = ( $wp instanceof \WP ) ? $wp->request : '';
+			$document_url = home_url( add_query_arg( array(), $request ) );
+		}
+		$this->base_url = $document_url;
+
+		// With PHP_DOM_HTMLDOC the document is null until load_html() loads a page.
+		if ( is_object( $this->domdocument ) ) { // @phpstan-ignore function.alreadyNarrowedType
+			foreach ( $this->domdocument->getElementsByTagName( 'base' ) as $base ) {
+				if ( ! $base->hasAttribute( 'href' ) ) {
+					continue;
+				}
+				$href = trim( $base->getAttribute( 'href' ) );
+				try {
+					$resolved = Http::createFromBaseUri( $href, $document_url );
+					$scheme   = strtolower( (string) $resolved->getScheme() );
+					if ( in_array( $scheme, array( 'http', 'https' ), true ) && '' !== (string) $resolved->getHost() ) {
+						$this->base_url = $resolved->__toString();
+					}
+				} catch ( \Throwable $e ) {
+					// Invalid base URL: the browsers use the URL of the document.
+					unset( $e );
+				}
+				break;
+			}
+		}
+
+		/**
+		 * Filters the base URL used to resolve the relative URLs found in the page.
+		 *
+		 * @since 1.4.0
+		 * @param string $base_url     The base URL.
+		 * @param string $document_url The URL of the document.
+		 */
+		$this->base_url = Utils::safe_strval( apply_filters( 'no_unsafe_inline_base_url', $this->base_url, $document_url ) );
+		return $this->base_url;
+	}
+
+	/**
 	 * Returns resource url
 	 *
 	 * Returns the absolute url of the resource
@@ -1370,12 +1439,7 @@ class Nunil_Capture {
 	 * @return string
 	 */
 	protected function conv_to_absolute_url( $src_string, $base_url = '' ) {
-		global $wp;
-		if ( '' === $base_url ) {
-			$current_url = home_url( add_query_arg( array(), $wp->request ) );
-		} else {
-			$current_url = $base_url;
-		}
+		$current_url = '' === $base_url ? $this->get_base_url() : $base_url;
 
 		$home_url = Uri::createFromString( $current_url );
 
