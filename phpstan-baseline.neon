@@ -6,11 +6,6 @@ parameters:
 			count: 1
 			path: src/Nunil_Capture.php
 
-		-
-			rawMessage: Access to property $documentElement on an unknown class Dom\HTMLDocument.
-			identifier: class.notFound
-			count: 1
-			path: src/Nunil_Capture.php
 
 		-
 			rawMessage: Access to property $nodeName on an unknown class Dom\Element.
@@ -54,11 +49,6 @@ parameters:
 			count: 2
 			path: src/Nunil_Capture.php
 
-		-
-			rawMessage: 'Call to method registerNamespace() on an unknown class Dom\XPath.'
-			identifier: class.notFound
-			count: 1
-			path: src/Nunil_Capture.php
 
 		-
 			rawMessage: 'Call to static method createFromString() on an unknown class Dom\HTMLDocument.'
@@ -180,11 +170,6 @@ parameters:
 			count: 1
 			path: src/Nunil_Capture.php
 
-		-
-			rawMessage: Access to property $documentElement on an unknown class Dom\HTMLDocument.
-			identifier: class.notFound
-			count: 3
-			path: src/Nunil_Manipulate_DOM.php
 
 		-
 			rawMessage: Access to property $length on an unknown class Dom\NodeList.
@@ -252,11 +237,6 @@ parameters:
 			count: 3
 			path: src/Nunil_Manipulate_DOM.php
 
-		-
-			rawMessage: 'Call to method registerNamespace() on an unknown class Dom\XPath.'
-			identifier: class.notFound
-			count: 3
-			path: src/Nunil_Manipulate_DOM.php
 
 		-
 			rawMessage: 'Call to method removeAttribute() on an unknown class Dom\Element.'

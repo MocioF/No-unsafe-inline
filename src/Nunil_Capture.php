@@ -711,19 +711,18 @@ class Nunil_Capture {
 	 * @return \DOMNodeList<\DOMNameSpaceNode|\DOMNode>|\Dom\NodeList<\Dom\Node>|false A DOMNodeList
 	 */
 	public function get_nodes_w_inline_style() {
+		/*
+		 * * matches the elements of every namespace: with Dom\HTMLDocument also SVG and
+		 * MathML elements (e.g. <svg style="fill: none"> in the icons of the WordPress
+		 * administration), as with the other parsers. Until 1.3.x the query was
+		 * xhtml:*[@style] with Dom\HTMLDocument: those style attributes were neither captured
+		 * nor moved, and the policy blocked them.
+		 */
+		$x_path_query = '//*[@style]';
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
-			$x      = new \Dom\XPath( $this->domdocument );
-			$root   = $this->domdocument->documentElement;
-			$ns_uri = $root->namespaceURI;
-			if ( $ns_uri ) {
-				$x->registerNamespace( 'xhtml', 'http://www.w3.org/1999/xhtml' );
-				$x_path_query = '//xhtml:*[@style]';
-			} else {
-				$x_path_query = '//*[@style]';
-			}
+			$x = new \Dom\XPath( $this->domdocument );
 		} else {
-			$x            = new \DOMXPath( $this->domdocument );
-			$x_path_query = '//*[@style]';
+			$x = new \DOMXPath( $this->domdocument );
 		}
 
 		$nodelist = $x->query( $x_path_query );

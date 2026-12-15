@@ -653,15 +653,12 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 */
 	private function get_inline_scripts() {
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
-			$x      = new \Dom\XPath( $this->domdocument );
-			$root   = $this->domdocument->documentElement;
-			$ns_uri = $root->namespaceURI;
-			if ( $ns_uri ) {
-				$x->registerNamespace( 'xhtml', 'http://www.w3.org/1999/xhtml' );
-				$x_path_query = '//xhtml:script[not(@src) and ' . self::xpath_script_run_condition() . ']';
-			} else {
-				$x_path_query = '//script[not(@src) and ' . self::xpath_script_run_condition() . ']';
-			}
+			/*
+			 * Elements are in namespaces: by local name, so that <script> inside <svg> is
+			 * found too, as with the other parsers (until 1.3.x: xhtml:script, HTML only).
+			 */
+			$x            = new \Dom\XPath( $this->domdocument );
+			$x_path_query = "//*[local-name()='script' and not(@src) and " . self::xpath_script_run_condition() . ']';
 		} else {
 			$x            = new \DOMXPath( $this->domdocument );
 			$x_path_query = '//script[not(@src) and ' . self::xpath_script_run_condition() . ']';
@@ -679,15 +676,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 */
 	private function get_internal_css() {
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
-			$x      = new \Dom\XPath( $this->domdocument );
-			$root   = $this->domdocument->documentElement;
-			$ns_uri = $root->namespaceURI;
-			if ( $ns_uri ) {
-				$x->registerNamespace( 'xhtml', 'http://www.w3.org/1999/xhtml' );
-				$x_path_query = '//xhtml:style[not(@src)]';
-			} else {
-				$x_path_query = '//style[not(@src)]';
-			}
+			// By local name: also <style> inside <svg> (until 1.3.x: xhtml:style, HTML only).
+			$x            = new \Dom\XPath( $this->domdocument );
+			$x_path_query = "//*[local-name()='style' and not(@src)]";
 		} else {
 			$x            = new \DOMXPath( $this->domdocument );
 			$x_path_query = '//style[not(@src)]';
@@ -707,13 +698,8 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private function get_external_nodelist( $tag ) {
 		$xhtml_ns = false;
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
-			$x      = new \Dom\XPath( $this->domdocument );
-			$root   = $this->domdocument->documentElement;
-			$ns_uri = $root->namespaceURI;
-			if ( $ns_uri ) {
-				$x->registerNamespace( 'xhtml', 'http://www.w3.org/1999/xhtml' );
-				$xhtml_ns = true;
-			}
+			$x        = new \Dom\XPath( $this->domdocument );
+			$xhtml_ns = true;
 		} else {
 			$x = new \DOMXPath( $this->domdocument );
 		}
@@ -728,12 +714,14 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @since 1.0.0
 	 * @access public
 	 * @param \NUNIL\Nunil_HTML_Tag $tag The NUNIL html tag to parse.
-	 * @param bool                  $xhtml_ns If to look in the XHTML namespace.
+	 * @param bool                  $xhtml_ns If the document puts the elements in namespaces
+	 *                                        (Dom\HTMLDocument): match them by local name, in
+	 *                                        every namespace (until 1.3.x: xhtml: prefix).
 	 * @return string
 	 */
 	public function build_xpath_query( $tag, $xhtml_ns = false ) {
 		if ( true === $xhtml_ns ) {
-			$x_path_query = '//xhtml:' . $tag->get_name();
+			$x_path_query = "//*[local-name()='" . $tag->get_name() . "']";
 		} else {
 			$x_path_query = '//' . $tag->get_name();
 		}
