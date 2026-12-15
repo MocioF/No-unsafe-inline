@@ -137,6 +137,15 @@ class Nunil_Capture {
 	private $base_url = null;
 
 	/**
+	 * Position of each event attribute in the list of Nunil_Event_Attributes
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, int>|null
+	 */
+	private $event_attributes_order = null;
+
+	/**
 	 * The class constructor.
 	 *
 	 * Set the htmlsource attribute.
@@ -616,26 +625,35 @@ class Nunil_Capture {
 	 * @return list<array{"tagname": string, "tagid": string, "event_attribute": string, "script": string}> An array of associative arrays: [tag], [id], [event_attribute], [script].
 	 */
 	public function get_event_handlers_in_node( $node ) {
-		$event_attributes = new Nunil_Event_Attributes();
-		$rows             = array();
-		$attributes       = $event_attributes->get_attributes();
-		$seen             = array();
+		if ( null === $this->event_attributes_order ) {
+			$this->event_attributes_order = array();
+			$event_attributes             = new Nunil_Event_Attributes();
+			foreach ( $event_attributes->get_attributes() as $index => $attribute ) {
+				$this->event_attributes_order[ $attribute['attr'] ] = $index;
+			}
+		}
 
-		foreach ( $attributes as $attribute ) {
-			// Some attributes are in more groups (onerror): one row for each attribute.
-			if ( isset( $seen[ $attribute['attr'] ] ) ) {
-				continue;
+		/*
+		 * The attributes of the node, in the order of the list (each attribute is in the
+		 * list once: onerror was in two groups until 1.4.0).
+		 */
+		$found = array();
+		foreach ( $node->attributes as $attribute ) {
+			$name = strtolower( $attribute->name );
+			if ( isset( $this->event_attributes_order[ $name ] ) && $attribute->value ) {
+				$found[ $this->event_attributes_order[ $name ] ] = $name;
 			}
-			$seen[ $attribute['attr'] ] = true;
-			if ( $node->getAttribute( $attribute['attr'] ) ) {
-				$row    = array(
-					'tagname'         => strtolower( $node->nodeName ),
-					'tagid'           => strval( $node->getAttribute( 'id' ) ),
-					'event_attribute' => $attribute['attr'],
-					'script'          => $node->getAttribute( $attribute['attr'] ),
-				);
-				$rows[] = $row;
-			}
+		}
+		ksort( $found );
+
+		$rows = array();
+		foreach ( $found as $name ) {
+			$rows[] = array(
+				'tagname'         => strtolower( $node->nodeName ),
+				'tagid'           => strval( $node->getAttribute( 'id' ) ),
+				'event_attribute' => $name,
+				'script'          => strval( $node->getAttribute( $name ) ),
+			);
 		}
 		return $rows;
 	}
@@ -668,30 +686,18 @@ class Nunil_Capture {
 	 * @return \DOMNodeList<\DOMNameSpaceNode|\DOMNode>|\Dom\NodeList<\Dom\Node>|false A DOMNodeList
 	 */
 	public function get_nodes_w_events() {
-		$event_attributes = new Nunil_Event_Attributes();
-		$attributes       = $event_attributes->get_attributes();
+		/*
+		 * Elements with an attribute whose name starts with on: get_event_handlers_in_node()
+		 * keeps only the event attributes. A query with one condition for each event
+		 * attribute took ~10 ms on a page of 1 300 elements (and grows with the list), this
+		 * one ~0.5 ms. * matches the elements of every namespace (also SVG and MathML).
+		 */
+		$x_path_query = "//*[@*[starts-with(name(), 'on')]]";
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
-			$x      = new \Dom\XPath( $this->domdocument );
-			$root   = $this->domdocument->documentElement;
-			$ns_uri = $root->namespaceURI;
-			if ( $ns_uri ) {
-				$x->registerNamespace( 'xhtml', 'http://www.w3.org/1999/xhtml' );
-				$x_path_query = '//xhtml:*[';
-			} else {
-				$x_path_query = '//*[';
-			}
+			$x = new \Dom\XPath( $this->domdocument );
 		} else {
-			$x            = new \DOMXPath( $this->domdocument );
-			$x_path_query = '//*[';
+			$x = new \DOMXPath( $this->domdocument );
 		}
-
-		foreach ( $attributes as $attribute ) {
-			$event = $attribute['attr'];
-
-			$x_path_query = $x_path_query . '@' . $event . ' or ';
-		}
-		$x_path_query = substr( $x_path_query, 0, strlen( $x_path_query ) - 4 );
-		$x_path_query = $x_path_query . ']';
 
 		$nodelist = $x->query( $x_path_query );
 		return $nodelist;

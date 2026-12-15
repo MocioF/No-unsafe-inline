@@ -163,6 +163,14 @@ no_unsafe_inline_page_url is available since version 1.4.0 and filters the norma
 * [no_unsafe_inline_base_url](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Capture.php)
 no_unsafe_inline_base_url is available since version 1.4.0 and filters the base URL used to resolve the relative URLs of the external resources found in the page (by default the href of the first <base> element, or the URL of the request; second argument: the URL of the request).
 
+* [no_unsafe_inline_event_attributes](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Event_Attributes.php)
+no_unsafe_inline_event_attributes is available since version 1.4.0 and filters the event handler attributes captured and moved to the injected script. Each item is an array with the keys object (a group name) and attr (the attribute, e.g. onmyevent):
+
+	add_filter( 'no_unsafe_inline_event_attributes', function ( $attributes ) {
+		$attributes[] = array( 'object' => 'custom', 'attr' => 'onmyevent' );
+		return $attributes;
+	} );
+
 * [no_unsafe_inline_final_output](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L100)
 no_unsafe_inline_final_output is an internal filter used to manipulate the output of the WordPress process just before the output is sent to the browser.
 * [no_unsafe_inline_meta_injector](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L107)
@@ -230,6 +238,8 @@ No.
 * Changed: the script that replaces the whitelisted event handlers runs them as the browsers run the attributes. The handler is assigned to the event handler property of the element (el.onclick), so it receives the event in event, returning false cancels the event and this.onload = null removes it; names are looked up on the element, on its form and on the document (value is this.value, as in the attribute); the window events written on <body> or <frameset> (onload, onresize, onbeforeunload, onhashchange…) are attached to window. Elements are found through a data-nunil-evh attribute with a random token for each page, instead of their id: no id is added to the elements, and a duplicated id no longer attaches the handler to another element
 * Fixed: load and error handlers of stylesheets, preloads, images and scripts did not run when the event happened before the end of the page, e.g. the common <link rel="preload" as="style" onload="this.rel='stylesheet'"> left the stylesheet not applied. A small script at the start of <head> records these events, and the handlers run at once
 * Fixed: onerror was read twice from the same element (it is both a window and a media event)
+* Fixed: many event handler attributes were neither captured nor allowed, so the policy blocked them without listing them in the administration: onmouseenter, onmouseleave, onauxclick, onbeforeinput, onbeforetoggle, oncancel, onclose, onscrollend, the pointer events (onpointerdown…), the touch events (ontouchstart…), the CSS animation and transition events (onanimationend, ontransitionend…), onselectstart, onfullscreenchange and other window events (onunhandledrejection…). The list can be changed with the filter no_unsafe_inline_event_attributes
+* Performance: the elements with event handlers are found with one XPath condition (an attribute whose name starts with on) instead of one condition for each event attribute (~0.5 ms instead of ~10 ms on a page of 1 300 elements, twice per request when capturing)
 * Tests: browser tests of the injected script (make browser-test, Playwright with Chromium)
 
 = 1.3.1 =

@@ -30,6 +30,9 @@
 <img id="img-ok" src="/static/pixel.gif" onload="log('img-load')" alt="">
 <img id="img-ko" src="/static/missing.gif" onerror="log('img-error')" alt="">
 
+<div id="enter" onmouseenter="log('enter:' + event.type)" onpointerdown="log('pointer:' + event.pointerType)">enter</div>
+<svg width="20" height="20"><rect id="svg-rect" width="20" height="20" onclick="log('svg:' + this.tagName)"/></svg>
+
 <p id="injected" data-nunil-evh="injected-0" onclick="log('injected')">markup with a fake token</p>
 </body>
 </html>

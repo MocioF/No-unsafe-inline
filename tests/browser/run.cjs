@@ -139,6 +139,18 @@ async function eventHandlers(browser, base, name) {
 	check('more handlers on one element', L.includes('many-over') && L.includes('many-click'), JSON.stringify(L));
 
 	await page.evaluate(() => { window.L = []; });
+	await page.locator('#enter').hover();
+	await page.mouse.down();
+	await page.mouse.up();
+	L = await log();
+	check('onmouseenter and onpointerdown (1.4.0)', L.includes('enter:mouseenter') && L.includes('pointer:mouse'), JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
+	await page.locator('#svg-rect').click();
+	L = await log();
+	check('handler on an SVG element', JSON.stringify(L) === '["svg:rect"]', JSON.stringify(L));
+
+	await page.evaluate(() => { window.L = []; });
 	await page.locator('#injected').click();
 	L = await log();
 	check('token already in the markup ignored, handler attached once', JSON.stringify(L) === '["injected"]', JSON.stringify(L));

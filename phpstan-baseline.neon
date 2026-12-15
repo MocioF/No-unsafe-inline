@@ -1,9 +1,15 @@
 parameters:
 	ignoreErrors:
 		-
+			rawMessage: Access to property $attributes on an unknown class Dom\Element.
+			identifier: class.notFound
+			count: 1
+			path: src/Nunil_Capture.php
+
+		-
 			rawMessage: Access to property $documentElement on an unknown class Dom\HTMLDocument.
 			identifier: class.notFound
-			count: 2
+			count: 1
 			path: src/Nunil_Capture.php
 
 		-
@@ -21,7 +27,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 9
+			count: 8
 			path: src/Nunil_Capture.php
 
 		-
@@ -51,7 +57,7 @@ parameters:
 		-
 			rawMessage: 'Call to method registerNamespace() on an unknown class Dom\XPath.'
 			identifier: class.notFound
-			count: 2
+			count: 1
 			path: src/Nunil_Capture.php
 
 		-
