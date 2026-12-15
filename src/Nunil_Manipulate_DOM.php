@@ -17,6 +17,7 @@ use NUNIL\Nunil_Lib_Db as DB;
 use NUNIL\Nunil_Lib_Log as Log;
 use NUNIL\Nunil_Lib_Utils as Utils;
 use Rubix\ML\Classifiers\Nunil_Knn_Trainer;
+use Rubix\ML\Datasets\Labeled;
 use Rubix\ML\Kernels\Distance\Nunil_Hamming_Distance;
 use NUNIL\Nunil_Exception;
 
@@ -289,6 +290,17 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @var array<string, array<string, array<int|string>>>
 	 */
 	private $cluster_index = array();
+
+	/**
+	 * Whether contents whitelisted by cluster count for the next elements of the page
+	 *
+	 * The value of add_wl_by_cluster_to_db, read at the first use (see learn_in_page()).
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var bool|null
+	 */
+	private $learn_in_page = null;
 
 	/**
 	 * Key of the first row of external_rows, by src_attrib
@@ -602,9 +614,110 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				'cluster' => $wl_cluster,
 				'digest'  => $lsh_hex_digest,
 			);
+			if ( false !== $wl_cluster ) {
+				$this->learn_in_page( $tagname, $event, $hashes, $lsh_hex_digest, $wl_cluster );
+			}
 		}
 		$this->decisions[ $key ] = $decision;
 		return $decision;
+	}
+
+	/**
+	 * Adds a content whitelisted by cluster to the classifier and the rows used in this page
+	 *
+	 * Only if add_wl_by_cluster_to_db is enabled. The content is going to be added to the
+	 * database and to the persistent model after the page is sent (queue_cluster_insert()),
+	 * so it counts from the next request; here it is added at once to the classifier used to
+	 * predict (partial()) and to the rows used to check the hash and the radius, so that it
+	 * counts also for the next elements of the same page: a chain of variants A → B → C, each
+	 * within the radius of the previous one, is whitelisted at the first visit instead of in
+	 * more visits. The decisions already taken that rejected a content are forgotten, because
+	 * the new sample can bring that content within the radius; the result still depends on the
+	 * order of the elements in the page (A before B allows B, B before A does not).
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @param string                                                                $tagname The tagname.
+	 * @param string|null                                                           $event The event handler attribute, null if not an event handler.
+	 * @param array{sha256: string, sha384: string, sha512: string, in_use: string} $hashes The hashes of the content.
+	 * @param string                                                                $digest The Nilsimsa digest of the content.
+	 * @param string                                                                $cluster The cluster where the content has been classified.
+	 * @return void
+	 */
+	private function learn_in_page( $tagname, $event, $hashes, $digest, $cluster ): void {
+		if ( null === $this->learn_in_page ) {
+			$options             = (array) get_option( 'no-unsafe-inline' );
+			$this->learn_in_page = ( isset( $options['add_wl_by_cluster_to_db'] ) && 1 === $options['add_wl_by_cluster_to_db'] );
+		}
+		if ( ! $this->learn_in_page ) {
+			return;
+		}
+
+		if ( null !== $event ) {
+			$list_name  = 'events_rows';
+			$classifier = $this->event_handlers_classifier;
+			$label      = $event . '#' . $cluster;
+			$row        = (object) array(
+				'event_attribute' => $event,
+				'tagname'         => $tagname,
+				'tagid'           => '',
+			);
+		} else {
+			$list_name  = 'inline_rows';
+			$classifier = 'script' === $tagname ? $this->inline_scripts_classifier : $this->internal_css_classifier;
+			$label      = $cluster;
+			$row        = (object) array(
+				'tagname'   => $tagname,
+				'directive' => 'script' === $tagname ? 'script-src' : 'style-src',
+			);
+		}
+		$row->sha256      = $hashes['sha256'];
+		$row->sha384      = $hashes['sha384'];
+		$row->sha512      = $hashes['sha512'];
+		$row->nilsimsa    = $digest;
+		$row->clustername = $cluster;
+		$row->whitelist   = '1';
+
+		if ( isset( $classifier ) ) {
+			try {
+				$classifier->partial( new Labeled( array( array( $digest ) ), array( $label ) ) );
+				Nunil_Knn_Predictor::forget( $classifier );
+			} catch ( \Throwable $e ) {
+				Log::debug( esc_html__( 'The classifier of the page could not learn a new sample: ', 'no-unsafe-inline' ) . esc_html( $e->getMessage() ) );
+				return;
+			}
+		}
+
+		$list   = is_array( $this->$list_name ) ? $this->$list_name : array();
+		$list[] = $row;
+		end( $list );
+		$index            = intval( key( $list ) );
+		$this->$list_name = $list;
+
+		// The indexes, if already built, get the new row.
+		if ( isset( $this->hash_index[ $list_name ] ) ) {
+			foreach ( array_keys( $this->hash_index[ $list_name ] ) as $algo ) {
+				$this->hash_index[ $list_name ][ $algo ][ $row->$algo ][] = $index;
+			}
+		}
+		if ( isset( $this->cluster_index[ $list_name ] ) ) {
+			$this->cluster_index[ $list_name ][ $cluster ][] = $index;
+		}
+
+		foreach ( $this->decisions as $key => $decision ) {
+			if ( ! $decision['allowed'] ) {
+				unset( $this->decisions[ $key ] );
+			}
+		}
+
+		Log::debug(
+			sprintf(
+				// translators: %1$s is a hash, %2$s is the name of a cluster.
+				esc_html__( 'Content %1$s whitelisted by classification in cluster %2$s: used for the next elements of the page.', 'no-unsafe-inline' ),
+				esc_html( $hashes['in_use'] . '-' . $hashes[ $hashes['in_use'] ] ),
+				esc_html( $cluster )
+			)
+		);
 	}
 
 	/**

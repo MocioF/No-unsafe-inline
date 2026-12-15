@@ -144,6 +144,20 @@ final class Nunil_Knn_Predictor {
 	}
 
 	/**
+	 * Forgets the data prepared for a classifier
+	 *
+	 * To be called after samples are added to the classifier (partial()): the prepared data
+	 * are a copy of its samples.
+	 *
+	 * @since 1.4.0
+	 * @param KNearestNeighbors $classifier The classifier.
+	 * @return void
+	 */
+	public static function forget( KNearestNeighbors $classifier ): void {
+		unset( self::$prepared[ spl_object_id( $classifier ) ] );
+	}
+
+	/**
 	 * Reads the model of a classifier and prepares the words of its samples
 	 *
 	 * @since 1.4.0
