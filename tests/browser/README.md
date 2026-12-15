@@ -1,7 +1,8 @@
 # Browser tests
 
 Checks, in headless Chromium, what the plugin injects in the pages and what PHPUnit
-cannot verify on the HTML alone: today the script that replaces the event handlers.
+cannot verify on the HTML alone: the scripts that replace the event handlers and apply the
+style attributes.
 
 ```sh
 npm install                      # Playwright (devDependency)
@@ -10,7 +11,8 @@ make browser-test                # PHP=... to choose the PHP binary
 ```
 
 1. `build-pages.php` runs the plugin, as the mu-plugin does, on every page in `pages/`,
-   with all its event handlers whitelisted, once with nonces (`protect-nonce`) and once
+   with all its event handlers, inline scripts, `<style>` elements and style attributes
+   whitelisted, once with nonces (`protect-nonce`) and once
    with hashes (`protect-sha256`). It writes the page and its CSP header in `out/`
    (ignored by git). It uses the WordPress test library and database of PHPUnit
    (`WP_TESTS_DIR`), like the benchmarks: run PHPUnit once before, to install them.
@@ -24,3 +26,8 @@ duplicated ids, `this` and `event`, `return false`, the scope chain of the attri
 its five arguments), load and error events that happen before the injected script runs
 (preloaded stylesheet, image, script), `this.onload = null`, tokens already in the
 markup, no CSP violations.
+
+`pages/inline-styles.html` covers: style attributes that win over id selectors and
+`!important` rules of the theme (`static/theme.css`), the same style on more elements, own
+classes kept, `style.display` readable and changeable by scripts, a change made by a script
+before the injected one, `</style>` inside a style, the first rendering without JavaScript.

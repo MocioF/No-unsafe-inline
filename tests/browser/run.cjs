@@ -165,6 +165,37 @@ async function eventHandlers(browser, base, name) {
 	await page.close();
 }
 
+async function inlineStyles(browser, base, name) {
+	console.log('\n' + name);
+	const page = await browser.newPage();
+	await page.addInitScript(init);
+	await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	const style = (id, prop) => page.evaluate(([i, p]) => getComputedStyle(document.getElementById(i))[p], [id, prop]);
+
+	check('inline style wins over an id selector of the theme', 'rgb(0, 0, 255)' === await style('themed', 'color'), await style('themed', 'color'));
+	check('!important inline style wins over !important of the theme', 'rgb(0, 0, 255)' === await style('important', 'color'), await style('important', 'color'));
+	check('same style on two elements', '700' === await style('same-1', 'fontWeight') && '700' === await style('same-2', 'fontWeight'), 'font-weight');
+	check('own class kept, nunil-fly- class removed', 'kept' === await page.evaluate(() => document.getElementById('same-2').className), await page.evaluate(() => document.getElementById('same-2').className));
+	check('no data-nunil-ils left', 0 === await page.evaluate(() => document.querySelectorAll('[data-nunil-ils]').length), 'attributes');
+	check('no nunil-fly- class left', 0 === await page.evaluate(() => document.querySelectorAll('[class*="nunil-fly-"]').length), 'classes');
+	check('scripts read the inline style', 'none' === await page.evaluate(() => document.getElementById('hidden').style.display), 'style.display');
+	await page.evaluate(() => { document.getElementById('hidden').style.display = ''; });
+	check('scripts change the inline style', 'block' === await style('hidden', 'display'), await style('hidden', 'display'));
+	check('script that ran before keeps its change', 'rgb(0, 128, 0)' === await style('pre', 'color') && '10px' === await style('pre', 'width'), await style('pre', 'color') + ' ' + await style('pre', 'width'));
+	check('</style> in a style does not close the injected stylesheet', null === await page.evaluate(() => document.getElementById('broken')), 'element created');
+	const V = await page.evaluate(() => window.V.slice());
+	check('no CSP violations', V.length === 0, JSON.stringify(V));
+	await page.close();
+
+	// Before the injected script runs (here: never), the rules of the injected stylesheet apply.
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const nojs = await context.newPage();
+	await nojs.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	const nojsStyle = (id, prop) => nojs.evaluate(([i, p]) => getComputedStyle(document.getElementById(i))[p], [id, prop]);
+	check('first rendering: styles applied by the injected stylesheet', '700' === await nojsStyle('same-2', 'fontWeight') && 'none' === await nojsStyle('hidden', 'display'), 'without JavaScript');
+	await context.close();
+}
+
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
@@ -172,6 +203,8 @@ async function eventHandlers(browser, base, name) {
 	try {
 		await eventHandlers(browser, base, 'event-handlers');
 		await eventHandlers(browser, base, 'event-handlers-sha256');
+		await inlineStyles(browser, base, 'inline-styles');
+		await inlineStyles(browser, base, 'inline-styles-sha256');
 	} finally {
 		await browser.close();
 		server.close();

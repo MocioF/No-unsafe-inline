@@ -536,7 +536,8 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'By examining its contents, you can make certain it is a legitimate script or style and not code injected by an attacker when the capture option is on.', 'no-unsafe-inline' ) . '</strong>'
 			. '</p>'
 			. '<p>'
-			. esc_html__( 'Inline styles are authorized by injecting in your pages an internal stylesheet created on the fly by the plugin and that only includes inline styles whitelisted through this tab.', 'no-unsafe-inline' ) . '</strong>'
+			. esc_html__( 'Inline styles are authorized by injecting in your pages an internal stylesheet created on the fly by the plugin and that only includes inline styles whitelisted through this tab.', 'no-unsafe-inline' ) . '</strong><br>'
+			. esc_html__( 'The stylesheet applies them from the first rendering of the page; then a script injected at the end of the page sets them back as the inline styles of the elements, so that they win over the rules of the theme as the style attributes do, and the scripts of the page can read and change them. Without JavaScript, the rules of the theme with an id selector or !important can win over these styles.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'The table shows the CSP directive used to authorize the execution of the script or the insertion of the style and the HTML tag used to insert the inline stuff.', 'no-unsafe-inline' )

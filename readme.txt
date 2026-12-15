@@ -240,7 +240,9 @@ No.
 * Fixed: onerror was read twice from the same element (it is both a window and a media event)
 * Fixed: many event handler attributes were neither captured nor allowed, so the policy blocked them without listing them in the administration: onmouseenter, onmouseleave, onauxclick, onbeforeinput, onbeforetoggle, oncancel, onclose, onscrollend, the pointer events (onpointerdown…), the touch events (ontouchstart…), the CSS animation and transition events (onanimationend, ontransitionend…), onselectstart, onfullscreenchange and other window events (onunhandledrejection…). The list can be changed with the filter no_unsafe_inline_event_attributes
 * Performance: the elements with event handlers are found with one XPath condition (an attribute whose name starts with on) instead of one condition for each event attribute (~0.5 ms instead of ~10 ms on a page of 1 300 elements, twice per request when capturing)
-* Tests: browser tests of the injected script (make browser-test, Playwright with Chromium)
+* Changed: whitelisted style attributes are still moved to the internal stylesheet, where they apply from the first rendering, and then the injected script sets them back as inline styles of the elements through CSSOM (allowed by the policy). They win over id selectors and !important rules of the theme, keep their own !important, and scripts can read and change them (el.style.display). Elements with the same style share one class and one rule (data-nunil-ils attribute with a random token for each page). The stylesheet escapes </ so that a style cannot close it
+* Removed: no-unsafe-inline-mutation-observer.js, no longer needed: the elements keep no nunil-fly- class once the injected script has run. Its row in the external resources is deleted when the plugin is updated
+* Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off

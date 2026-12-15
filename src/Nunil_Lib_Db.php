@@ -2328,13 +2328,11 @@ class Nunil_Lib_Db {
 			. '`src_attrib` LIKE %s OR '
 			. '`src_attrib` LIKE %s OR '
 			. '`src_attrib` LIKE %s OR '
-			. '`src_attrib` LIKE %s OR '
 			. '`src_attrib` LIKE %s;',
 			$wild . $wpdb->esc_like( "no-unsafe-inline-fix-style$suffix.js?ver=" . $ver ),
 			$wild . $wpdb->esc_like( "no-unsafe-inline-prefilter-override$suffix.js?ver=" . $ver ),
 			$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.css?ver=" . $ver ),
-			$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.js?ver=" . $ver ),
-			$wild . $wpdb->esc_like( "no-unsafe-inline-mutation-observer$suffix.js?ver=" . $ver )
+			$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.js?ver=" . $ver )
 		);
 		return $wpdb->get_results( $sql );
 	}
@@ -2369,6 +2367,9 @@ class Nunil_Lib_Db {
 
 	/**
 	 * Deletes old versions nunil assets
+	 *
+	 * Also deletes no-unsafe-inline-mutation-observer.js, removed in 1.4.0: get_last_nunil_ids()
+	 * does not return it, so it keeps the old version.
 	 *
 	 * @since 1.1.0
 	 * @access public

@@ -105,11 +105,13 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 		$this->assertSame( 6, $this->jobs() );
 	}
 
-	public function test_repeated_style_attribute_keeps_one_class_for_each_element(): void {
+	public function test_repeated_style_attribute_shares_one_class(): void {
 		$run = $this->manipulate( str_repeat( '<div style="display:none">x</div>', 4 ) . '<span style="display:none">y</span>' );
 
 		$this->assertStringNotContainsString( 'style="', $run['html'] );
-		$this->assertSame( 5, preg_match_all( '/class="nunil-fly-[0-9a-f]+"/', $run['html'] ) );
+		// Since 1.4.0 the same style gets the same class and token, and one rule.
+		$this->assertSame( 5, preg_match_all( '/class="nunil-fly-([0-9a-f]{16}-0)" data-nunil-ils="\1"/', $run['html'] ) );
+		$this->assertSame( 1, substr_count( $run['html'], '.nunil-fly-' ) );
 		$this->assertSame( 2, $this->decisions( $run['dom'] ), 'One decision for each tag name' );
 	}
 

@@ -390,8 +390,8 @@ class No_Unsafe_Inline_Admin {
 					$ex->logexception();
 				}
 			}
-			DB::delete_legacy_nunil_assets( $new_ver );
 		}
+		DB::delete_legacy_nunil_assets( $new_ver );
 	}
 
 	/**

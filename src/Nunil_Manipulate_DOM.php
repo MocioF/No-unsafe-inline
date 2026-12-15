@@ -157,6 +157,36 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $injected_inline_style;
 
 	/**
+	 * Style attributes moved to the injected stylesheet and script, by token.
+	 *
+	 * One entry for each distinct style; the elements refer to it with the class
+	 * nunil-fly-<token> and the attribute data-nunil-ils.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, string> Token => declarations.
+	 */
+	private $ils_styles = array();
+
+	/**
+	 * Tokens of the style attributes, by declarations.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, string>
+	 */
+	private $ils_tokens = array();
+
+	/**
+	 * Random prefix of the tokens of the style attributes of this page.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var string
+	 */
+	private $ils_prefix = '';
+
+	/**
 	 * Classifier used for inline <script>
 	 *
 	 * @since 1.0.0
@@ -1480,8 +1510,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 					if ( false !== $row ) {
 						$decision = $this->decide( $row['script'], $row['tagname'], null, false );
 						if ( $decision['allowed'] ) {
-							$class = 'nunil-fly-' . $this->generate_nonce();
-							$this->ils_allow_wl_hash( $node, $class );
+							$this->ils_allow_wl_hash( $node );
 						}
 					}
 				}
@@ -1658,42 +1687,97 @@ for (i = 0; i < nodes.length; i++) {
 JS;
 
 	/**
-	 * Creates the internal CSS
+	 * Moves a style attribute to the injected stylesheet and script
 	 *
-	 * Inserts classes for whitelisted inline styles in a string used
-	 * to create an internal css with <style>.
-	 * Removes the style attribute from the node and add the class to it.
+	 * The attribute is removed. Each distinct style gets a token: the element gets the
+	 * class nunil-fly-<token> and the attribute data-nunil-ils="<token>".
+	 * - The injected stylesheet at the end of <head> has the rule
+	 *   [data-nunil-ils="<token>"].nunil-fly-<token> { … }: it applies the style from the
+	 *   first rendering, but as a rule of specificity (0,2,0), so selectors with an id and
+	 *   !important rules of the theme win over it.
+	 * - The injected script at the end of <body> (ils_script()) sets the declarations as
+	 *   the inline style of the element through CSSOM (el.style.cssText, not blocked by CSP),
+	 *   then removes the class and the attribute: from then on the element has a real inline
+	 *   style, with its specificity and its !important, that the scripts of the page can
+	 *   read and change (el.style.display = …).
+	 * Until 1.3.x only the class rule existed (one class per element): it lost against
+	 * id selectors and !important rules, and it kept winning against later changes of the
+	 * inline style, which mutation-observer.js tried to follow.
 	 *
 	 * @since 1.0.0
+	 * @since 1.4.0 Token per distinct style, data-nunil-ils, applied with CSSOM.
 	 * @access private
-	 * @param \DOMElement|\Dom\Element $node The DOMNode passed by reference.
-	 * @param string                   $cssclass The new class to be added.
+	 * @param \DOMElement|\Dom\Element $node The current DOMNode.
 	 * @return void
 	 */
-	private function ils_allow_wl_hash( &$node, $cssclass ): void {
-		if ( $node->hasAttribute( 'class' ) ) {
-			$old_class = $node->getAttribute( 'class' ) . ' ';
-		} else {
-			$old_class = '';
-		}
-		$new_class = $old_class . "$cssclass";
-		$node->setAttribute( 'class', $new_class );
-
-		$style = strval( $node->getAttribute( 'style' ) );
-
-		/**
-		 * TODO: manage multybyte string.
-		 */
-		if ( ';' !== substr( trim( $style ), -1 ) ) {
-			$style = trim( $style ) . ';';
-		}
-
+	private function ils_allow_wl_hash( &$node ): void {
+		$style = trim( strval( $node->getAttribute( 'style' ) ) );
 		$node->removeAttribute( 'style' );
+		if ( '' !== $style && ';' !== substr( $style, -1 ) ) {
+			$style .= ';';
+		}
 
-		$line = '.' . $cssclass . '{' . $style . ' }' . PHP_EOL;
+		if ( '' === $this->ils_prefix ) {
+			$prefix           = preg_replace( '/[^A-Za-z0-9]/', '', $this->generate_nonce() );
+			$this->ils_prefix = substr( is_string( $prefix ) ? $prefix : '', 0, 16 );
+		}
+		if ( ! isset( $this->ils_tokens[ $style ] ) ) {
+			$token                      = $this->ils_prefix . '-' . count( $this->ils_tokens );
+			$this->ils_tokens[ $style ] = $token;
+			$this->ils_styles[ $token ] = $style;
 
-		$this->injected_inline_style = $this->injected_inline_style . $line;
+			// </ would close the <style> element: <\/ is the same in CSS.
+			$this->injected_inline_style .= '[data-nunil-ils="' . $token . '"].nunil-fly-' . $token . '{' . str_replace( '</', '<\/', $style ) . ' }' . PHP_EOL;
+		}
+		$token = $this->ils_tokens[ $style ];
+
+		$class = trim( strval( $node->getAttribute( 'class' ) ) );
+		$node->setAttribute( 'class', ( '' === $class ? '' : $class . ' ' ) . 'nunil-fly-' . $token );
+		$node->setAttribute( 'data-nunil-ils', $token );
 	}
+
+	/**
+	 * Returns the script that applies the style attributes moved by ils_allow_wl_hash()
+	 *
+	 * For each element with data-nunil-ils, the declarations go before the inline style
+	 * already set by scripts that ran before (which wins, as it would have won over the
+	 * attribute); then the class nunil-fly-<token> and the attribute are removed.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @return string Empty if there are no style attributes.
+	 */
+	private function ils_script() {
+		if ( array() === $this->ils_styles ) {
+			return '';
+		}
+		$json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES;
+		$entries    = array();
+		foreach ( $this->ils_styles as $token => $style ) {
+			$entries[] = Utils::safe_strval( wp_json_encode( $token, $json_flags ) ) . ': ' . Utils::safe_strval( wp_json_encode( $style, $json_flags ) );
+		}
+		return "(function (S) {\n" . self::ILS_RUNTIME . "})({\n" . implode( ",\n", $entries ) . "\n});\n";
+	}
+
+	/**
+	 * Code that applies the styles of ils_script() (argument S) to the elements
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const ILS_RUNTIME = <<<'JS'
+var nodes = document.querySelectorAll('[data-nunil-ils]'), i, el, t;
+for (i = 0; i < nodes.length; i++) {
+	el = nodes[i];
+	t = el.getAttribute('data-nunil-ils');
+	if (Object.prototype.hasOwnProperty.call(S, t)) {
+		el.style.cssText = S[t] + el.style.cssText;
+		el.classList.remove('nunil-fly-' + t);
+	}
+	el.removeAttribute('data-nunil-ils');
+}
+
+JS;
 
 	/**
 	 * Makes code safe to be written inside a <script> element
@@ -1791,6 +1875,9 @@ JS;
 	/**
 	 * Injects the created internal CSS and whitelists it
 	 *
+	 * Since 1.4.0 it also appends to <body> the script that applies the style attributes
+	 * as inline styles (ils_script()).
+	 *
 	 * @since 1.0.0
 	 * @access private
 	 * @return void
@@ -1823,6 +1910,24 @@ JS;
 				$head_node = $head_node_list->item( 0 );
 				if ( ! is_null( $head_node ) ) {
 					$head_node->appendChild( $style_node );
+				}
+			}
+		}
+
+		$script = $this->ils_script();
+		if ( '' !== $script ) {
+			$script_node = $this->domdocument->createElement( 'script' );
+			$script_node->setAttribute( 'type', 'text/javascript' );
+			$script_node->appendChild( $this->domdocument->createTextNode( $script ) );
+			$this->allow_injected_script( $script_node, $script );
+
+			$body_node = $this->domdocument->getElementsByTagName( 'body' );
+			if ( 0 < $body_node->length ) {
+				$body_node = $body_node->item( 0 );
+			}
+			if ( ! is_null( $body_node ) ) {
+				if ( is_a( $body_node, '\DOMElement' ) || is_a( $body_node, '\Dom\Element' ) ) {
+					$body_node->appendChild( $script_node );
 				}
 			}
 		}

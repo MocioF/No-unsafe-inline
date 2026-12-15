@@ -37,12 +37,25 @@ foreach ( array( 'protect-nonce' => '', 'protect-sha256' => '-sha256' ) as $nuni
 			$wpdb->query( 'DELETE FROM ' . $wpdb->prefix . 'nunil_' . $nunil_table ); // phpcs:ignore WordPress.DB
 		}
 
-		// Every event handler of the page is allowed.
+		// Every event handler, inline script, <style> and style attribute of the page is allowed.
 		$nunil_doc = new DOMDocument();
 		libxml_use_internal_errors( true );
 		$nunil_doc->loadHTML( $nunil_html );
 		libxml_clear_errors();
 		foreach ( $nunil_doc->getElementsByTagName( '*' ) as $nunil_element ) {
+			$nunil_tag = strtolower( $nunil_element->tagName );
+			$nunil_inl = array();
+			if ( ( 'script' === $nunil_tag && ! $nunil_element->hasAttribute( 'src' ) ) || 'style' === $nunil_tag ) {
+				$nunil_inl[] = array( 'script' === $nunil_tag ? 'script-src' : 'style-src', $nunil_tag, $nunil_element->textContent, true );
+			}
+			if ( $nunil_element->hasAttribute( 'style' ) ) {
+				$nunil_inl[] = array( 'style-src', $nunil_tag, $nunil_element->getAttribute( 'style' ), false );
+			}
+			foreach ( $nunil_inl as $nunil_item ) {
+				$nunil_id = \NUNIL\Nunil_Lib_Db::insert_inl_in_db( $nunil_item[0], $nunil_item[1], $nunil_item[2], 0, $nunil_item[3] );
+				$wpdb->update( $wpdb->prefix . 'nunil_inline_scripts', array( 'whitelist' => 1 ), array( 'ID' => $nunil_id ) ); // phpcs:ignore WordPress.DB
+			}
+
 			foreach ( iterator_to_array( $nunil_element->attributes ) as $nunil_attribute ) {
 				if ( 0 !== strpos( $nunil_attribute->name, 'on' ) ) {
 					continue;

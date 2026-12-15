@@ -323,15 +323,12 @@ class No_Unsafe_Inline {
 				// Moving the script before every other queued script is included.
 				Utils::move_array_element( $wp_scripts->queue, $this->plugin_name . '_fix_setattribute_style', 0 );
 			}
-			if ( 1 !== $options['use_unsafe-hashes'] ) {
-				wp_enqueue_script(
-					$this->plugin_name . '_mutation-observer',
-					plugin_dir_url( NO_UNSAFE_INLINE_PLUGIN_BASENAME ) . "includes/js/no-unsafe-inline-mutation-observer$suffix.js",
-					array( 'jquery' ),
-					$this->version,
-					false
-				);
-			}
+
+			/*
+			 * Until 1.3.x no-unsafe-inline-mutation-observer.js followed the changes of the
+			 * inline style of the elements with a nunil-fly- class. Since 1.4.0 the injected
+			 * script gives them a real inline style and removes the class: it is not needed.
+			 */
 		}
 	}
 

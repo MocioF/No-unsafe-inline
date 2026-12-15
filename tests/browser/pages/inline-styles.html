@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inline styles</title>
+<link rel="stylesheet" href="/static/theme.css">
+</head>
+<body>
+<p id="themed" style="color: rgb(0, 0, 255)">an id selector of the theme does not win over the inline style</p>
+<p id="important" class="important" style="color: rgb(0, 0, 255) !important">nor an !important rule of the theme over an !important inline style</p>
+<p id="same-1" style="font-weight: 700">same style</p>
+<p id="same-2" class="kept" style="font-weight: 700">same style, own class kept</p>
+<div id="hidden" style="display: none">scripts read the inline style</div>
+<div id="pre" style="color: rgb(0, 0, 255); width: 10px">changed by a script before the injected one</div>
+<script>document.getElementById('pre').style.color = 'rgb(0, 128, 0)';</script>
+<p id="closing" style="font-family: 'a</style><b id=broken>x</b>'">a style that tries to close the injected stylesheet</p>
+</body>
+</html>

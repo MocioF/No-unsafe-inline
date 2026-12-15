@@ -165,7 +165,7 @@ final class No_Unsafe_Inline_AdminTest extends \WP_UnitTestCase {
 
 	/**
 	 * The plugin's own assets stay in external_scripts, with the new
-	 * version and new hashes, after renew_plugin_assets().
+	 * version and new hashes, after renew_plugin_assets(); the removed ones are deleted.
 	 *
 	 * @dataProvider provide_versions
 	 *
@@ -211,8 +211,10 @@ final class No_Unsafe_Inline_AdminTest extends \WP_UnitTestCase {
 
 		$rows = $wpdb->get_results( 'SELECT `src_attrib`, `sha256` FROM ' . $wpdb->prefix . 'nunil_external_scripts' );
 
-		$this->assertCount( count( $assets ), $rows );
+		// no-unsafe-inline-mutation-observer.js was removed in 1.4.0: its row is deleted.
+		$this->assertCount( count( $assets ) - 1, $rows );
 		foreach ( $rows as $row ) {
+			$this->assertStringNotContainsString( 'mutation-observer', $row->src_attrib );
 			$this->assertStringEndsWith( '?ver=' . $new_ver, $row->src_attrib );
 			$this->assertNotEmpty( $row->sha256, $row->src_attrib );
 		}

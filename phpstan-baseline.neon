@@ -207,19 +207,19 @@ parameters:
 		-
 			rawMessage: 'Call to method appendChild() on an unknown class \Dom\Element.'
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
 			rawMessage: 'Call to method createElement() on an unknown class Dom\HTMLDocument.'
 			identifier: class.notFound
-			count: 3
+			count: 4
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
 			rawMessage: 'Call to method createTextNode() on an unknown class Dom\HTMLDocument.'
 			identifier: class.notFound
-			count: 3
+			count: 4
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -237,13 +237,13 @@ parameters:
 		-
 			rawMessage: 'Call to method getElementsByTagName() on an unknown class Dom\HTMLDocument.'
 			identifier: class.notFound
-			count: 3
+			count: 4
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
 			rawMessage: 'Call to method hasAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 5
+			count: 4
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -273,7 +273,7 @@ parameters:
 		-
 			rawMessage: 'Call to method setAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 7
+			count: 8
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
