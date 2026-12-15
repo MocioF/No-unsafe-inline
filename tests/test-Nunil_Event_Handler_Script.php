@@ -47,7 +47,7 @@ final class Nunil_Event_Handler_ScriptTest extends \WP_UnitTestCase {
 			$node->setAttribute( $name, $value );
 		}
 		$method = new ReflectionMethod( $this->dom, 'evh_allow_wl_hash' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		foreach ( array_keys( $attributes ) as $name ) {
 			if ( 0 === strpos( $name, 'on' ) ) {
 				$method->invokeArgs( $this->dom, array( &$node, $name ) );
@@ -64,7 +64,7 @@ final class Nunil_Event_Handler_ScriptTest extends \WP_UnitTestCase {
 	 */
 	private function script(): string {
 		$method = new ReflectionMethod( $this->dom, 'evh_script' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return (string) $method->invoke( $this->dom );
 	}
 
@@ -76,7 +76,7 @@ final class Nunil_Event_Handler_ScriptTest extends \WP_UnitTestCase {
 	 */
 	private function property( string $name ) {
 		$property = new ReflectionProperty( $this->dom, $name );
-		$property->setAccessible( true );
+		nunil_test_accessible( $property );
 		return $property->getValue( $this->dom );
 	}
 
@@ -167,13 +167,13 @@ final class Nunil_Event_Handler_ScriptTest extends \WP_UnitTestCase {
 		$this->doc = $dom->domdocument;
 
 		$method = new ReflectionMethod( $dom, 'evh_allow_wl_hash' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		foreach ( array( 'img' => 'onload', 'button' => 'onclick' ) as $tag => $attribute ) {
 			$node = $dom->domdocument->getElementsByTagName( $tag )->item( 0 );
 			$method->invokeArgs( $dom, array( &$node, $attribute ) );
 		}
 		$inject = new ReflectionMethod( $dom, 'inject_inline_script' );
-		$inject->setAccessible( true );
+		nunil_test_accessible( $inject );
 		$inject->invoke( $dom );
 
 		$head = $dom->domdocument->getElementsByTagName( 'head' )->item( 0 );

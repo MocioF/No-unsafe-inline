@@ -25,7 +25,7 @@ final class Nunil_Nunil_ClusteringTest extends \WP_UnitTestCase
 	protected static function getMethod( $name ) {
 		$class  = new ReflectionClass( '\NUNIL\Nunil_Clustering' );
 		$method = $class->getMethod( $name );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return $method;
 	}
 

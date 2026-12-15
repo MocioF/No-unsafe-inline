@@ -57,7 +57,7 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 	 */
 	private function decisions( $dom ): int {
 		$property = new ReflectionProperty( $dom, 'decisions' );
-		$property->setAccessible( true );
+		nunil_test_accessible( $property );
 		return count( (array) $property->getValue( $dom ) );
 	}
 

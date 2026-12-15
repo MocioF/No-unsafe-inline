@@ -54,7 +54,7 @@ final class Nunil_Cluster_WhitelistTest extends \WP_UnitTestCase {
 	 */
 	private function check( $dom, string $content, string $tagname, ?string $event = null ) {
 		$method = new ReflectionMethod( $dom, 'check_cluster_whitelist' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		$digest = ( new \Beager\Nilsimsa( $content ) )->hexDigest();
 		return $method->invoke( $dom, $digest, $tagname, $event );
 	}

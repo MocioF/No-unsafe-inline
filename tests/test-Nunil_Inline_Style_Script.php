@@ -45,7 +45,7 @@ final class Nunil_Inline_Style_ScriptTest extends \WP_UnitTestCase {
 			$node->setAttribute( $name, $value );
 		}
 		$method = new ReflectionMethod( $this->dom, 'ils_allow_wl_hash' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		$method->invokeArgs( $this->dom, array( &$node ) );
 		$this->assertFalse( $node->hasAttribute( 'style' ) );
 		return $node;
@@ -60,11 +60,11 @@ final class Nunil_Inline_Style_ScriptTest extends \WP_UnitTestCase {
 	private function get( string $name ) {
 		if ( method_exists( $this->dom, $name ) ) {
 			$method = new ReflectionMethod( $this->dom, $name );
-			$method->setAccessible( true );
+			nunil_test_accessible( $method );
 			return $method->invoke( $this->dom );
 		}
 		$property = new ReflectionProperty( $this->dom, $name );
-		$property->setAccessible( true );
+		nunil_test_accessible( $property );
 		return $property->getValue( $this->dom );
 	}
 
@@ -137,10 +137,10 @@ final class Nunil_Inline_Style_ScriptTest extends \WP_UnitTestCase {
 
 		$node   = $dom->domdocument->getElementsByTagName( 'p' )->item( 0 );
 		$method = new ReflectionMethod( $dom, 'ils_allow_wl_hash' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		$method->invokeArgs( $dom, array( &$node ) );
 		$inject = new ReflectionMethod( $dom, 'inject_inline_style' );
-		$inject->setAccessible( true );
+		nunil_test_accessible( $inject );
 		$inject->invoke( $dom );
 
 		$head  = $dom->domdocument->getElementsByTagName( 'head' )->item( 0 );

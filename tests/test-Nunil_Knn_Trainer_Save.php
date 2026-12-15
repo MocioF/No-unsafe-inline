@@ -48,7 +48,7 @@ final class Nunil_Knn_Trainer_SaveTest extends \WP_UnitTestCase {
 
 	private function rbx_file( Nunil_Knn_Trainer $trainer ): string {
 		$property = new ReflectionProperty( $trainer, 'rbx_file_name' );
-		$property->setAccessible( true );
+		nunil_test_accessible( $property );
 		return $property->getValue( $trainer );
 	}
 

@@ -35,7 +35,7 @@ final class Nunil_Manipulate_DOM_IndexTest extends \WP_UnitTestCase {
 	 */
 	private function set( string $name, $value ): void {
 		$property = new ReflectionProperty( $this->dom, $name );
-		$property->setAccessible( true );
+		nunil_test_accessible( $property );
 		$property->setValue( $this->dom, $value );
 	}
 
@@ -48,7 +48,7 @@ final class Nunil_Manipulate_DOM_IndexTest extends \WP_UnitTestCase {
 	 */
 	private function call( string $name, array $args ) {
 		$method = new ReflectionMethod( $this->dom, $name );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return $method->invokeArgs( $this->dom, $args );
 	}
 

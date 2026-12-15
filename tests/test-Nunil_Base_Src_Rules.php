@@ -38,7 +38,7 @@ final class Nunil_Base_Src_RulesTest extends \WP_UnitTestCase {
 		$rules  = new \NUNIL\Nunil_Base_Src_Rules();
 		$parsed = array_map( array( '\League\Uri\UriString', 'parse' ), self::URLS );
 		$method = new ReflectionMethod( $rules, 'get_host_source' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return $method->invoke( $rules, $parsed );
 	}
 

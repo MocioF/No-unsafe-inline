@@ -64,7 +64,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 	 */
 	private static function reset_cache(): void {
 		$property = new ReflectionProperty( DB::class, 'occ_hash_ready' );
-		$property->setAccessible( true );
+		nunil_test_accessible( $property );
 		$property->setValue( null, null );
 	}
 
@@ -123,7 +123,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 		global $wpdb;
 		foreach ( array( 'col_meta', 'table_charset' ) as $name ) {
 			$property = new ReflectionProperty( $wpdb, $name );
-			$property->setAccessible( true );
+			nunil_test_accessible( $property );
 			$property->setValue( $wpdb, array() );
 		}
 	}

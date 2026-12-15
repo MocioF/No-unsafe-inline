@@ -20,7 +20,7 @@ final class Nunil_Clean_Random_ParamsTest extends \WP_UnitTestCase {
 	public function test_random_params_are_removed( string $url, string $expected ): void {
 		$capture = new \NUNIL\Nunil_Capture();
 		$method  = new ReflectionMethod( $capture, 'clean_random_params' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		$this->assertSame( $expected, $method->invoke( $capture, $url ) );
 	}
 

@@ -120,7 +120,7 @@ class LookupBench {
 	 */
 	private function call( $name, $args ) {
 		$method = new ReflectionMethod( $this->dom, $name );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return $method->invokeArgs( $this->dom, $args );
 	}
 

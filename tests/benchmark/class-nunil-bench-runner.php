@@ -190,7 +190,7 @@ class Nunil_Bench_Runner {
 		global $wpdb;
 		foreach ( array( 'col_meta', 'table_charset' ) as $name ) {
 			$property = new ReflectionProperty( $wpdb, $name );
-			$property->setAccessible( true );
+			nunil_test_accessible( $property );
 			$property->setValue( $wpdb, array() );
 		}
 	}
@@ -203,7 +203,7 @@ class Nunil_Bench_Runner {
 	public static function dom_method() {
 		$capture = ( new ReflectionClass( '\NUNIL\Nunil_Capture' ) )->newInstanceWithoutConstructor();
 		$method  = new ReflectionMethod( $capture, 'detect_method' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return strval( $method->invoke( $capture ) );
 	}
 

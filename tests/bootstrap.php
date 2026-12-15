@@ -22,6 +22,23 @@ require_once dirname( dirname( __FILE__ ) ) . "/vendor/yoast/phpunit-polyfills/p
 // Give access to tests_add_filter() function.
 require_once $_tests_dir . '/includes/functions.php';
 
+if ( ! function_exists( 'nunil_test_accessible' ) ) {
+	/**
+	 * Makes a private or protected member accessible through reflection.
+	 *
+	 * Needed only before PHP 8.1: since 8.1 reflection can always access them, and since
+	 * 8.5 setAccessible() is deprecated.
+	 *
+	 * @param \ReflectionMethod|\ReflectionProperty $reflection The member.
+	 * @return void
+	 */
+	function nunil_test_accessible( $reflection ) {
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true );
+		}
+	}
+}
+
 /**
  * Manually load the plugin being tested.
  */

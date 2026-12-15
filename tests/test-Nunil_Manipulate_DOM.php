@@ -44,7 +44,7 @@ final class Nunil_Manipulate_DOMTest extends \WP_UnitTestCase
 		$Nunil_Manipulate_DOM = new NUNIL\Nunil_Manipulate_DOM();
 		// For <script> the query also leaves out the data blocks.
 		$method = new ReflectionMethod( \NUNIL\Nunil_Capture::class, 'xpath_script_run_condition' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		$expected = substr( $expected, 0, -1 ) . ' and ' . $method->invoke( null ) . ']';
         $this->assertEquals(
 			$expected, $Nunil_Manipulate_DOM->build_xpath_query( $this->nunil_tag1 )

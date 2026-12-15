@@ -108,7 +108,7 @@ final class Nunil_Capture_BatchTest extends \WP_UnitTestCase {
 		$end     = new ReflectionMethod( $capture, 'end_batch' );
 		$insert  = new ReflectionMethod( $capture, 'insert_inline_content_in_db' );
 		foreach ( array( $begin, $end, $insert ) as $method ) {
-			$method->setAccessible( true );
+			nunil_test_accessible( $method );
 		}
 
 		$begin->invoke( $capture );
@@ -125,7 +125,7 @@ final class Nunil_Capture_BatchTest extends \WP_UnitTestCase {
 		// The CSP violation reports insert single items, outside a capture.
 		$capture = new \NUNIL\Nunil_Capture();
 		$insert  = new ReflectionMethod( $capture, 'insert_inline_content_in_db' );
-		$insert->setAccessible( true );
+		nunil_test_accessible( $insert );
 		$insert->invoke( $capture, 'script-src', 'script', 'var d = 4;' );
 		$insert->invoke( $capture, 'script-src', 'script', 'var d = 4;' );
 

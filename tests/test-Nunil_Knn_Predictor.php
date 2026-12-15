@@ -115,7 +115,7 @@ final class Nunil_Knn_PredictorTest extends \WP_UnitTestCase {
 	 */
 	private static function prepared( KNearestNeighbors $knn ): bool {
 		$property = new ReflectionProperty( Nunil_Knn_Predictor::class, 'prepared' );
-		$property->setAccessible( true );
+		nunil_test_accessible( $property );
 		$prepared = (array) $property->getValue();
 		return isset( $prepared[ spl_object_id( $knn ) ] ) && false !== $prepared[ spl_object_id( $knn ) ];
 	}

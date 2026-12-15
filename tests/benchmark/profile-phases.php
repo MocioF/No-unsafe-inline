@@ -142,7 +142,7 @@ foreach ( Nunil_Bench_Runner::scenarios() as $nunil_key => $nunil_scenario ) {
 		$nunil_t1  = hrtime( true );
 		foreach ( array( 'inline_scripts_classifier', 'internal_css_classifier', 'event_handlers_classifier' ) as $nunil_property ) {
 			$nunil_reflection = new ReflectionProperty( $nunil_dom, $nunil_property );
-			$nunil_reflection->setAccessible( true );
+			nunil_test_accessible( $nunil_reflection );
 			$nunil_classifier = $nunil_reflection->getValue( $nunil_dom );
 			if ( is_object( $nunil_classifier ) ) {
 				$nunil_reflection->setValue( $nunil_dom, new Nunil_Timed_Classifier( $nunil_classifier ) );

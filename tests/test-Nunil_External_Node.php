@@ -36,7 +36,7 @@ final class Nunil_External_NodeTest extends \WP_UnitTestCase {
 		$node   = $doc->createElement( 'script' );
 		$node->setAttribute( 'src', 'http://example.org/wp-content/plugins/other/not-whitelisted.js' );
 		$method = new ReflectionMethod( $dom, 'manipulate_external_node' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		$method->invokeArgs( $dom, array( &$node, 'script-src', $index ) );
 		return $node;
 	}

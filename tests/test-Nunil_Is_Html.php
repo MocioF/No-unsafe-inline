@@ -16,7 +16,7 @@ final class Nunil_Is_HtmlTest extends \WP_UnitTestCase {
 	private static function is_html( string $text ): bool {
 		$public = new \NUNIL\publc\No_Unsafe_Inline_Public( 'no-unsafe-inline', NO_UNSAFE_INLINE_VERSION );
 		$method = new ReflectionMethod( $public, 'is_html' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return (bool) $method->invoke( $public, $text );
 	}
 

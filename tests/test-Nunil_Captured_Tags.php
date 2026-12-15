@@ -188,7 +188,7 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 
 	private function script_run_condition(): string {
 		$method = new ReflectionMethod( \NUNIL\Nunil_Capture::class, 'xpath_script_run_condition' );
-		$method->setAccessible( true );
+		nunil_test_accessible( $method );
 		return $method->invoke( null );
 	}
 }

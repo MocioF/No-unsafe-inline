@@ -47,7 +47,7 @@ final class Nunil_Svg_ElementsTest extends \WP_UnitTestCase {
 	 */
 	private static function call( $object, string $method ) {
 		$reflection = new ReflectionMethod( $object, $method );
-		$reflection->setAccessible( true );
+		nunil_test_accessible( $reflection );
 		return $reflection->invoke( $object );
 	}
 

@@ -139,7 +139,7 @@ final class Nunil_CaptureTest extends \WP_UnitTestCase {
 	public function testconv_to_absolute_url ( string $base_url, string $src_input, string $exp_output ) {
 		$capture = new \ReflectionClass( 'NUNIL\Nunil_Capture' );
 		$my_conv_to_absolute_url = $capture->getMethod('conv_to_absolute_url');
-		$my_conv_to_absolute_url->setAccessible( true );
+		nunil_test_accessible( $my_conv_to_absolute_url );
 		$myInstance = new  NUNIL\Nunil_Capture();
 
 		$src_output = $my_conv_to_absolute_url->invokeArgs($myInstance, [$src_input, $base_url]);
@@ -190,11 +190,11 @@ final class Nunil_CaptureTest extends \WP_UnitTestCase {
 
         // set inline_scripts_mode to sha384 to check 'in_use' result
         $rp = $ref->getProperty('inline_scripts_mode');
-        $rp->setAccessible(true);
+        nunil_test_accessible( $rp );
         $rp->setValue($instance, 'sha384');
 
         $rm = $ref->getMethod('get_hashes');
-        $rm->setAccessible(true);
+        nunil_test_accessible( $rm );
 
         $result = $rm->invoke($instance, 'console.log("x");', true);
 
@@ -217,30 +217,30 @@ final class Nunil_CaptureTest extends \WP_UnitTestCase {
 
         // set domdocument
         $rp = $ref->getProperty('domdocument');
-        $rp->setAccessible(true);
+        nunil_test_accessible( $rp );
         $rp->setValue($instance, $dom);
 
         // prepare csp_local_whitelist
         $rp_whitelist = $ref->getProperty('csp_local_whitelist');
-        $rp_whitelist->setAccessible(true);
+        nunil_test_accessible( $rp_whitelist );
         $rp_whitelist->setValue($instance, []);
 
         // set page_nonce
         $rp_nonce = $ref->getProperty('page_nonce');
-        $rp_nonce->setAccessible(true);
+        nunil_test_accessible( $rp_nonce );
         $rp_nonce->setValue($instance, 'testnonce');
 
         // 1) inject inline script
         $rp_inj_script = $ref->getProperty('evh_handlers');
-        $rp_inj_script->setAccessible(true);
+        nunil_test_accessible( $rp_inj_script );
         $rp_inj_script->setValue($instance, array('p-0' => array('click', 'console.log("hi");')));
 
         $rp_mode = $ref->getProperty('inline_scripts_mode');
-        $rp_mode->setAccessible(true);
+        nunil_test_accessible( $rp_mode );
         $rp_mode->setValue($instance, 'sha256');
 
         $rm_script = $ref->getMethod('inject_inline_script');
-        $rm_script->setAccessible(true);
+        nunil_test_accessible( $rm_script );
         $rm_script->invoke($instance);
 
         $scriptNodes = $dom->getElementsByTagName('script');
@@ -262,11 +262,11 @@ final class Nunil_CaptureTest extends \WP_UnitTestCase {
 
         // 2) inject inline style
         $rp_inj_style = $ref->getProperty('injected_inline_style');
-        $rp_inj_style->setAccessible(true);
+        nunil_test_accessible( $rp_inj_style );
         $rp_inj_style->setValue($instance, '.foo { color: red; }');
 
         $rm_style = $ref->getMethod('inject_inline_style');
-        $rm_style->setAccessible(true);
+        nunil_test_accessible( $rm_style );
         $rm_style->invoke($instance);
 
         $styleNodes = $dom->getElementsByTagName('style');
