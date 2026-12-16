@@ -23,12 +23,13 @@
         ? /(?<=<[^>]*?\s)\s*style\s*=\s*/gi // Lookbehind: sicuro e preciso
         : /(<[^>]*?\s)\s*style\s*=\s*/gi;   // Fallback: usa gruppo di cattura
 
-    // Override di jQuery.htmlPrefilter
+    // Override di jQuery.htmlPrefilter: style="" diventa data-nunil-style="", applicato come
+    // stile inline da no-unsafe-inline-fix-style.js (fino alla 1.3.x data-style="").
     jQuery.htmlPrefilter = function(html) {
         if (supportsLookbehind) {
-            return (html + '').replace(regex, ' data-style=');
+            return (html + '').replace(regex, ' data-nunil-style=');
         } else {
-            return (html + '').replace(regex, '$1data-style=');
+            return (html + '').replace(regex, '$1data-nunil-style=');
         }
     };
 })();

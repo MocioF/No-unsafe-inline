@@ -1,5 +1,5 @@
 /**
- * Adding data-style parser for jquery and let script to use setAttribute('style') without breaking CSP
+ * Adding data-nunil-style parser for jquery and let script to use setAttribute('style') without breaking CSP
  *
  * https://csplite.com/csp/test433/
  * https://csplite.com/csp/test343/
@@ -18,85 +18,54 @@
  */
 
 /**
- * This class extends RegExp to customize the behavior of
- * String.prototype.split method
+ * Applies the data-nunil-style attributes as inline styles through CSSOM (allowed by the
+ * policy) and removes them. The jQuery htmlPrefilter of no-unsafe-inline-prefilter-override.js
+ * writes style="" as data-nunil-style="" in the HTML that jQuery inserts.
+ * A style already set by scripts on the element wins over data-nunil-style.
+ *
+ * Until 1.3.x the prefilter wrote data-style="", an attribute that themes and plugins may
+ * use for other purposes; it was read only once, when this script ran at the start of
+ * <head> (before any such element existed), and the declarations were split with a RegExp
+ * that wrapped every part in parentheses, so that nothing was applied.
+ *
+ * @param {Node} root - The element, fragment or document to look in (root included).
  */
-class nunilCustomRegExp extends RegExp {
-  /**
-   * Overrides the default behavior of String.prototype.split
-   *
-   * @param {String} str - The string to split
-   * @param {Number} limit - The limit of splits
-   * @returns {Array} - An array of split strings
-   */
-  [Symbol.split](str, limit) {
-    let result = RegExp.prototype[Symbol.split].call(this, str, limit);
-    return result.map(x => "(" + x + ")");
+function nunilApplyDataStyle(root) {
+  if (!root || typeof root.querySelectorAll !== "function") {
+    return;
   }
+  var elements = Array.from(root.querySelectorAll("[data-nunil-style]"));
+  if (root.nodeType === Node.ELEMENT_NODE && root.hasAttribute("data-nunil-style")) {
+    elements.unshift(root);
+  }
+  elements.forEach(function(element) {
+    var style = element.getAttribute("data-nunil-style");
+    element.removeAttribute("data-nunil-style");
+    element.style.cssText = style + ";" + element.style.cssText;
+  });
 }
 
-/**
- * Select all elements with data-style attribute
- *
- * @type {NodeList}
- */
-var nunilElementsWithDataStyle = document.querySelectorAll("[data-style]");
-
-/**
- * Regular expression to match all semicolons not followed by base64
- * and not preceded by &quot
- *
- * This is tricky and we should find a better expression because it should be:
- * all semicolon not surrended by &quot; ,
- * The problem is to correct split something as:
- * style="a_property: a_value; background-image: url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTc5MiIgaGVpZ2h0PSIxNzkyIiB2aWV3Qm94PSIwIDAgMTc5MiAxNzkyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNhN2FhYWQiIGQ9Ik02NDMgOTExdjEyOGgtMjUydi0xMjhoMjUyem0wLTI1NXYxMjdoLTI1MnYtMTI3aDI1MnptNzU4IDUxMXYxMjhoLTM0MXYtMTI4aDM0MXptMC0yNTZ2MTI4aC02NzJ2LTEyOGg2NzJ6bTAtMjU1djEyN2gtNjcydi0xMjdoNjcyem0xMzUgODYwdi0xMjQwcTAtOC02LTE0dC0xNC02aC0zMmwtMzc4IDI1Ni0yMTAtMTcxLTIxMCAxNzEtMzc4LTI1NmgtMzJxLTggMC0xNCA2dC02IDE0djEyNDBxMCA4IDYgMTR0MTQgNmgxMjQwcTggMCAxNC02dDYtMTR6bS04NTUtMTExMGwxODUtMTUwaC00MDZ6bTQzMCAwbDIyMS0xNTBoLTQwNnptNTUzLTEzMHYxMjQwcTAgNjItNDMgMTA1dC0xMDUgNDNoLTEyNDBxLTYyIDAtMTA1LTQzdC00My0xMDV2LTEyNDBxMC02MiA0My0xMDV0MTA1LTQzaDEyNDBxNjIgMCAxMDUgNDN0NDMgMTA1eiIvPjwvc3ZnPg==") !important;"
- *
- * @type {nunilCustomRegExp}
- */
-var nunilSemiColonRegex = new nunilCustomRegExp(/(?<!&quot);(?!base64)/gm);
-
-/**
- * Regular expression to match all colons not preceded by data or blob
- *
- * @type {nunilCustomRegExp}
- */
-var nunilColonRegex = new nunilCustomRegExp(/(?<![data,blob]):/gm);
-
-for (var element of nunilElementsWithDataStyle) {
-  var styleAttribute = element.getAttribute("data-style");
-  var styleArray = styleAttribute.split(nunilSemiColonRegex).map((el) => el.trim());
-  for (var i = 0, tmp; i < styleArray.length; ++i) {
-    if (!(/:/).test(styleArray[i])) {
-      continue;
-    }
-    tmp = styleArray[i].split(nunilColonRegex).map((el) => el.trim());
-    element.style[toCamelCase(tmp[0])] = tmp[1];
-  }
-}
+nunilApplyDataStyle(document);
+document.addEventListener("DOMContentLoaded", function() {
+  nunilApplyDataStyle(document);
+});
 
 /**
  * RexExps used in HTML functions
+ *
+ * The first group holds the attributes with their leading space (or nothing): until 1.3.x
+ * a space was required after the tag name, so <style>, <script> and <link> without
+ * attributes did not receive the nonce.
  */
-const nunilStyleReg = /<style ([^<>]+)?>(.+?)<\/style>/gims;
-const nunilScriptReg = /<script ([^<>]+)?>(.+?)<\/script>/gims;
-const nunilLinkReg = /<link ([^<>]+)?>/gim;
+const nunilStyleReg = /<style((?:[\s/][^<>]*)?)>(.*?)<\/style>/gims;
+const nunilScriptReg = /<script((?:[\s/][^<>]*)?)>(.*?)<\/script>/gims;
+const nunilLinkReg = /<link((?:[\s/][^<>]*)?)>/gim;
+// A style attribute: preceded by a space, so that data-nunil-style= (jQuery htmlPrefilter)
+// and data-style= are not rewritten as data-data-…= as until 1.3.x.
+const nunilStyleAttrReg = /(\s)style\s*=/gim;
 const nunilNonceReg = /\s*nonce\s*=\s*((?:'|")(.+?)(?:'|"))/sim;
-const nunilIntegrityReg = /\s*integrity\s*=\s*((?:'|")(.+?)(?:'|"))/sim;
 const nunilSrcReg = /\s*src\s*=\s*((?:'|")(.+?)(?:'|"))/sim;
 const nunilStylesheetReg = /stylesheet/sim;
-const nunilHrefReg = /\s*href\s*=\s*((?:'|")(.+?)(?:'|"))/sim;
-
-/**
- * Convert a CSS property to camel case
- *
- * @param {String} str - The string to convert
- * @returns {String} - The camel case string
- */
-function toCamelCase(str) {
-  return str.replace(/-([a-z])/g, function(match, letter) {
-    return letter.toUpperCase();
-  });
-}
 
 /**
  * Store a reference to the native setAttribute method
@@ -106,24 +75,20 @@ var nativeSetAttribute = Element.prototype.setAttribute;
 /**
  * Override the setAttribute method to handle "style" attribute
  *
+ * The value is set through CSSOM (style.cssText), which the policy allows: as with
+ * setAttribute(), it replaces the inline style of the element.
+ * Until 1.3.x the declarations were split with a RegExp that wrapped every part in
+ * parentheses, so that nothing was applied.
+ *
  * @param {string} attr - The attribute to set
  * @param {string} val - The value to assign to the attribute
  * @returns {undefined}
  */
 Element.prototype.setAttribute = function(attr, val) {
-  if (attr.toLowerCase() !== "style") {
-    // console.log("set " + attr + "=`" + val + "` natively");
+  if (String(attr).toLowerCase() !== "style") {
     nativeSetAttribute.apply(this, [attr, val]);
   } else {
-    var arr = val.split(nunilSemiColonRegex).map((el) => el.trim());
-    for (var i = 0, tmp; i < arr.length; ++i) {
-      if (!(/:/).test(arr[i])) {
-        continue; // Empty or wrong
-      }
-      tmp = arr[i].split(nunilColonRegex).map((el) => el.trim());
-      this.style[toCamelCase(tmp[0])] = tmp[1];
-      // console.log(toCamelCase(tmp[0]) + ' = '+ tmp[1]);
-    }
+    this.style.cssText = String(val);
   }
 };
 
@@ -330,6 +295,7 @@ var nativeAppendChild = Element.prototype.appendChild;
  */
 Element.prototype.appendChild = function() {
   nunilNodeFunction.apply(this, arguments);
+  nunilApplyDataStyle(arguments[0]);
   var child = nativeAppendChild.apply(this, arguments);
   nunilParseArgToStyle("data-style-nunil-ac");
   return child;
@@ -347,6 +313,7 @@ var nativeInsertBefore = Element.prototype.insertBefore;
  */
 Element.prototype.insertBefore = function() {
   nunilNodeFunction.apply(this, arguments);
+  nunilApplyDataStyle(arguments[0]);
   var child = nativeInsertBefore.apply(this, arguments);
   nunilParseArgToStyle("data-style-nunil-ac");
   return child;
@@ -371,7 +338,7 @@ Document.prototype.parseHTMLUnsafe = function() {
     (typeof TrustedHTML !== 'undefined' && replaced instanceof TrustedHTML)
   ) {
     replaced = nunilHtmlReplace(replaced);
-    replaced = replaced.replace(/\bstyle\s*=/gim, "data-style-nunil-phu=");
+    replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-phu=");
   }
   if (typeof options !== 'undefined') {
     nativeparseHTMLUnsafe.apply(this, [replaced, options]);
@@ -399,7 +366,7 @@ Document.prototype.write = function() {
       (typeof TrustedHTML !== 'undefined' && item instanceof TrustedHTML)
     ) {
       replaced = nunilHtmlReplace(item);
-      replaced = replaced.replace(/\bstyle\s*=/gim, "data-style-nunil-wln=");
+      replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-wln=");
       output.push(replaced);
     } else {
       output.push(item);
@@ -407,6 +374,7 @@ Document.prototype.write = function() {
   });
   nativeWrite.apply(this, output);
   nunilParseArgToStyle("data-style-nunil-wln");
+  nunilApplyDataStyle(this);
 }
 
 /**
@@ -427,7 +395,7 @@ Document.prototype.writeln = function() {
       (typeof TrustedHTML !== 'undefined' && item instanceof TrustedHTML)
     ) {
       replaced = nunilHtmlReplace(item);
-      replaced = replaced.replace(/\bstyle\s*=/gim, "data-style-nunil-w=");
+      replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-w=");
       output.push(replaced);
     } else {
       output.push(item);
@@ -435,6 +403,7 @@ Document.prototype.writeln = function() {
   });
   nativeWriteln.apply(this, output);
   nunilParseArgToStyle("data-style-nunil-w");
+  nunilApplyDataStyle(this);
 }
 
 /**
@@ -456,10 +425,11 @@ Element.prototype.insertAdjacentHTML = function() {
     (typeof TrustedHTML !== 'undefined' && replaced instanceof TrustedHTML)
   ) {
     replaced = nunilHtmlReplace(replaced);
-    replaced = replaced.replace(/\bstyle\s*=/gim, "data-style-nunil-iah=");
+    replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-iah=");
   }
   nativeInsertAdjacentHTML.apply(this, [position, replaced]);
   nunilParseArgToStyle("data-style-nunil-iah");
+  nunilApplyDataStyle(this.parentNode || this);
 };
 
 
@@ -475,11 +445,12 @@ Object.defineProperty(Element.prototype, "innerHTML", {
       (typeof TrustedHTML !== 'undefined' && replaced instanceof TrustedHTML)
     ) {
       replaced = nunilHtmlReplace(replaced);
-      replaced = replaced.replace(/\bstyle\s*=/gim, "data-style-nunil-inh=");
+      replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-inh=");
     }
 
     //Call the original setter
     innerHTMLSetter_.call(this, replaced);
+    nunilApplyDataStyle(this);
 
     requestAnimationFrame(() => {
       nunilParseArgToStyle("data-style-nunil-inh");
@@ -499,11 +470,13 @@ Object.defineProperty(Element.prototype, "outerHTML", {
       (typeof TrustedHTML !== 'undefined' && replaced instanceof TrustedHTML)
     ) {
       replaced = nunilHtmlReplace(replaced);
-      replaced = replaced.replace(/\bstyle\s*=/gim, "data-style-nunil-ouh=");
+      replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-ouh=");
     }
 
+    var parent = this.parentNode;
     //Call the original setter
     outerHTMLSetter_.call(this, replaced);
+    nunilApplyDataStyle(parent);
 
     requestAnimationFrame(() => {
       nunilParseArgToStyle("data-style-nunil-ouh");
@@ -682,7 +655,7 @@ function nunilMaybeSetStyleNonce(html) {
       if (false === nunilNonceReg.test(args)) {
         return "<style nonce=\"" + nunilStyleNonce + "\"" + args + ">" + content + "</style>";
       } else {
-        return "<style " + args + ">" + content + "</style>";
+        return match;
       }
     })
     return replacedStyle;
@@ -704,7 +677,7 @@ function nunilMaybeSetLinkNonce(html) {
       if (false === nunilNonceReg.test(args)) {
         return "<link nonce=\"" + nunilStyleNonce + "\"" + args + ">";
       } else {
-        return "<link " + args + ">";
+        return match;
       }
     })
     return replacedLink;
@@ -730,79 +703,9 @@ function nunilMaybeSetScriptNonce(html) {
           return "<script nonce=\"" + nunilScriptNonce + "\"" + args + ">" + content + "</script>";
         }
       }
-      return "<script " + args + ">" + content + "</script>";
+      return match;
     })
     return replacedScript;
-  }
-  return html;
-}
-
-/**
- * Adds integrity attribute to <script> tags
- * if integrity is used for <script> tags in document
- *
- * @param {String} html
- * @returns {String}
- */
-function nunilMaybeSetScriptIntegrity(html) {
-  if (nunilUseScriptIntegrity) {
-    var replacedScript = html.replace(nunilScriptReg, async function(match, args, content) {
-      if (false === nunilIntegrityReg.test(args)) { // se non c'è già l'att integrity tra gli args
-        if (false === nunilSrcReg.test(args)) { // non c'è src
-          try {
-            let sha256 = await nunilDigestMessage(content);
-            return "<script " + args + "integrity=\"sha256-" + sha256 + " crossorigin=\"anonymous\">" + content + "</script>";
-          } catch (e) {
-            console.log(e);
-            throw e;
-          }
-        } else {
-          try {
-            let matchUrl = args.match(nunilSrcReg);
-            let url = matchUrl[2];
-            let responseText = await nunilRemoteFetch(url);
-            //console.log(responseText );
-            let sha256 = await nunilDigestMessage(responseText);
-            return "<script " + args + "integrity=\"sha256-" + sha256 + " crossorigin=\"anonymous\">" + content + "</script>";
-          } catch (e) {
-            console.log(e);
-            throw e;
-          }
-        }
-      }
-    });
-    return replacedScript;
-  }
-  return html;
-}
-
-/**
- * Adds integrity attribute to <link> tags
- * if integrity is used for <link> tags in document
- *
- * @param {String} html
- * @returns {String}
- */
-function nunilMaybeSetLinkIntegrity(html) {
-  if (nunilUseLinkIntegrity) {
-    var replacedLink = html.replace(nunilLinkReg, async function(match, args) {
-      if (false === nunilIntegrityReg.test(args) && // se non c'è già l'att integrity tra gli args
-        true === nunilStylesheetReg.test(args) && // è uno StyleSheet
-        true === nunilHrefReg.test(args)) // ha l'attributo HREF
-      {
-        try {
-          let matchUrl = args.match(nunilHrefReg);
-          let url = matchUrl[2];
-          let responseText = await nunilRemoteFetch(url);
-          let sha256 = await nunilDigestMessage(responseText);
-          return "<link " + args + "integrity=\"sha256-" + sha256 + " crossorigin=\"anonymous\"/>";
-        } catch (e) {
-          console.log(e);
-          throw e;
-        }
-      }
-    });
-    return replacedLink;
   }
   return html;
 }
@@ -891,6 +794,13 @@ async function nunilRemoteDigest(node) {
 /**
  * Function used in injection sinks overriders.
  *
+ * No integrity attribute is added to the <script> and <link> in the HTML: it would need
+ * to fetch the resource, while the HTML has to be returned at once. Until 1.3.x
+ * nunilMaybeSetScriptIntegrity() and nunilMaybeSetLinkIntegrity() passed an async
+ * function to String.replace(), which wrote "[object Promise]" in place of every <script>
+ * and stylesheet <link> of the HTML. Elements inserted with appendChild() and
+ * insertBefore() still receive it (nunilRemoteDigest()).
+ *
  * @param {string} replaced
  * @returns string
  */
@@ -898,8 +808,6 @@ function nunilHtmlReplace(replaced) {
   replaced = nunilMaybeSetStyleNonce(replaced);
   replaced = nunilMaybeSetLinkNonce(replaced);
   replaced = nunilMaybeSetScriptNonce(replaced);
-  replaced = nunilMaybeSetScriptIntegrity(replaced);
-  replaced = nunilMaybeSetLinkIntegrity(replaced);
 
   return replaced;
 }

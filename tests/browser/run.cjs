@@ -214,6 +214,26 @@ async function fixStyle(browser, base, name) {
 		document.head.appendChild(s);
 	});
 	check('<style> added with appendChild() applied', 'rgb(0, 128, 0)' === await color('target'), await color('target'));
+	const computed = (id, prop) => page.evaluate(([i, p]) => getComputedStyle(document.getElementById(i))[p], [id, prop]);
+	await page.evaluate(() => { document.getElementById('box').insertAdjacentHTML('beforeend', '<style>#box { color: rgb(0, 0, 255); }</style>'); });
+	check('<style> without attributes added with insertAdjacentHTML() applied', 'rgb(0, 0, 255)' === await color('box'), await color('box'));
+	await page.evaluate(() => { document.getElementById('target').setAttribute('style', 'width: 7px; background-image: url("/static/pixel.gif?a;b")'); });
+	check('setAttribute(\'style\') applied, also with ; in a URL', '7px' === await computed('target', 'width') && (await computed('target', 'backgroundImage')).includes('pixel.gif?a;b'), await computed('target', 'width') + ' ' + await computed('target', 'backgroundImage'));
+	await page.evaluate(() => {
+		const d = document.createElement('div');
+		d.id = 'appended';
+		nativeSetAttribute.call(d, 'data-nunil-style', 'width: 9px');
+		document.body.appendChild(d);
+	});
+	check('data-nunil-style of an element added with appendChild() applied', '9px' === await computed('appended', 'width') && null === await page.evaluate(() => document.getElementById('appended').getAttribute('data-nunil-style')), await computed('appended', 'width'));
+	await page.evaluate(() => { document.getElementById('html').innerHTML = '<span id="inner" data-nunil-style="display: block; width: 11px"></span><span id="other" data-style="width: 15px"></span>'; });
+	check('data-nunil-style in HTML set with innerHTML applied (jQuery htmlPrefilter)', '11px' === await computed('inner', 'width'), await computed('inner', 'width'));
+	check('data-style of others left as it is', 'width: 15px' === await page.evaluate(() => document.getElementById('other').getAttribute('data-style')) && '' === await page.evaluate(() => document.getElementById('other').style.cssText), 'data-style');
+	await page.evaluate(() => { document.getElementById('html').innerHTML = '<span id="attr" style="display: block; width: 13px"></span>'; });
+	await page.waitForTimeout(100);
+	check('style attribute in HTML set with innerHTML applied', '13px' === await computed('attr', 'width'), await computed('attr', 'width'));
+	await page.evaluate(() => { document.getElementById('html').innerHTML = '<script type="text/plain">x<\/script><b id="after">ok</b>'; });
+	check('<script> in HTML set with innerHTML kept (SRI: no [object Promise])', await page.evaluate(() => null !== document.querySelector('#html script[type="text/plain"]') && null !== document.getElementById('after') && !document.getElementById('html').innerHTML.includes('[object Promise]')), await page.evaluate(() => document.getElementById('html').innerHTML));
 	const V = await page.evaluate(() => window.V.slice());
 	check('no CSP violations', V.length === 0, JSON.stringify(V));
 	await page.close();

@@ -34,5 +34,9 @@ before the injected one, `</style>` inside a style, the first rendering without 
 
 `pages/fix-style.html` covers `no-unsafe-inline-fix-style.js` (option `fix_setattribute_style`)
 without a `<style>` before it: no errors, `appendChild()` and `insertBefore()` replaced, a
-`<style>` added by a script receives the nonce of the page. The scripts of the plugin
+`<style>` added by a script receives the nonce of the page (also without attributes, with
+`insertAdjacentHTML()`), `setAttribute('style')` with a `;` inside a URL, `data-nunil-style`
+(written by the jQuery htmlPrefilter of the plugin) applied with `appendChild()` and
+`innerHTML` while `data-style` of others is left as it is, style attributes in HTML set with
+`innerHTML`, `<script>` in inserted HTML kept with SRI (no `[object Promise]`). The scripts of the plugin
 (`/js/`, served from `includes/js/`) are allowed in the pages, as on a site.
