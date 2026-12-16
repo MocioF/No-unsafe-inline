@@ -245,6 +245,7 @@ No.
 * Changed: with add_wl_by_cluster_to_db enabled, a content whitelisted by classification also counts at once for the next elements of the same page (it is added to the classifier and to the rows used in the page), instead of only from the next request: a chain of variants, each within the radius of the previous one, is whitelisted at the first visit. The help of the option describes the risk
 * Removed: no-unsafe-inline-mutation-observer.js, no longer needed: the elements keep no nunil-fly- class once the injected script has run. Its row in the external resources is deleted when the plugin is updated
 * Fixed: the global settings saved in the option no-unsafe-inline-global-settings replaced all the defaults, so an option with only some settings left the others unset (and unknown keys became dynamic properties, deprecated in PHP 8.2). Now each setting missing or not valid (not a non-negative integer) in the option takes its default, also inside expire_secs, and unknown keys are ignored
+* Fixed: with the option fix_setattribute_style, no-unsafe-inline-fix-style.js stopped with a TypeError when no <style> element came before it in the page: appendChild(), insertBefore() and the HTML setters were not replaced, and the styles added by scripts were blocked by the policy. The nonce of the styles is now taken from the first <style> or <link> with a nonce or, if there is none, from the scripts (the plugin uses the same nonce of the page for both)
 * Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)
 
 = 1.3.1 =

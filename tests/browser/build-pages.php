@@ -56,6 +56,12 @@ foreach ( array( 'protect-nonce' => '', 'protect-sha256' => '-sha256' ) as $nuni
 				$wpdb->update( $wpdb->prefix . 'nunil_inline_scripts', array( 'whitelist' => 1 ), array( 'ID' => $nunil_id ) ); // phpcs:ignore WordPress.DB
 			}
 
+			// The scripts of the plugin (/js/, served from includes/js/) are allowed, as on a site.
+			if ( 'script' === $nunil_tag && 0 === strpos( $nunil_element->getAttribute( 'src' ), '/js/' ) ) {
+				$nunil_id = \NUNIL\Nunil_Lib_Db::insert_ext_in_db( 'script-src', 'script', 'http://example.org' . $nunil_element->getAttribute( 'src' ) );
+				$wpdb->update( $wpdb->prefix . 'nunil_external_scripts', array( 'whitelist' => 1 ), array( 'ID' => $nunil_id ) ); // phpcs:ignore WordPress.DB
+			}
+
 			foreach ( iterator_to_array( $nunil_element->attributes ) as $nunil_attribute ) {
 				if ( 0 !== strpos( $nunil_attribute->name, 'on' ) ) {
 					continue;

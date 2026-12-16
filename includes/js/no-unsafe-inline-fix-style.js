@@ -529,23 +529,28 @@ function nunilParseArgToStyle(argString) {
 /**
  * Get the nonce used for <style> tags in the Document.
  *
+ * The script runs at the start of <head>, before the internal stylesheet of the plugin
+ * (appended at the end of <head>), so the nonce is read from the first <style> or <link>
+ * with a nonce. If there is none yet, the nonce of the scripts is used: in nonce mode the
+ * plugin uses the same nonce of the page for scripts and styles.
+ * Until 1.3.x, without a <style> before this script, it stopped with a TypeError and
+ * appendChild(), insertBefore() and the HTML setters were not replaced.
+ *
  * @returns {(String | false)}
  */
 function nunilGetStyleNonce() {
-  var nunilStylesheet;
-  if (document.getElementById("nunil-internal-stylesheet")) {
-    nunilStylesheet = document.getElementById("nunil-internal-stylesheet");
-  } else {
-    nunilStylesheet = document.querySelector("style");
-  }
-  if (nunilStylesheet.hasAttribute("nonce")) {
+  var nunilStylesheet = document.getElementById("nunil-internal-stylesheet") ||
+    document.querySelector("style[nonce], link[nonce]");
+  if (nunilStylesheet && nunilStylesheet.hasAttribute("nonce")) {
     var styleNonce = nunilStylesheet.getAttribute("nonce");
     if ("" === styleNonce) {
       styleNonce = nunilStylesheet.nonce;
     }
-    return styleNonce;
+    if (styleNonce) {
+      return styleNonce;
+    }
   }
-  return false;
+  return nunilGetScriptNonce();
 }
 
 /**
@@ -560,7 +565,7 @@ function nunilCheckLinkIntegrity() {
   } else {
     nunilCss = document.querySelector("link");
   }
-  if (nunilCss.hasAttribute("integrity")) {
+  if (nunilCss && nunilCss.hasAttribute("integrity")) {
     return true;
   }
   return false;

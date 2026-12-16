@@ -14,13 +14,14 @@ const { chromium } = require('playwright');
 
 const OUT = path.join(__dirname, 'out');
 const STATIC = path.join(__dirname, 'static');
+const JS = path.join(__dirname, '..', '..', 'includes', 'js');
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.gif': 'image/gif', '.html': 'text/html; charset=utf-8' };
 
 function serve() {
 	const server = http.createServer((req, res) => {
 		const url = new URL(req.url, 'http://localhost');
-		if (url.pathname.startsWith('/static/')) {
-			const file = path.join(STATIC, path.basename(url.pathname));
+		if (url.pathname.startsWith('/static/') || url.pathname.startsWith('/js/')) {
+			const file = path.join(url.pathname.startsWith('/js/') ? JS : STATIC, path.basename(url.pathname));
 			if (!fs.existsSync(file)) {
 				res.writeHead(404);
 				res.end();
@@ -196,6 +197,28 @@ async function inlineStyles(browser, base, name) {
 	await context.close();
 }
 
+async function fixStyle(browser, base, name) {
+	console.log('\n' + name);
+	const page = await browser.newPage();
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await page.addInitScript(init);
+	await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	check('fix-style.js without a <style> before it: no errors', 0 === errors.length, JSON.stringify(errors));
+	check('appendChild() and insertBefore() replaced', await page.evaluate(() => typeof nativeInsertBefore === 'function' && Element.prototype.appendChild !== nativeAppendChild && Element.prototype.insertBefore !== nativeInsertBefore), 'overrides');
+	const color = (id) => page.evaluate((i) => getComputedStyle(document.getElementById(i)).color, id);
+	// The <style> receives the nonce of the page from appendChild() (nonce mode).
+	await page.evaluate(() => {
+		const s = document.createElement('style');
+		s.textContent = '#target { color: rgb(0, 128, 0); }';
+		document.head.appendChild(s);
+	});
+	check('<style> added with appendChild() applied', 'rgb(0, 128, 0)' === await color('target'), await color('target'));
+	const V = await page.evaluate(() => window.V.slice());
+	check('no CSP violations', V.length === 0, JSON.stringify(V));
+	await page.close();
+}
+
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
@@ -205,6 +228,7 @@ async function inlineStyles(browser, base, name) {
 		await eventHandlers(browser, base, 'event-handlers-sha256');
 		await inlineStyles(browser, base, 'inline-styles');
 		await inlineStyles(browser, base, 'inline-styles-sha256');
+		await fixStyle(browser, base, 'fix-style');
 	} finally {
 		await browser.close();
 		server.close();

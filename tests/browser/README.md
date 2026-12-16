@@ -11,8 +11,8 @@ make browser-test                # PHP=... to choose the PHP binary
 ```
 
 1. `build-pages.php` runs the plugin, as the mu-plugin does, on every page in `pages/`,
-   with all its event handlers, inline scripts, `<style>` elements and style attributes
-   whitelisted, once with nonces (`protect-nonce`) and once
+   with all its event handlers, inline scripts, `<style>` elements, style attributes and
+   scripts of the plugin whitelisted, once with nonces (`protect-nonce`) and once
    with hashes (`protect-sha256`). It writes the page and its CSP header in `out/`
    (ignored by git). It uses the WordPress test library and database of PHPUnit
    (`WP_TESTS_DIR`), like the benchmarks: run PHPUnit once before, to install them.
@@ -31,3 +31,8 @@ markup, no CSP violations.
 `!important` rules of the theme (`static/theme.css`), the same style on more elements, own
 classes kept, `style.display` readable and changeable by scripts, a change made by a script
 before the injected one, `</style>` inside a style, the first rendering without JavaScript.
+
+`pages/fix-style.html` covers `no-unsafe-inline-fix-style.js` (option `fix_setattribute_style`)
+without a `<style>` before it: no errors, `appendChild()` and `insertBefore()` replaced, a
+`<style>` added by a script receives the nonce of the page. The scripts of the plugin
+(`/js/`, served from `includes/js/`) are allowed in the pages, as on a site.
