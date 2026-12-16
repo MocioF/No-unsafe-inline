@@ -162,11 +162,43 @@ class Nunil_Global_Settings {
 			'test_classifier_time_limit' => 600,
 		);
 
-		$opts = get_option( 'no-unsafe-inline-global-settings', $def_opts );
-		if ( $opts && is_array( $opts ) ) {
-			foreach ( $opts as $key => $value ) {
-				$this->$key = $value;
-			}
+		/*
+		 * The option no-unsafe-inline-global-settings (not written by the plugin) changes
+		 * only the settings it contains, with an integer value not lower than 0; the others
+		 * keep the default. Until 1.3.x it replaced all the defaults: an option with only
+		 * some keys left the others undefined (e.g. expire_secs), and unknown keys became
+		 * dynamic properties.
+		 */
+		$opts        = get_option( 'no-unsafe-inline-global-settings', array() );
+		$opts        = is_array( $opts ) ? $opts : array();
+		$expire_secs = $def_opts['expire_secs'];
+		unset( $def_opts['expire_secs'] );
+		foreach ( $def_opts as $key => $default ) {
+			$this->$key = self::setting_value( $opts[ $key ] ?? null, $default );
 		}
+		$expire_opts = ( isset( $opts['expire_secs'] ) && is_array( $opts['expire_secs'] ) ) ? $opts['expire_secs'] : array();
+		foreach ( $expire_secs as $cache_key => $default ) {
+			$expire_secs[ $cache_key ] = self::setting_value( $expire_opts[ $cache_key ] ?? null, $default );
+		}
+		$this->expire_secs = $expire_secs;
+	}
+
+	/**
+	 * Returns the value of a setting: the value of the option if it is an integer not lower
+	 * than 0 (also as a string of digits), otherwise the default
+	 *
+	 * @since 1.4.0
+	 * @param mixed $value    The value in the option (null if absent).
+	 * @param int   $fallback The default.
+	 * @return int
+	 */
+	private static function setting_value( $value, $fallback ) {
+		if ( is_int( $value ) && $value >= 0 ) {
+			return $value;
+		}
+		if ( is_string( $value ) && '' !== $value && ctype_digit( $value ) ) {
+			return intval( $value );
+		}
+		return $fallback;
 	}
 }

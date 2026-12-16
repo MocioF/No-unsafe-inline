@@ -94,10 +94,8 @@ final class Nunil_Cluster_WhitelistTest extends \WP_UnitTestCase {
 	}
 
 	public function test_maximum_distance_follows_global_settings(): void {
-		// The option replaces all the default settings: start from the current ones.
-		$settings                       = get_object_vars( new \NUNIL\Nunil_Global_Settings() );
-		$settings['dbscan_epsilon_inl'] = 0;
-		update_option( 'no-unsafe-inline-global-settings', $settings );
+		// Since 1.4.0 the option changes only the settings it contains.
+		update_option( 'no-unsafe-inline-global-settings', array( 'dbscan_epsilon_inl' => 0 ) );
 
 		$dom    = new \NUNIL\Nunil_Manipulate_DOM();
 		$script = sprintf( Nunil_Bench_Fixtures::SCRIPT_FAMILIES[0], 'a1b2c3d4e5' );
