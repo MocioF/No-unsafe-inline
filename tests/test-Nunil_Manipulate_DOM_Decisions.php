@@ -62,6 +62,30 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Number of rows queued to be added to the database (whitelisted by cluster).
+	 *
+	 * @param \NUNIL\Nunil_Manipulate_DOM $dom The object under test.
+	 * @return int
+	 */
+	private function queued_inserts( $dom ): int {
+		$property = new ReflectionProperty( $dom, 'queued_inserts' );
+		nunil_test_accessible( $property );
+		return count( (array) $property->getValue( $dom ) );
+	}
+
+	/**
+	 * Number of deferred jobs queued.
+	 *
+	 * Without Fibers (PHP < 8.1) the jobs run at once and nothing is queued.
+	 *
+	 * @param int $rows The rows queued: an insertion and a model update for each.
+	 * @return int
+	 */
+	private function expected_jobs( int $rows ): int {
+		return class_exists( 'Fiber' ) ? 2 * $rows : 0;
+	}
+
+	/**
 	 * Number of deferred jobs queued.
 	 *
 	 * @return int
@@ -77,7 +101,8 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 
 		$this->assertSame( 3, substr_count( $run['html'], '<script nonce=' ), 'Every occurrence is allowed' );
 		$this->assertSame( 1, $this->decisions( $run['dom'] ) );
-		$this->assertSame( 2, $this->jobs(), 'One insertion and one model update' );
+		$this->assertSame( 1, $this->queued_inserts( $run['dom'] ) );
+		$this->assertSame( $this->expected_jobs( 1 ), $this->jobs(), 'One insertion and one model update' );
 	}
 
 	public function test_repeated_hostile_script_is_blocked_everywhere(): void {
@@ -102,7 +127,8 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( $run['html'], '["click", function' ) );
 		$this->assertSame( 1, $this->decisions( $run['dom'] ) );
 		// Rows: b1, b2 and the buttons without id (same tagid '').
-		$this->assertSame( 6, $this->jobs() );
+		$this->assertSame( 3, $this->queued_inserts( $run['dom'] ) );
+		$this->assertSame( $this->expected_jobs( 3 ), $this->jobs() );
 	}
 
 	public function test_repeated_style_attribute_shares_one_class(): void {

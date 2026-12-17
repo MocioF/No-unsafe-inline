@@ -39,6 +39,27 @@ if ( ! function_exists( 'nunil_test_accessible' ) ) {
 	}
 }
 
+if ( ! function_exists( 'nunil_test_element_child' ) ) {
+	/**
+	 * First or last element child of a node.
+	 *
+	 * DOMElement::$firstElementChild and $lastElementChild exist only since PHP 8.0.
+	 *
+	 * @param \DOMNode|\Dom\Node $node The parent node.
+	 * @param bool               $last True for the last element child.
+	 * @return \DOMElement|\Dom\Element|null
+	 */
+	function nunil_test_element_child( $node, $last = false ) {
+		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM properties.
+		$child = $last ? $node->lastChild : $node->firstChild;
+		while ( null !== $child && XML_ELEMENT_NODE !== $child->nodeType ) {
+			// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM properties.
+			$child = $last ? $child->previousSibling : $child->nextSibling;
+		}
+		return $child;
+	}
+}
+
 /**
  * Manually load the plugin being tested.
  */

@@ -7,6 +7,8 @@
  */
 'use strict';
 
+/* global nativeAppendChild, nativeInsertBefore, nativeSetAttribute -- defined in the page by no-unsafe-inline-fix-style.js */
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -232,7 +234,7 @@ async function fixStyle(browser, base, name) {
 	await page.evaluate(() => { document.getElementById('html').innerHTML = '<span id="attr" style="display: block; width: 13px"></span>'; });
 	await page.waitForTimeout(100);
 	check('style attribute in HTML set with innerHTML applied', '13px' === await computed('attr', 'width'), await computed('attr', 'width'));
-	await page.evaluate(() => { document.getElementById('html').innerHTML = '<script type="text/plain">x<\/script><b id="after">ok</b>'; });
+	await page.evaluate(() => { document.getElementById('html').innerHTML = '<script type="text/plain">x</script><b id="after">ok</b>'; });
 	check('<script> in HTML set with innerHTML kept (SRI: no [object Promise])', await page.evaluate(() => null !== document.querySelector('#html script[type="text/plain"]') && null !== document.getElementById('after') && !document.getElementById('html').innerHTML.includes('[object Promise]')), await page.evaluate(() => document.getElementById('html').innerHTML));
 	const V = await page.evaluate(() => window.V.slice());
 	check('no CSP violations', V.length === 0, JSON.stringify(V));

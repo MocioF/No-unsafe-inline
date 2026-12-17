@@ -1934,10 +1934,15 @@ JS;
 				$head_node = $head_node_list->item( 0 );
 				if ( ! is_null( $head_node ) ) {
 					// After <meta charset>, if it is the first element: it has to stay in the first 1024 bytes.
+					// The first element is looked for among the child nodes: DOMElement::$firstElementChild
+					// exists only since PHP 8.0.
 					// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM properties.
 					$before = $head_node->firstChild;
-					$first  = $head_node->firstElementChild;
-					if ( null !== $first && 'meta' === strtolower( $first->nodeName ) && $first->hasAttribute( 'charset' ) ) {
+					$first  = $head_node->firstChild;
+					while ( null !== $first && XML_ELEMENT_NODE !== $first->nodeType ) {
+						$first = $first->nextSibling;
+					}
+					if ( ( $first instanceof \DOMElement || $first instanceof \Dom\Element ) && 'meta' === strtolower( $first->nodeName ) && $first->hasAttribute( 'charset' ) ) {
 						$before = $first->nextSibling;
 					}
 					// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase

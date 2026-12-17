@@ -180,7 +180,13 @@ parameters:
 		-
 			rawMessage: Access to property $nodeName on an unknown class Dom\Element.
 			identifier: class.notFound
-			count: 9
+			count: 10
+			path: src/Nunil_Manipulate_DOM.php
+
+		-
+			rawMessage: Access to property $nextSibling on an unknown class Dom\Element.
+			identifier: class.notFound
+			count: 1
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -228,7 +234,7 @@ parameters:
 		-
 			rawMessage: 'Call to method hasAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 4
+			count: 5
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -259,7 +265,7 @@ parameters:
 		-
 			rawMessage: Class Dom\Element not found.
 			identifier: class.notFound
-			count: 4
+			count: 5
 			path: src/Nunil_Manipulate_DOM.php
 
 		-

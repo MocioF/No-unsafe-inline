@@ -177,13 +177,17 @@ final class Nunil_Event_Handler_ScriptTest extends \WP_UnitTestCase {
 		$inject->invoke( $dom );
 
 		$head = $dom->domdocument->getElementsByTagName( 'head' )->item( 0 );
-		$this->assertSame( 'meta', strtolower( $head->firstElementChild->nodeName ) );
-		$recorder = $head->firstElementChild->nextElementSibling;
+		$meta = nunil_test_element_child( $head );
+		$this->assertSame( 'meta', strtolower( $meta->nodeName ) );
+		$recorder = $meta->nextSibling;
+		while ( XML_ELEMENT_NODE !== $recorder->nodeType ) {
+			$recorder = $recorder->nextSibling;
+		}
 		$this->assertSame( 'script', strtolower( $recorder->nodeName ) );
 		$this->assertSame( \NUNIL\Nunil_Manipulate_DOM::EVH_RECORDER, $recorder->textContent );
 
 		$body = $dom->domdocument->getElementsByTagName( 'body' )->item( 0 );
-		$last = $body->lastElementChild;
+		$last = nunil_test_element_child( $body, true );
 		$this->assertSame( 'script', strtolower( $last->nodeName ) );
 		$this->assertStringStartsWith( '(function (H) {', $last->textContent );
 		$this->assertSame( $recorder->getAttribute( 'nonce' ), $last->getAttribute( 'nonce' ) );

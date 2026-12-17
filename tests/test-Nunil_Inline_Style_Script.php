@@ -144,11 +144,11 @@ final class Nunil_Inline_Style_ScriptTest extends \WP_UnitTestCase {
 		$inject->invoke( $dom );
 
 		$head  = $dom->domdocument->getElementsByTagName( 'head' )->item( 0 );
-		$style = $head->lastElementChild;
+		$style = nunil_test_element_child( $head, true );
 		$this->assertSame( 'nunil-internal-stylesheet', $style->getAttribute( 'id' ) );
 
 		$body   = $dom->domdocument->getElementsByTagName( 'body' )->item( 0 );
-		$script = $body->lastElementChild;
+		$script = nunil_test_element_child( $body, true );
 		$this->assertSame( 'script', strtolower( $script->nodeName ) );
 		$this->assertStringStartsWith( '(function (S) {', $script->textContent );
 		$this->assertSame( $style->getAttribute( 'nonce' ), $script->getAttribute( 'nonce' ) );
