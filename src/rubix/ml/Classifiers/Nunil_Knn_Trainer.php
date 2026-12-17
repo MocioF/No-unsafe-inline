@@ -257,18 +257,33 @@ class Nunil_Knn_Trainer {
 	 * @return void
 	 */
 	private function set_filtered_db_results() {
-		if ( 'event' === $this->model_type ) {
-			$this->filtered_db_results = $this->raw_db_results;
-		} else {
-			$this->filtered_db_results = array();
-			if ( is_array( $this->raw_db_results ) ) {
-				foreach ( $this->raw_db_results as $row ) {
-					if ( str_replace( '-src', '', $row->directive ) === $this->model_type ) {
-						$this->filtered_db_results[] = $row;
-					}
+		$this->filtered_db_results = array();
+		if ( is_array( $this->raw_db_results ) ) {
+			foreach ( $this->raw_db_results as $row ) {
+				if ( ! self::is_training_row( $row ) ) {
+					continue;
+				}
+				if ( 'event' === $this->model_type || str_replace( '-src', '', $row->directive ) === $this->model_type ) {
+					$this->filtered_db_results[] = $row;
 				}
 			}
 		}
+	}
+
+	/**
+	 * True if a row of the database can be used to train the classifiers
+	 *
+	 * The rows added by the CSP violation reports (tag v-capt) are used only after they have
+	 * been whitelisted: the endpoint of the reports is public while capture is enabled, and
+	 * many samples sent by anyone near a whitelisted cluster would change the label predicted
+	 * for its new variants (and so block them). Until 1.3.x every row was used.
+	 *
+	 * @since 1.4.0
+	 * @param \stdClass $row A row of inline_scripts or event_handlers.
+	 * @return bool
+	 */
+	public static function is_training_row( $row ) {
+		return ! ( isset( $row->tagname ) && 'v-capt' === $row->tagname && 1 !== Utils::safe_intval( $row->whitelist ?? 0 ) );
 	}
 
 	/**

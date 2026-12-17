@@ -1086,7 +1086,10 @@ class Nunil_Lib_Db {
 				$clustername = $row->clustername;
 				$tagname     = $row->tagname;
 
-				if ( 'Unclustered' === $clustername ) {
+				// The rows added by the violation reports (tag v-capt) are whitelisted one by one:
+				// until 1.3.x they were whitelisted with all the other rows of their cluster,
+				// which may have been sent by anyone.
+				if ( 'Unclustered' === $clustername || 'v-capt' === $tagname ) {
 					$upd_wl   = 'UPDATE ' . $table . ' SET `whitelist` = %d WHERE `ID` = %d';
 					$affected = $affected + $wpdb->query(
 						$wpdb->prepare(
@@ -1913,6 +1916,22 @@ class Nunil_Lib_Db {
 	}
 
 	/**
+	 * Takes the rows added by the violation reports (tag v-capt) that are not whitelisted out of their clusters
+	 *
+	 * These rows are not clustered until they are whitelisted (see Nunil_Clustering::cluster_by_dbscan()).
+	 *
+	 * @since 1.4.0
+	 * @return int|false The number of rows changed, false on error.
+	 */
+	public static function uncluster_report_rows() {
+		global $wpdb;
+		Nunil_Lib_Utils::set_last_modified( 'inline_scripts' );
+		return $wpdb->query(
+			'UPDATE ' . self::inline_scripts_table() . " SET `clustername` = 'Unclustered' WHERE `tagname` = 'v-capt' AND `whitelist` = 0 AND `clustername` <> 'Unclustered'"
+		);
+	}
+
+	/**
 	 * Function to get an array of obj from inline_scripts made of
 	 * ID and nilsimsa hexDigest
 	 *
@@ -1923,6 +1942,7 @@ class Nunil_Lib_Db {
 	 * @param string $segmentation_value Optional: the value of the field used to segment clustering.
 	 * @param string $tagname     Optional: the tagname we want to cluster.
 	 * @param string $clustername Optional: the clustername we want to cluster.
+	 * @since 1.4.0 The objects also have tagname and whitelist.
 	 * @return array<\stdClass>
 	 */
 	public static function get_nilsimsa_hashes( $table, $segmentation_field = null, $segmentation_value = null, $tagname = null, $clustername = null ) {
@@ -1959,7 +1979,7 @@ class Nunil_Lib_Db {
 
 		$hashes = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT ID, nilsimsa FROM ' . self::with_prefix( $table ) . $where . ' LIMIT %d',
+				'SELECT ID, nilsimsa, tagname, whitelist FROM ' . self::with_prefix( $table ) . $where . ' LIMIT %d',
 				$args
 			),
 			OBJECT

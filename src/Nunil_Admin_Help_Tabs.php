@@ -542,6 +542,9 @@ class Nunil_Admin_Help_Tabs {
 			. '<p>'
 			. esc_html__( 'The table shows the CSP directive used to authorize the execution of the script or the insertion of the style and the HTML tag used to insert the inline stuff.', 'no-unsafe-inline' )
 			. '</p>'
+			. '<p>'
+			. esc_html__( 'The tag "v-capt" marks the short contents (under 40 characters) found by the violation reports. Anyone can send reports to your site while the capture is enabled: these rows are not used to classify the contents of your pages and are not grouped in clusters until you whitelist them, and they are whitelisted one by one.', 'no-unsafe-inline' )
+			. '</p>'
 			. '<p><strong>'
 			. esc_html__( 'Cluster:', 'no-unsafe-inline' )
 			. '</strong></br>'

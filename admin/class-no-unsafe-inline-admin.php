@@ -368,6 +368,11 @@ class No_Unsafe_Inline_Admin {
 		if ( version_compare( $old_ver, '1.1.4', '<' ) ) {
 			DB::extend_ext_src_attrib_size();
 		}
+		if ( version_compare( $old_ver, '1.4.0', '<' ) ) {
+			// The rows of the violation reports not whitelisted leave their clusters, and the
+			// persistent models are trained again without them.
+			DB::uncluster_report_rows();
+		}
 	}
 
 	/**

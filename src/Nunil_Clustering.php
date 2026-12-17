@@ -15,6 +15,7 @@ use Rubix\ML\Datasets\Unlabeled;
 use Rubix\ML\Clusterers\DBSCAN;
 use Rubix\ML\Graph\Trees\BallTree;
 use Rubix\ML\Kernels\Distance\Nunil_Hamming_Distance;
+use Rubix\ML\Classifiers\Nunil_Knn_Trainer;
 use NUNIL\Nunil_Lib_Db as DB;
 use NUNIL\Nunil_Lib_Log as Log;
 use NUNIL\Nunil_Lib_Utils as Utils;
@@ -196,6 +197,8 @@ class Nunil_Clustering {
 			),
 		);
 
+		DB::uncluster_report_rows();
+
 		foreach ( $scripts_tables as $tbl ) {
 			// translators:: %s is the table internal name.
 			$result_string = $result_string . '<br>' . sprintf( esc_html__( 'Clustering %s', 'no-unsafe-inline' ), '<b>' . $tbl['table'] . '</b>' ) . '<br>' . PHP_EOL;
@@ -227,6 +230,11 @@ class Nunil_Clustering {
 
 				foreach ( $tagnames as $tagname ) {
 					$obj_collection = DB::get_nilsimsa_hashes( $table, $tbl['segmentation_field'], $segment[ $tbl['segmentation_field'] ], $tagname['tagname'], null );
+					if ( 'v-capt' === $tagname['tagname'] ) {
+						// The rows added by the violation reports are clustered only after they have been whitelisted:
+						// until 1.3.x a whitelisted row whitelisted (whitelist_cluster()) the rows sent by anyone in its cluster.
+						$obj_collection = array_values( array_filter( $obj_collection, array( Nunil_Knn_Trainer::class, 'is_training_row' ) ) );
+					}
 					if ( $min_samples <= count( $obj_collection ) ) {
 						$result_string   = $result_string . '<br><b>' . $segment[ $tbl['segmentation_field'] ] . '</b> - <b><i>' . $tagname['tagname'] . '</i></b><br>' . PHP_EOL;
 						$result_string   = $result_string . esc_html__( 'Processed hashes: ', 'no-unsafe-inline' ) . count( $obj_collection ) . '<br>' . PHP_EOL;
