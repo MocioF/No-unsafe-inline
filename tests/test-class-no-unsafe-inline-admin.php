@@ -79,6 +79,7 @@ final class No_Unsafe_Inline_AdminTest extends \WP_UnitTestCase {
 		$plugin_options['group_name']                        = 'csp-endpoint';
 		$plugin_options['max_age']                           = 10886400;
 		$plugin_options['max_response_header_size']          = 8192;
+		$plugin_options['violation_reports_per_minute']      = 300;
 
 		update_option( 'no-unsafe-inline', $plugin_options );
 

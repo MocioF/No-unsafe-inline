@@ -119,7 +119,7 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 		if ( strlen( (string) $request->get_body() ) > self::MAX_BODY_SIZE ) {
 			return new \WP_REST_Response( null, 413 );
 		}
-		if ( $this->is_rate_limited() ) {
+		if ( $this->is_rate_limited( $options ) ) {
 			return new \WP_REST_Response( null, 429 );
 		}
 
@@ -335,31 +335,51 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 	}
 
 	/**
+	 * Default of the option violation_reports_per_minute
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 */
+	const DEFAULT_REPORTS_PER_MINUTE = 300;
+
+	/**
+	 * Highest value accepted for the option violation_reports_per_minute
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 */
+	const MAX_REPORTS_PER_MINUTE = 100000;
+
+	/**
 	 * Checks and updates the number of reports sent by the client in the current minute
 	 *
-	 * The limit is per IP address (REMOTE_ADDR) and can be changed with the
-	 * no_unsafe_inline_violation_reports_per_minute filter. Behind a reverse
-	 * proxy all clients share the proxy address, and so the limit.
+	 * The limit is the option violation_reports_per_minute (default 300, 0 disables it), per
+	 * IP address (REMOTE_ADDR) and, for IPv6, per /64 network. Behind a reverse proxy all
+	 * clients share the proxy address, and so the limit.
 	 *
 	 * @since 1.3.1
+	 * @since 1.4.0 The limit is an option; IPv6 addresses are counted per /64 network.
 	 * @access private
+	 * @param array<mixed> $options The plugin options.
 	 * @return bool True if the client has exceeded the limit.
 	 */
-	private function is_rate_limited(): bool {
+	private function is_rate_limited( $options ): bool {
+		$option = isset( $options['violation_reports_per_minute'] ) ? Utils::safe_intval( $options['violation_reports_per_minute'] ) : self::DEFAULT_REPORTS_PER_MINUTE;
 		/**
 		 * Filters the number of CSP violation report requests accepted from an IP address in a minute.
 		 *
 		 * @since 1.3.1
-		 * @param int $limit Requests per minute. Default 300.
+		 * @since 1.4.0 The value passed is the option violation_reports_per_minute.
+		 * @param int $limit Requests per minute. Default: the option violation_reports_per_minute (300).
 		 */
-		$limit = Utils::safe_intval( apply_filters( 'no_unsafe_inline_violation_reports_per_minute', 300 ) );
+		$limit = Utils::safe_intval( apply_filters( 'no_unsafe_inline_violation_reports_per_minute', $option ) );
 		if ( $limit <= 0 ) {
 			return false;
 		}
 
 		// REMOTE_ADDR is set by the web server: forwarded headers are not used, as clients can forge them.
 		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP ) : false; // phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated as an IP address.
-		$key = 'nunil_violation_reports_' . md5( is_string( $ip ) ? $ip : '' );
+		$key = 'nunil_violation_reports_' . md5( self::rate_limit_client( is_string( $ip ) ? $ip : '' ) );
 		$now = time();
 
 		$window = get_transient( $key );
@@ -373,6 +393,31 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 		set_transient( $key, $window, MINUTE_IN_SECONDS );
 
 		return $window['count'] > $limit;
+	}
+
+	/**
+	 * The client counted by the limit of the reports
+	 *
+	 * An IPv4 address is counted as it is. An IPv6 address is counted by its /64 network: a
+	 * host usually receives a whole /64 and can send each request from a different address
+	 * of it. An IPv4 address mapped in IPv6 (::ffff:192.0.2.1) is counted as IPv4.
+	 *
+	 * @since 1.4.0
+	 * @param string $ip A valid IP address, or an empty string.
+	 * @return string
+	 */
+	public static function rate_limit_client( $ip ) {
+		if ( false === strpos( $ip, ':' ) ) {
+			return $ip;
+		}
+		$packed = inet_pton( $ip );
+		if ( false === $packed || 16 !== strlen( $packed ) ) {
+			return $ip;
+		}
+		if ( str_repeat( "\0", 10 ) . "\xff\xff" === substr( $packed, 0, 12 ) ) {
+			return (string) inet_ntop( substr( $packed, 12 ) );
+		}
+		return (string) inet_ntop( substr( $packed, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
 	}
 
 	/**

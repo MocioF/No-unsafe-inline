@@ -329,6 +329,13 @@ class No_Unsafe_Inline_Admin {
 			}
 			update_option( 'no-unsafe-inline', $options );
 		}
+		if ( version_compare( $old_ver, '1.4.0', '<' ) ) {
+			$options = (array) get_option( 'no-unsafe-inline' );
+			if ( ! array_key_exists( 'violation_reports_per_minute', $options ) ) {
+				$options['violation_reports_per_minute'] = \NUNIL\Nunil_Capture_CSP_Violations::DEFAULT_REPORTS_PER_MINUTE;
+				update_option( 'no-unsafe-inline', $options );
+			}
+		}
 	}
 
 	/**
@@ -979,6 +986,14 @@ class No_Unsafe_Inline_Admin {
 			'no-unsafe-inline_report'
 		);
 
+		add_settings_field(
+			'violation_reports_per_minute',
+			esc_html__( 'Reports accepted from each client in a minute, while capturing', 'no-unsafe-inline' ),
+			array( $this, 'print_violation_reports_per_minute' ),
+			'no-unsafe-inline-options',
+			'no-unsafe-inline_report'
+		);
+
 		/*** Logging section */
 		add_settings_section(
 			'no-unsafe-inline_logs',
@@ -1363,6 +1378,31 @@ class No_Unsafe_Inline_Admin {
 			);
 			if ( false !== $filtered_value ) {
 				$new_input['max_response_header_size'] = $filtered_value;
+			}
+		}
+		if ( isset( $input['violation_reports_per_minute'] ) ) {
+			$filtered_value = filter_var(
+				$input['violation_reports_per_minute'],
+				FILTER_VALIDATE_INT,
+				array(
+					'options' => array(
+						'min_range' => 0,
+						'max_range' => \NUNIL\Nunil_Capture_CSP_Violations::MAX_REPORTS_PER_MINUTE,
+					),
+				)
+			);
+			if ( false !== $filtered_value ) {
+				$new_input['violation_reports_per_minute'] = $filtered_value;
+			} else {
+				add_settings_error(
+					'no-unsafe-inline',
+					'violation_reports_per_minute',
+					sprintf(
+						// translators: %d is the highest value accepted.
+						esc_html__( 'The reports accepted from each client in a minute have to be a whole number from 0 to %d: the previous value has been kept.', 'no-unsafe-inline' ),
+						\NUNIL\Nunil_Capture_CSP_Violations::MAX_REPORTS_PER_MINUTE
+					)
+				);
 			}
 		}
 		if ( isset( $input['trusted-types'] ) && is_string( $input['trusted-types'] ) ) {
@@ -1806,6 +1846,26 @@ class No_Unsafe_Inline_Admin {
 			esc_attr( strval( $step ) ),
 			esc_html__( 'Write here the HTTP Response Header Size Limit allowed by your server (in bytes). See: ', 'no-unsafe-inline' ),
 			'<a href="https://maxchadwick.xyz/blog/http-response-header-size-limits" target="_blank" rel="noopener noreferrer">https://maxchadwick.xyz/blog/http-response-header-size-limits</a>'
+		);
+	}
+
+	/**
+	 * Print violation_reports_per_minute option
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function print_violation_reports_per_minute(): void {
+		$options = (array) get_option( 'no-unsafe-inline' );
+		$value   = Utils::safe_intval( isset( $options['violation_reports_per_minute'] ) ? $options['violation_reports_per_minute'] : \NUNIL\Nunil_Capture_CSP_Violations::DEFAULT_REPORTS_PER_MINUTE );
+
+		printf(
+			'<input class="nunil-violation-reports-per-minute" type="number" id="no-unsafe-inline[violation_reports_per_minute]"' .
+			' name="no-unsafe-inline[violation_reports_per_minute]" value="%d" min="0" max="%d" step="1" />' .
+			'<p class="description"><label for="no-unsafe-inline[violation_reports_per_minute]">%s</label></p>',
+			esc_attr( strval( $value ) ),
+			esc_attr( strval( \NUNIL\Nunil_Capture_CSP_Violations::MAX_REPORTS_PER_MINUTE ) ),
+			esc_html__( 'Requests with violation reports accepted from each IP address (each /64 network for IPv6) in a minute, while the capture is enabled; 0 disables the limit. Behind a reverse proxy or a CDN all visitors share the address of the proxy: raise the limit if reports are refused.', 'no-unsafe-inline' )
 		);
 	}
 

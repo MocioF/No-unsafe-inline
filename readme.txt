@@ -129,9 +129,9 @@ nunil_output_csp_headers_header_csp is available since version 1.2.3 and can be 
 * [no_unsafe_inline_not_sri_sources](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/src/Nunil_Manipulate_DOM.php#L930)
 no_unsafe_inline_not_sri_sources can be used to modify the list of external resources that do not support SRI (Subresource Integrity)
 * [no_unsafe_inline_violation_reports_per_minute](https://github.com/MocioF/No-unsafe-inline/blob/c3ad8fd1275ffc4bb8a3a31576f4af7ead0296de/src/Nunil_Capture_CSP_Violations.php#L355)
-no_unsafe_inline_violation_reports_per_minute is available since version 1.3.1 and sets how many requests a minute the endpoint that receives the CSP violation reports, while capturing, accepts from each IP address (default 300; 0 disables the limit). The address is taken from REMOTE_ADDR: behind a reverse proxy or a CDN all visitors share the address of the proxy, so you may need a higher limit:
+no_unsafe_inline_violation_reports_per_minute is available since version 1.3.1 and sets how many requests a minute the endpoint that receives the CSP violation reports, while capturing, accepts from each IP address (each /64 network for IPv6); 0 disables the limit. Since version 1.4.0 the limit is the option "Reports accepted from each client in a minute" (violation_reports_per_minute, default 300) and the filter receives its value, so it can still change it (for example to set the same value on every site of a network). The address is taken from REMOTE_ADDR: behind a reverse proxy or a CDN all visitors share the address of the proxy, so you may need a higher limit:
 
-	add_filter( 'no_unsafe_inline_violation_reports_per_minute', function () {
+	add_filter( 'no_unsafe_inline_violation_reports_per_minute', function ( $limit ) {
 		return 1000;
 	} );
 
@@ -251,6 +251,8 @@ No.
 * Fixed: with the option fix_setattribute_style, <style>, <script> and <link> without attributes, inserted with innerHTML, outerHTML, insertAdjacentHTML() or document.write(), did not receive the nonce
 * Fixed: with the option fix_setattribute_style and SRI for scripts or stylesheets, every <script> and stylesheet <link> inserted with innerHTML, outerHTML, insertAdjacentHTML() or document.write() was replaced by the text [object Promise]. No integrity attribute is added to the elements in inserted HTML (it would need to fetch the resource first); elements inserted with appendChild() and insertBefore() still receive it
 * Security: the inline contents found by the CSP violation reports (tag v-capt), which anyone can send while the capture is enabled, are no longer used to train the classifiers or grouped in clusters until they are whitelisted, and they are whitelisted one by one: many reports near a whitelisted cluster could block its new variants, and whitelisting one of them whitelisted the others in its cluster. On update, the report rows not whitelisted leave their clusters and the classifiers are trained again
+* The limit of the requests with CSP violation reports accepted from each client in a minute, while capturing, is now an option (violation_reports_per_minute, in the violations report options; default 300, 0 disables it), also added on update. The filter no_unsafe_inline_violation_reports_per_minute receives the value of the option
+* Security: the limit of the CSP violation reports counts IPv6 addresses by their /64 network: before, a client with a /64 could send each request from a different address and so avoid the limit. IPv4 addresses mapped in IPv6 are counted as IPv4
 * Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)
 
 = 1.3.1 =

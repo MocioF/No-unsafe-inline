@@ -1014,6 +1014,17 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'This list is used both in the Report-To and in the Reporting-Endpoints response HTTP header fields.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<hr>'
+			. '<pre>'
+			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>violation_reports_per_minute</b><br>'
+			. '<i>' . esc_html__( 'Option values', 'no-unsafe-inline' ) . '</i>: <b>int</b>: ' . esc_html__( 'requests a minute, from 0 (no limit) to 100000; default 300', 'no-unsafe-inline' )
+			. '</pre>'
+			. '<p>'
+			. esc_html__( 'While the capture is enabled, the plugin receives the violation reports of the browsers at a public address of the site. This option sets how many requests with reports are accepted in a minute from each IP address; IPv6 addresses are counted by their /64 network, as a single host usually has a whole /64. The next requests receive the HTTP status 429 until the minute ends.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'The address is the one seen by the web server (REMOTE_ADDR): behind a reverse proxy or a CDN all visitors share the address of the proxy, so you may need a higher limit. The filter no_unsafe_inline_violation_reports_per_minute receives this value and can change it.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<hr>'
 			. '<p>'
 			. sprintf(
 				// translators: %s is the link to a paragraph in CSP3 specifications.
