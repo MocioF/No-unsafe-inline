@@ -58,6 +58,69 @@ class Nunil_Admin_Support_Box {
 	}
 
 	/**
+	 * The HTML parser used by the plugin
+	 *
+	 * The parser depends on the versions of PHP and libxml (Nunil_Capture::detect_method()).
+	 *
+	 * @since 1.4.0
+	 * @param string|null $method One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'; null for the one in use.
+	 * @return array{parser: string, reason: string} The parser with the version of its library, and why it is used.
+	 */
+	public static function html_parser( $method = null ) {
+		$method = null === $method ? Nunil_Capture::detect_method() : $method;
+		switch ( $method ) {
+			case 'PHP_DOM_HTMLDOC':
+				return array(
+					'parser' => 'Dom\\HTMLDocument (PHP ' . PHP_VERSION . ')',
+					'reason' => __( 'native parser of PHP 8.4 and later', 'no-unsafe-inline' ),
+				);
+			case 'IVOPETKOV':
+				return array(
+					'parser' => trim( 'ivopetkov/html5-dom-document-php ' . self::library_version( 'ivopetkov/html5-dom-document-php' ) ),
+					'reason' => __( 'PHP earlier than 8.4 and libxml 2.13.9 or earlier', 'no-unsafe-inline' ),
+				);
+			default:
+				return array(
+					'parser' => trim( 'masterminds/html5 ' . self::library_version( 'masterminds/html5' ) ),
+					'reason' => __( 'PHP earlier than 8.4 and libxml later than 2.13.9', 'no-unsafe-inline' ),
+				);
+		}
+	}
+
+	/**
+	 * The cell with the HTML parser used by the plugin
+	 *
+	 * @since 1.4.0
+	 * @param string|null $method One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'; null for the one in use.
+	 * @return string The escaped HTML of the cell.
+	 */
+	public static function html_parser_cell( $method = null ) {
+		$parser = self::html_parser( $method );
+		return '<td data-th="Version">' . esc_html( $parser['parser'] ) . '<br>' . esc_html( $parser['reason'] ) . '</td>';
+	}
+
+	/**
+	 * The version of a library installed in the vendor directory of the plugin
+	 *
+	 * Read from vendor/composer/installed.php of the plugin, and not with
+	 * Composer\InstalledVersions, which may be loaded by another plugin with its own list.
+	 *
+	 * @since 1.4.0
+	 * @param string $package The Composer package.
+	 * @return string The version, or an empty string if unknown.
+	 */
+	private static function library_version( $package ) {
+		$file = NO_UNSAFE_INLINE_PLUGIN_DIR . '/vendor/composer/installed.php';
+		if ( ! is_readable( $file ) ) {
+			return '';
+		}
+		$installed = include $file;
+		$versions  = is_array( $installed ) && isset( $installed['versions'] ) && is_array( $installed['versions'] ) ? $installed['versions'] : array();
+		$library   = isset( $versions[ $package ] ) && is_array( $versions[ $package ] ) ? $versions[ $package ] : array();
+		return isset( $library['pretty_version'] ) && is_string( $library['pretty_version'] ) ? $library['pretty_version'] : '';
+	}
+
+	/**
 	 * Render the support box content.
 	 *
 	 * @return void
@@ -126,6 +189,10 @@ class Nunil_Admin_Support_Box {
 								echo '<tr>';
 									echo '<td data-th="Software">' . esc_html__( 'libxml Version', 'no-unsafe-inline' ) . '</td>';
 									echo '<td data-th="Version">' . esc_html( strval( LIBXML_VERSION ) ) . '</td>';
+								echo '</tr>';
+								echo '<tr>';
+									echo '<td data-th="Software">' . esc_html__( 'HTML parser', 'no-unsafe-inline' ) . '</td>';
+									echo self::html_parser_cell(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in html_parser_cell().
 								echo '</tr>';
 								echo '<tr>';
 									echo '<td data-th="Software">' . esc_html( 'WordPress' ) . '</td>';
@@ -328,6 +395,10 @@ class Nunil_Admin_Support_Box {
 		$info .= '- ' . __( 'PHP Version', 'no-unsafe-inline' ) . ': ' . phpversion() . "\n";
 		$info .= '- ' . __( 'No unsafe-inline Version', 'no-unsafe-inline' ) . ': ' . NO_UNSAFE_INLINE_VERSION . "\n";
 		$info .= '- ' . __( 'libxml Version', 'no-unsafe-inline' ) . ': ' . LIBXML_VERSION . "\n";
+
+		$parser = self::html_parser();
+
+		$info .= '- ' . __( 'HTML parser', 'no-unsafe-inline' ) . ': ' . $parser['parser'] . ' (' . $parser['reason'] . ")\n";
 		$info .= '- ' . __( 'PHP extensions', 'no-unsafe-inline' ) . ': ' . "\n";
 
 		$table = new ArrayToTextTable( self::get_required_extensions() );

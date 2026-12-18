@@ -201,10 +201,14 @@ class Nunil_Bench_Runner {
 	 * @return string
 	 */
 	public static function dom_method() {
-		$capture = ( new ReflectionClass( '\NUNIL\Nunil_Capture' ) )->newInstanceWithoutConstructor();
-		$method  = new ReflectionMethod( $capture, 'detect_method' );
+		$capture = new ReflectionClass( '\NUNIL\Nunil_Capture' );
+		$method  = $capture->getMethod( 'detect_method' );
+		// Private and not static until 1.3.x, the benchmarks run also on older commits.
+		if ( $method->isStatic() ) {
+			return strval( $method->invoke( null ) );
+		}
 		nunil_test_accessible( $method );
-		return strval( $method->invoke( $capture ) );
+		return strval( $method->invoke( $capture->newInstanceWithoutConstructor() ) );
 	}
 
 	/**

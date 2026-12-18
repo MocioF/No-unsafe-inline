@@ -253,6 +253,7 @@ No.
 * Security: the inline contents found by the CSP violation reports (tag v-capt), which anyone can send while the capture is enabled, are no longer used to train the classifiers or grouped in clusters until they are whitelisted, and they are whitelisted one by one: many reports near a whitelisted cluster could block its new variants, and whitelisting one of them whitelisted the others in its cluster. On update, the report rows not whitelisted leave their clusters and the classifiers are trained again
 * The limit of the requests with CSP violation reports accepted from each client in a minute, while capturing, is now an option (violation_reports_per_minute, in the violations report options; default 300, 0 disables it), also added on update. The filter no_unsafe_inline_violation_reports_per_minute receives the value of the option
 * Security: the limit of the CSP violation reports counts IPv6 addresses by their /64 network: before, a client with a /64 could send each request from a different address and so avoid the limit. IPv4 addresses mapped in IPv6 are counted as IPv4
+* The support box (Tools tab) and the system information for issue reports show the HTML parser in use, with the version of its library and why it has been chosen (it depends on the versions of PHP and libxml)
 * Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)
 
 = 1.3.1 =

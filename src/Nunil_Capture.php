@@ -157,7 +157,7 @@ class Nunil_Capture {
 	 * @throws Nunil_Exception Exception raised when the plugin options are not set.
 	 */
 	public function __construct() {
-		$this->dommethod = $this->detect_method();
+		$this->dommethod = self::detect_method();
 		switch ( $this->dommethod ) {
 			case 'PHP_DOM_HTMLDOC':
 				break;
@@ -191,10 +191,10 @@ class Nunil_Capture {
 	 * Detect the method to use for DOMDocument
 	 *
 	 * @since 1.2.4
-	 * @access private
+	 * @since 1.4.0 Public and static, to show the HTML parser in the support box.
 	 * @return string One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'
 	 */
-	private function detect_method(): string {
+	public static function detect_method(): string {
 		if ( version_compare( PHP_VERSION, '8.4.0' ) >= 0 ) {
 			return 'PHP_DOM_HTMLDOC';
 		}
