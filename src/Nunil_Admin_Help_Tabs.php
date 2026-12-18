@@ -780,6 +780,9 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'You can choose to identify these contents through a cryptographic hash or by means of a nonce generated at each view.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'With a page cache use a hash: a cached page keeps the nonces of the response that created it, so they do not match the policy of a new response, or, if the policy is cached too, every visitor receives the same nonce. The page of the plugin warns you when it finds a page cache and nonces are in use.', 'no-unsafe-inline' )
 			. '</p>';
 
 		$content['nunil-misc'] = '<h1>' . esc_html__( 'Misc Options', 'no-unsafe-inline' ) . '</h1>'

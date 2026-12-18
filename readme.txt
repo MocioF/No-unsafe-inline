@@ -175,6 +175,13 @@ no_unsafe_inline_event_attributes is available since version 1.4.0 and filters t
 no_unsafe_inline_final_output is an internal filter used to manipulate the output of the WordPress process just before the output is sent to the browser.
 * [no_unsafe_inline_meta_injector](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/mu-plugin/no-unsafe-inline-output-buffering.php#L107)
 no_unsafe_inline_meta_injector is an internal filter hook used to inject meta http-equiv="Content-Security-Policy" if variable is set
+* no_unsafe_inline_page_caches
+no_unsafe_inline_page_caches is available since version 1.4.0 and filters the page caches found by the plugin (an array of names), used to warn about nonces in the page of the plugin. Add a cache that is not found (for example of the server or of a CDN), or remove one that does not cache the protected pages:
+
+	add_filter( 'no_unsafe_inline_page_caches', function ( $caches ) {
+		$caches[] = 'Varnish';
+		return $caches;
+	} );
 
 = Actions =
 
@@ -197,6 +204,11 @@ No.
 During capturing phase this plugin needs to write many data to database, so your site can slow down.
 When the plugin enforces the CSP, it uses a mu-plugin to capture the output of the WordPress process, manipulate it and then send to browser.
 I don't have any measure of inherent overhead.
+
+= Can I use this plugin with a page cache? =
+
+Yes, with hashes. A nonce has to change at every response, while a page cache sends the same HTML to many visitors: the cached nonces no longer match the policy of a new response (scripts and styles are blocked), or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.
+With a page cache, choose a hash (sha256, sha384 or sha512) as "Inline script mode" and "hash" for external scripts and styles, or exclude from the cache the pages protected by the plugin. The page of the plugin warns you when it finds a page cache (plugins as WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache and others, the advanced-cache.php drop-in, some hosts) and nonces are in use.
 
 = Is there another way to implement a strict content security policy in WordPress? =
 
@@ -254,6 +266,7 @@ No.
 * The limit of the requests with CSP violation reports accepted from each client in a minute, while capturing, is now an option (violation_reports_per_minute, in the violations report options; default 300, 0 disables it), also added on update. The filter no_unsafe_inline_violation_reports_per_minute receives the value of the option
 * Security: the limit of the CSP violation reports counts IPv6 addresses by their /64 network: before, a client with a /64 could send each request from a different address and so avoid the limit. IPv4 addresses mapped in IPv6 are counted as IPv4
 * The support box (Tools tab) and the system information for issue reports show the HTML parser in use, with the version of its library and why it has been chosen (it depends on the versions of PHP and libxml)
+* The page of the plugin warns when nonces are used and a page cache is found (known cache plugins, the advanced-cache.php drop-in, WP Engine, Kinsta, Pantheon): a cached page keeps the nonces of another response. New filter no_unsafe_inline_page_caches and a FAQ about page caches
 * Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)
 
 = 1.3.1 =

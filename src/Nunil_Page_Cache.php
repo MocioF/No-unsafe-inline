@@ -1,0 +1,119 @@
+<?php
+/**
+ * Detection of page caches
+ *
+ * A page cache serves the same HTML to many requests. With nonces, the HTML keeps the
+ * nonces of the request that created it: they no longer match the policy header sent
+ * with a new response, or, if the header is cached too, every visitor receives the same
+ * nonce, which can then be known in advance. Hashes do not depend on the request.
+ *
+ * @package No_Unsafe_Inline
+ * @link    https://wordpress.org/plugins/no-unsafe-inline/
+ * @since   1.4.0
+ */
+
+namespace NUNIL;
+
+/**
+ * Detection of page caches
+ *
+ * @package No_Unsafe_Inline
+ * @since   1.4.0
+ */
+class Nunil_Page_Cache {
+
+	/**
+	 * Directories of plugins that make (or can make) a page cache, with their names
+	 *
+	 * Some of them have page cache as an option, which cannot be checked from here.
+	 *
+	 * @var array<string, string>
+	 */
+	const PLUGINS = array(
+		'breeze'                   => 'Breeze',
+		'cache-enabler'            => 'Cache Enabler',
+		'comet-cache'              => 'Comet Cache',
+		'flying-press'             => 'FlyingPress',
+		'hummingbird-performance'  => 'Hummingbird',
+		'litespeed-cache'          => 'LiteSpeed Cache',
+		'nitropack'                => 'NitroPack',
+		'powered-cache'            => 'Powered Cache',
+		'sg-cachepress'            => 'SiteGround Speed Optimizer',
+		'swift-performance-lite'   => 'Swift Performance',
+		'w3-total-cache'           => 'W3 Total Cache',
+		'wp-cloudflare-page-cache' => 'Super Page Cache',
+		'wp-fastest-cache'         => 'WP Fastest Cache',
+		'wp-optimize'              => 'WP-Optimize',
+		'wp-rocket'                => 'WP Rocket',
+		'wp-super-cache'           => 'WP Super Cache',
+	);
+
+	/**
+	 * The page caches found
+	 *
+	 * Active plugins of the list (also network active), the advanced-cache.php drop-in
+	 * with WP_CACHE, and the hosts with their own page cache (WP Engine, Kinsta, Pantheon).
+	 *
+	 * @return array<int, string> Names of the caches found.
+	 */
+	public static function detect() {
+		$found = array();
+
+		$plugins = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$plugins = array_merge( $plugins, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+		foreach ( $plugins as $plugin ) {
+			$dir = dirname( Nunil_Lib_Utils::safe_strval( $plugin ) );
+			if ( isset( self::PLUGINS[ $dir ] ) ) {
+				$found[] = self::PLUGINS[ $dir ];
+			}
+		}
+
+		if ( defined( 'WP_CACHE' ) && WP_CACHE && file_exists( WP_CONTENT_DIR . '/advanced-cache.php' ) ) {
+			$found[] = 'advanced-cache.php';
+		}
+
+		if ( class_exists( 'WpeCommon' ) ) {
+			$found[] = 'WP Engine';
+		}
+		if ( defined( 'KINSTAMU_VERSION' ) ) {
+			$found[] = 'Kinsta';
+		}
+		if ( isset( $_ENV['PANTHEON_ENVIRONMENT'] ) || false !== getenv( 'PANTHEON_ENVIRONMENT' ) ) {
+			$found[] = 'Pantheon';
+		}
+
+		/**
+		 * Filters the page caches found.
+		 *
+		 * Add a cache that is not detected (for example of the server or of a CDN), or
+		 * remove one that does not cache the pages protected by the plugin.
+		 *
+		 * @since 1.4.0
+		 * @param array<int, string> $found Names of the caches found.
+		 */
+		$filtered = apply_filters( 'no_unsafe_inline_page_caches', array_values( array_unique( $found ) ) );
+		// A callback may return something else than an array of strings.
+		$filtered = (array) $filtered;
+		return array_values( array_map( array( Nunil_Lib_Utils::class, 'safe_strval' ), $filtered ) );
+	}
+
+	/**
+	 * True if the options use nonces
+	 *
+	 * Nonces are used for inline scripts and styles (inline_scripts_mode) and for external
+	 * scripts and styles (script-src_mode, style-src_mode).
+	 *
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return bool
+	 */
+	public static function uses_nonces( $options ) {
+		foreach ( array( 'inline_scripts_mode', 'script-src_mode', 'style-src_mode' ) as $key ) {
+			if ( isset( $options[ $key ] ) && 'nonce' === $options[ $key ] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+}

@@ -2604,6 +2604,53 @@ class No_Unsafe_Inline_Admin {
 	}
 
 	/**
+	 * Warns, in the page of the plugin, when nonces are used with a page cache
+	 *
+	 * A cached page keeps the nonces of the request that created it: they no longer match
+	 * the policy header of a new response (scripts and styles blocked), or, if the header is
+	 * cached too, all visitors receive the same nonce, which can be known in advance.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function show_page_cache_notice(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null === $screen || 'settings_page_no-unsafe-inline' !== $screen->id || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		echo $this->page_cache_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in page_cache_notice().
+	}
+
+	/**
+	 * The notice about nonces and page caches, if needed
+	 *
+	 * @since 1.4.0
+	 * @return string The escaped HTML of the notice, or an empty string.
+	 */
+	public function page_cache_notice(): string {
+		$options = (array) get_option( 'no-unsafe-inline', array() );
+		if ( ! \NUNIL\Nunil_Page_Cache::uses_nonces( $options ) ) {
+			return '';
+		}
+		$caches = \NUNIL\Nunil_Page_Cache::detect();
+		if ( array() === $caches ) {
+			return '';
+		}
+		$tools  = (array) get_option( 'no-unsafe-inline-tools', array() );
+		$active = ( isset( $tools['enable_protection'] ) && 1 === Utils::safe_intval( $tools['enable_protection'] ) )
+			|| ( isset( $tools['test_policy'] ) && 1 === Utils::safe_intval( $tools['test_policy'] ) );
+
+		$message = sprintf(
+			// translators: %s is a list of page caches (plugins, drop-ins or hosts).
+			esc_html__( 'The policy uses nonces, but this site seems to use a page cache (%s).', 'no-unsafe-inline' ),
+			esc_html( implode( ', ', $caches ) )
+		) . ' ' . esc_html__( 'A cached page keeps the nonces of the request that created it: they do not match the policy of a new response, so scripts and styles are blocked, or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.', 'no-unsafe-inline' )
+		. ' ' . esc_html__( 'Choose a hash (sha256, sha384 or sha512) as inline script mode and "hash" for external scripts and styles, or exclude from the cache the pages protected by the plugin.', 'no-unsafe-inline' );
+
+		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' nunil-page-cache-notice"><p><strong>No unsafe-inline</strong>: ' . $message . '</p></div>';
+	}
+
+	/**
 	 * Stops an admin-ajax request if the current user cannot manage options
 	 *
 	 * The nonces checked by the AJAX callbacks only prove that the request
