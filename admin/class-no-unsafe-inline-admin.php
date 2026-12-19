@@ -2613,7 +2613,9 @@ class No_Unsafe_Inline_Admin {
 	 *
 	 * A cached page keeps the nonces of the request that created it: they no longer match
 	 * the policy header of a new response (scripts and styles blocked), or, if the header is
-	 * cached too, all visitors receive the same nonce, which can be known in advance.
+	 * cached too, all visitors receive the same nonce, which can be known in advance. Many
+	 * page caches also serve the cached pages without the policy header: with hashes the
+	 * policy is put in the page too (Nunil_Page_Cache::needs_meta()).
 	 *
 	 * @since 1.4.0
 	 * @return void
@@ -2650,7 +2652,8 @@ class No_Unsafe_Inline_Admin {
 			esc_html__( 'The policy uses nonces, but this site seems to use a page cache (%s).', 'no-unsafe-inline' ),
 			esc_html( implode( ', ', $caches ) )
 		) . ' ' . esc_html__( 'A cached page keeps the nonces of the request that created it: they do not match the policy of a new response, so scripts and styles are blocked, or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.', 'no-unsafe-inline' )
-		. ' ' . esc_html__( 'Choose a hash (sha256, sha384 or sha512) as inline script mode and "hash" for external scripts and styles, or exclude from the cache the pages protected by the plugin.', 'no-unsafe-inline' );
+		. ' ' . esc_html__( 'Moreover, many page caches serve the cached pages without the policy header.', 'no-unsafe-inline' )
+		. ' ' . esc_html__( 'Choose a hash (sha256, sha384 or sha512) as inline script mode and "hash" for external scripts and styles: the plugin then also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page. Otherwise, exclude from the cache the pages protected by the plugin.', 'no-unsafe-inline' );
 
 		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' nunil-page-cache-notice"><p><strong>No unsafe-inline</strong>: ' . $message . '</p></div>';
 	}

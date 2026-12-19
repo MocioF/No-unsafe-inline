@@ -487,6 +487,7 @@ class No_Unsafe_Inline_Public {
 				$nunil_csp_meta = $fitted['meta'];
 				if ( null !== $fitted['header'] ) {
 					header( $fitted['header'] );
+					$header_csp = $fitted['header'];
 				}
 			} else {
 				\NUNIL\Nunil_Lib_Log::warning(
@@ -497,6 +498,15 @@ class No_Unsafe_Inline_Public {
 						$linenum
 					)
 				);
+			}
+
+			/*
+			 * A page cache can serve the page without the header: the policy is also put in
+			 * the page, so that it is cached with it. Not if the policy is already in a <meta>
+			 * (header too long) or if it is report-only (not supported in <meta>).
+			 */
+			if ( empty( $nunil_csp_meta ) && ! $report_only && \NUNIL\Nunil_Page_Cache::needs_meta( $options ) ) {
+				$nunil_csp_meta = self::csp_meta_from_header( $header_csp );
 			}
 		} // End of "if( $deploy_policy ) {"
 	}
@@ -643,7 +653,27 @@ class No_Unsafe_Inline_Public {
 				'meta'   => '',
 			);
 		}
-		$csp_meta_fallback = preg_replace(
+		// translators: %s is &lt;meta http-equiv&gt;.
+		Log::warning( sprintf( esc_html__( 'CSP header is too long: reduced CSP was deployed via %s', 'no-unsafe-inline' ), '&lt;meta http-equiv&gt;' ) );
+		return array(
+			'header' => null,
+			'meta'   => self::csp_meta_from_header( $header_csp ),
+		);
+	}
+
+	/**
+	 * The <meta http-equiv> with the policy of a Content-Security-Policy header
+	 *
+	 * The directives that are not supported in <meta> (report-uri, report-to,
+	 * frame-ancestors, sandbox) are removed.
+	 *
+	 * @since 1.4.0
+	 * @access public
+	 * @param string $header_csp The header, with its name (Content-Security-Policy: ...).
+	 * @return string The <meta> element.
+	 */
+	public static function csp_meta_from_header( $header_csp ) {
+		$policy = preg_replace(
 			array(
 				'/report-uri(.*?);/m',
 				'/report-to(.*?);/m',
@@ -654,12 +684,7 @@ class No_Unsafe_Inline_Public {
 			array( '', '', '', '', '' ),
 			$header_csp
 		);
-		// translators: %s is &lt;meta http-equiv&gt;.
-		Log::warning( sprintf( esc_html__( 'CSP header is too long: reduced CSP was deployed via %s', 'no-unsafe-inline' ), '&lt;meta http-equiv&gt;' ) );
-		return array(
-			'header' => null,
-			'meta'   => '<meta http-equiv="Content-Security-Policy" content="' . esc_attr( trim( Utils::safe_strval( $csp_meta_fallback ) ) ) . '">',
-		);
+		return '<meta http-equiv="Content-Security-Policy" content="' . esc_attr( trim( Utils::safe_strval( $policy ) ) ) . '">';
 	}
 
 	/**

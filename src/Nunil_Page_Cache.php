@@ -7,6 +7,10 @@
  * with a new response, or, if the header is cached too, every visitor receives the same
  * nonce, which can then be known in advance. Hashes do not depend on the request.
  *
+ * Many page caches keep only the HTML: the cached page is served without the headers
+ * sent by WordPress, so without the policy header. With hashes, the policy is also put
+ * in the page with <meta http-equiv>, so that it is cached with the page.
+ *
  * @package No_Unsafe_Inline
  * @link    https://wordpress.org/plugins/no-unsafe-inline/
  * @since   1.4.0
@@ -97,6 +101,33 @@ class Nunil_Page_Cache {
 		// A callback may return something else than an array of strings.
 		$filtered = (array) $filtered;
 		return array_values( array_map( array( Nunil_Lib_Utils::class, 'safe_strval' ), $filtered ) );
+	}
+
+	/**
+	 * True if the policy has to be put also in the page, with <meta http-equiv>
+	 *
+	 * When a page cache is found and nonces are not used: a nonce in a cached page would be
+	 * the same for every visitor. The <meta> does not support report-uri, report-to,
+	 * frame-ancestors and sandbox, and cannot deliver a report-only policy: the pages
+	 * served by the cache without the header have a policy without them.
+	 *
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return bool
+	 */
+	public static function needs_meta( $options ) {
+		$needed = ! self::uses_nonces( $options ) && array() !== self::detect();
+		/**
+		 * Filters whether the policy is also put in the page with <meta http-equiv>.
+		 *
+		 * Return false if the page cache keeps the headers of the page, true to put the
+		 * policy in the page also when no page cache is detected. With nonces the <meta>
+		 * is not added anyway.
+		 *
+		 * @since 1.4.0
+		 * @param bool         $needed  True with a page cache and without nonces.
+		 * @param array<mixed> $options The options of the plugin.
+		 */
+		return ! self::uses_nonces( $options ) && true === apply_filters( 'no_unsafe_inline_csp_meta_for_page_cache', $needed, $options );
 	}
 
 	/**
