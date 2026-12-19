@@ -35,7 +35,6 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 		$plugin_options['connect-src_enabled']               = 1;
 		$plugin_options['media-src_enabled']                 = 1;
 		$plugin_options['object-src_enabled']                = 1;
-		$plugin_options['prefetch-src_enabled']              = 0;
 		$plugin_options['child-src_enabled']                 = 1;
 		$plugin_options['frame-src_enabled']                 = 1;
 		$plugin_options['worker-src_enabled']                = 1;

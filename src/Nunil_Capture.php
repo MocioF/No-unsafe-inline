@@ -1013,7 +1013,8 @@ class Nunil_Capture {
 				if ( '!' === substr( trim( $value ), 0, 1 ) ) {
 					$excluded_value = trim( substr( trim( $value ), 1 ) );
 					if ( $node->hasAttribute( $key ) ) {
-						if ( self::attribute_has_value( strval( $node->getAttribute( $key ) ), $key, $excluded_value ) ) {
+						// '!*' excludes the tags that have the attribute, whatever its value.
+						if ( '*' === $excluded_value || self::attribute_has_value( strval( $node->getAttribute( $key ) ), $key, $excluded_value ) ) {
 							$check_attrs = false;
 						}
 					}

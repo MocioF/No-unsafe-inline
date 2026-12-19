@@ -10,6 +10,8 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 		. '<link rel="modulepreload" href="https://cdn.example.org/module.js">'
 		. '<link rel="preload" as="fetch" href="https://api.example.org/data.json" crossorigin>'
 		. '<link rel="prefetch" href="https://next.example.org/page.html">'
+		. '<link rel="prefetch" as="image" href="https://img.example.org/next.png">'
+		. '<link rel="prerender" href="https://next.example.org/other.html">'
 		. '<link rel="canonical" href="https://example.org/canonical">'
 		. '</head><body>'
 		. '<form><input type="image" src="https://img.example.org/submit.png" alt="Send"></form>'
@@ -29,7 +31,7 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 		parent::set_up();
 		\NUNIL\no_unsafe_inline_activate( false );
 		$options = (array) get_option( 'no-unsafe-inline' );
-		foreach ( array( 'script-src', 'style-src', 'img-src', 'connect-src', 'prefetch-src', 'media-src', 'frame-src', 'child-src', 'form-action', 'base-uri' ) as $directive ) {
+		foreach ( array( 'script-src', 'style-src', 'img-src', 'connect-src', 'media-src', 'frame-src', 'child-src', 'form-action', 'base-uri' ) as $directive ) {
 			$options[ $directive . '_enabled' ] = 1;
 		}
 		update_option( 'no-unsafe-inline', $options );
@@ -66,7 +68,9 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			'style-src link https://cdn.example.org/alt.css',
 			'script-src link https://cdn.example.org/module.js',
 			'connect-src link https://api.example.org/data.json',
-			'prefetch-src link https://next.example.org/page.html',
+			'connect-src link https://next.example.org/page.html',
+			'connect-src link https://next.example.org/other.html',
+			'img-src link https://img.example.org/next.png',
 			'img-src input https://img.example.org/submit.png',
 			'connect-src a https://ping.example.org/track',
 			'connect-src a https://ping.example.org/one',
@@ -91,6 +95,12 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			$this->assertStringNotContainsString( 'javascript:', $source, 'javascript: URLs are not sources' );
 			$this->assertStringNotContainsString( 'canonical', $source, 'Links that do not fetch resources must not be captured' );
 		}
+	}
+
+	public function test_prefetch_with_a_type_is_captured_only_under_its_directive(): void {
+		$list = $this->capture_page();
+		$this->assertContains( 'img-src link https://img.example.org/next.png', $list );
+		$this->assertNotContains( 'connect-src link https://img.example.org/next.png', $list );
 	}
 
 	public function test_a_node_is_captured_once_for_each_directive(): void {
@@ -127,6 +137,7 @@ final class Nunil_Captured_TagsTest extends \WP_UnitTestCase {
 			'rel and as'                 => array( 'link', array( array( 'rel' => 'preload' ), array( 'as' => 'fetch' ) ), array( 'https://api.example.org/data.json' ) ),
 			'rel is not a substring'     => array( 'link', array( array( 'rel' => 'load' ) ), array() ),
 			'any value'                  => array( 'a', array( array( 'ping' => '*' ) ), array( 'https://ping.example.org/track', " https://ping.example.org/one\thttps://ping2.example.org/two " ) ),
+			'without an attribute'       => array( 'link', array( array( 'rel' => 'prefetch' ), array( 'as' => '!*' ) ), array( 'https://next.example.org/page.html' ) ),
 		);
 	}
 

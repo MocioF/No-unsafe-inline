@@ -267,6 +267,7 @@ No.
 * Security: the limit of the CSP violation reports counts IPv6 addresses by their /64 network: before, a client with a /64 could send each request from a different address and so avoid the limit. IPv4 addresses mapped in IPv6 are counted as IPv4
 * The support box (Tools tab) and the system information for issue reports show the HTML parser in use, with the version of its library and why it has been chosen (it depends on the versions of PHP and libxml)
 * The page of the plugin warns when nonces are used and a page cache is found (known cache plugins, the advanced-cache.php drop-in, WP Engine, Kinsta, Pantheon): a cached page keeps the nonces of another response. New filter no_unsafe_inline_page_caches and a FAQ about page caches
+* The prefetch-src directive is no longer emitted: it has been removed from CSP3 (Chrome reports it as unrecognized), and browsers allow a prefetch if any fetch directive allows its URL. Its option and base rule are removed on update; the sources already captured under prefetch-src stay in the database, without effect. `<link rel="prefetch">` without "as" and `<link rel="prerender">` are now captured under connect-src (with "as" they are captured under the directive of their type, as before)
 * Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)
 * Development: Grunt removed (npm audit warnings in its dependencies); npm run build, npm run watch and npm run i18n minify the JavaScript and CSS files and make the .pot file with the same libraries
 

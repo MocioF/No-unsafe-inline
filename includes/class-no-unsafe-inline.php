@@ -68,6 +68,17 @@ class No_Unsafe_Inline {
 	 */
 	public $managed_directives;
 
+	/**
+	 * CSP directives managed until 1.3.x and no longer emitted
+	 *
+	 * The prefetch-src directive has been removed from CSP3: a prefetch is allowed if any fetch directive
+	 * (except the -attr ones) allows its URL, and checked against default-src otherwise.
+	 *
+	 * @since 1.4.0
+	 * @var array<string>
+	 */
+	const REMOVED_DIRECTIVES = array( 'prefetch-src' );
+
 
 	/**
 	 * Define the core functionality of the plugin.
@@ -96,7 +107,6 @@ class No_Unsafe_Inline {
 			'connect-src',
 			'media-src',
 			'object-src',
-			'prefetch-src',
 			'child-src',
 			'frame-src',
 			'worker-src',

@@ -188,7 +188,6 @@ class No_Unsafe_Inline_Activator {
 			foreach ( $class->managed_directives as $src_directive ) {
 				$plugin_options[ $src_directive . '_enabled' ] = 1;
 			}
-			$plugin_options['prefetch-src_enabled'] = 0;
 
 			$plugin_options['external_host_mode'] = 'sch-host';
 			$plugin_options['script-src_mode']    = 'nonce';
@@ -245,11 +244,6 @@ class No_Unsafe_Inline_Activator {
 		foreach ( $class->managed_directives as $src_directive ) {
 			switch ( $src_directive ) {
 				case 'object-src':
-					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( Utils::safe_strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
-						$base_rule[ $src_directive . '_base_rule' ] = '\'none\'';
-					}
-					break;
-				case 'prefetch-src':
 					if ( ! array_key_exists( $src_directive . '_base_rule', $base_rule ) || '' === trim( Utils::safe_strval( $base_rule[ $src_directive . '_base_rule' ] ) ) ) {
 						$base_rule[ $src_directive . '_base_rule' ] = '\'none\'';
 					}

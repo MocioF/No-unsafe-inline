@@ -333,8 +333,15 @@ class No_Unsafe_Inline_Admin {
 			$options = (array) get_option( 'no-unsafe-inline' );
 			if ( ! array_key_exists( 'violation_reports_per_minute', $options ) ) {
 				$options['violation_reports_per_minute'] = \NUNIL\Nunil_Capture_CSP_Violations::DEFAULT_REPORTS_PER_MINUTE;
-				update_option( 'no-unsafe-inline', $options );
 			}
+			// Directives removed from CSP3 (prefetch-src): their options and base rules go away;
+			// the rows already captured stay in the database, without effect.
+			$base_rule = (array) get_option( 'no-unsafe-inline-base-rule', array() );
+			foreach ( \NUNIL\includes\No_Unsafe_Inline::REMOVED_DIRECTIVES as $removed ) {
+				unset( $options[ $removed . '_enabled' ], $base_rule[ $removed . '_base_rule' ] );
+			}
+			update_option( 'no-unsafe-inline', $options );
+			update_option( 'no-unsafe-inline-base-rule', $base_rule );
 		}
 	}
 
@@ -1551,9 +1558,7 @@ class No_Unsafe_Inline_Admin {
 		$options     = (array) get_option( 'no-unsafe-inline' );
 		$value       = isset( $options[ $option_name ] ) ? esc_attr( Utils::safe_strval( $options[ $option_name ] ) ) : 0;
 		$enabled     = $value ? 'checked="checked"' : '';
-		$link        = 'prefetch-src' === $label ?
-		'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/' . esc_html( $label ) :
-		'https://www.w3.org/TR/CSP3/#directive-' . esc_html( $label );
+		$link        = 'https://www.w3.org/TR/CSP3/#directive-' . esc_html( $label );
 
 		printf(
 			'<input class="nunil-ui-toggle" type="checkbox" id="no-unsafe-inline[%1$s]"' .

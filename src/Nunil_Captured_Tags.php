@@ -529,6 +529,32 @@ class Nunil_Captured_Tags {
 				null,
 				false
 			);
+
+			// Prefetch and prerender without a type (captured under prefetch-src until 1.3.x).
+			// CSP3 checks them against all the fetch directives: their destination is empty,
+			// as for connect-src; with "as" they are captured under the directive of their type.
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prefetch' ),
+					array( 'as' => '!*' ),
+				),
+				null,
+				false
+			);
+
+			$tags[] = new Nunil_HTML_Tag(
+				$directive,
+				'link',
+				'href',
+				array(
+					array( 'rel' => 'prerender' ),
+				),
+				null,
+				false
+			);
 		}
 
 		if ( 1 === $options['font-src_enabled'] ) {
@@ -568,32 +594,6 @@ class Nunil_Captured_Tags {
 				'href',
 				array(
 					array( 'rel' => 'manifest' ),
-				),
-				null,
-				false
-			);
-		}
-
-		if ( 1 === $options['prefetch-src_enabled'] ) {
-			$directive = 'prefetch-src';
-
-			$tags[] = new Nunil_HTML_Tag(
-				$directive,
-				'link',
-				'href',
-				array(
-					array( 'rel' => 'prefetch' ),
-				),
-				null,
-				false
-			);
-
-			$tags[] = new Nunil_HTML_Tag(
-				$directive,
-				'link',
-				'href',
-				array(
-					array( 'rel' => 'prerender' ),
 				),
 				null,
 				false
