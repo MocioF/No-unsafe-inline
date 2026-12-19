@@ -24,8 +24,10 @@ export default [
     },
   },
   {
-    files: ["Gruntfile.js"],
+    // Build scripts: Node.js modules.
+    files: ["bin/**/*.mjs"],
     languageOptions: {
+      sourceType: "module",
       globals: globals.node,
     },
   },

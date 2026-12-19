@@ -268,6 +268,7 @@ No.
 * The support box (Tools tab) and the system information for issue reports show the HTML parser in use, with the version of its library and why it has been chosen (it depends on the versions of PHP and libxml)
 * The page of the plugin warns when nonces are used and a page cache is found (known cache plugins, the advanced-cache.php drop-in, WP Engine, Kinsta, Pantheon): a cached page keeps the nonces of another response. New filter no_unsafe_inline_page_caches and a FAQ about page caches
 * Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)
+* Development: Grunt removed (npm audit warnings in its dependencies); npm run build, npm run watch and npm run i18n minify the JavaScript and CSS files and make the .pot file with the same libraries
 
 = 1.3.1 =
 * Fixed the CSP not being applied when PHP output_buffering is off

@@ -1,14 +1,13 @@
 {
   "name": "no-unsafe-inline",
   "version": "1.4.0-dev",
-  "main": "Gruntfile.js",
   "author": "Giuseppe Foti",
   "license": "GPL-2.0-or-later",
   "description": "A WordPress plugin to set Content Security Policy (CSP) without using the 'unsafe-inline' keyword for script-src",
   "scripts": {
-    "start": "grunt default",
-    "readme": "grunt readme",
-    "i18n": "grunt i18n",
+    "build": "node bin/build-assets.mjs",
+    "watch": "node bin/build-assets.mjs --watch",
+    "i18n": "node bin/make-pot.mjs",
     "lint": "eslint"
   },
   "repository": {
@@ -22,22 +21,15 @@
   ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "clean-css": "^5.3.3",
     "eslint": "^10.0.0",
     "globals": "^17.0.0",
-    "grunt": "^1.6.1",
-    "grunt-contrib-cssmin": "^5.0.0",
-    "grunt-contrib-sass": "^2.0.0",
-    "grunt-contrib-uglify": "^5.2.2",
-    "grunt-contrib-watch": "^1.1.0",
-    "grunt-wp-i18n": "^1.0.3",
-    "grunt-wp-readme-to-markdown": "^2.1.0",
+    "node-wp-i18n": "^1.2.8",
     "npm-check-updates": "^17",
-    "playwright": "^1.63.0"
+    "playwright": "^1.63.0",
+    "uglify-js": "^3.19.3"
   },
   "overrides": {
-    "globule": {
-      "minimatch": "^3.1.5"
-    },
     "node-wp-i18n": {
       "glob": "^14.0.9"
     }
