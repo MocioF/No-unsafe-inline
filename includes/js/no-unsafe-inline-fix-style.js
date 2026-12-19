@@ -97,28 +97,17 @@ Element.prototype.setAttribute = function(attr, val) {
  *
  * @type {boolean}
  */
+/**
+ * The modes of the policy, from the data- attributes of this script (since 1.4.0)
+ *
+ * @type {DOMStringMap}
+ */
+const nunilModes = (document.currentScript && document.currentScript.dataset) ? document.currentScript.dataset : {};
+
 const nunilUseExternalScriptNonce = nunilCheckExternalScriptNonce();
 
-/**
- * True if Nonce is used for inline <script>inline</script>
- *
- * @type {boolean}
- */
-const nunilUseInlineScriptNonce = nunilCheckInlineScriptNonce();
 
-/**
- * True if Nonce is used for <link>
- *
- * @type {boolean}
- */
-const nunilUseLinkNonce = nunilCheckLinkNonce();
 
-/**
- * True if Nonce is used for <style>
- *
- * @type {boolean}
- */
-const nunilUseStyleNonce = nunilCheckStyleNonce();
 
 /**
  * The nonce used for <script>, or false if unused
@@ -160,7 +149,7 @@ function nunilNodeFunction() {
     if (nunilUseExternalScriptNonce && nunilScriptNonce && element.hasAttribute("src")) {
       element.setAttribute("nonce", nunilScriptNonce);
     }
-    if (nunilUseInlineScriptNonce && nunilScriptNonce && !(element.hasAttribute("src"))) {
+    if (nunilCheckInlineScriptNonce() && nunilScriptNonce && !(element.hasAttribute("src"))) {
       element.setAttribute("nonce", nunilScriptNonce);
     }
     if (element.hasAttribute("src") && nunilUseScriptIntegrity) {
@@ -191,7 +180,7 @@ function nunilNodeFunction() {
       if (nunilUseExternalScriptNonce && nunilScriptNonce && currentValue.hasAttribute("src")) {
         currentValue.setAttribute("nonce", nunilScriptNonce);
       }
-      if (nunilUseInlineScriptNonce && nunilScriptNonce && !(currentValue.hasAttribute("src"))) {
+      if (nunilCheckInlineScriptNonce() && nunilScriptNonce && !(currentValue.hasAttribute("src"))) {
         currentValue.setAttribute("nonce", nunilScriptNonce);
       }
     });
@@ -210,13 +199,13 @@ function nunilNodeFunction() {
       });
     }
 
-    if (nunilUseStyleNonce && nunilStyleNonce) {
+    if (nunilCheckStyleNonce() && nunilStyleNonce) {
       nodeList = fragment.querySelectorAll("style");
       nodeList.forEach((currentValue) => {
         currentValue.setAttribute("nonce", nunilStyleNonce);
       });
     }
-    if (nunilUseLinkNonce && nunilStyleNonce) {
+    if (nunilCheckLinkNonce() && nunilStyleNonce) {
       nodeList = fragment.querySelectorAll("link");
       nodeList.forEach((currentValue) => {
         currentValue.setAttribute("nonce", nunilStyleNonce);
@@ -246,7 +235,7 @@ function nunilNodeFunction() {
     }
 
     if (element.nodeName === "STYLE") {
-      if (nunilUseStyleNonce && nunilStyleNonce) {
+      if (nunilCheckStyleNonce() && nunilStyleNonce) {
         if (!element.hasAttribute("nonce")) {
           element.setAttribute("nonce", nunilStyleNonce);
         }
@@ -254,7 +243,7 @@ function nunilNodeFunction() {
     }
 
     if (element.nodeName === "LINK") {
-      if (nunilUseLinkNonce && nunilStyleNonce && !element.hasAttribute("nonce")) {
+      if (nunilCheckLinkNonce() && nunilStyleNonce && !element.hasAttribute("nonce")) {
         element.setAttribute("nonce", nunilStyleNonce);
       }
       if (nunilUseLinkIntegrity) {
@@ -569,33 +558,38 @@ function nunilCheckExternalScriptNonce() {
 }
 
 /**
- * Check if nonce is used for inline <script>
+ * Check if nonce is used for inline <script> and <style>
+ *
+ * The mode comes from the data-nunil-inline attribute of this script, written by the plugin
+ * (inline_scripts_mode, the same for inline scripts and styles). Without it (for example
+ * HTML of an old page cache) a single inline element with the nonce, when needed, is enough.
+ * Until 1.3.x every inline element had to have the nonce when this script ran, at the
+ * start of <head>: one inline content not yet whitelisted (for example during the capture)
+ * stopped the nonce for all the elements added by scripts.
  *
  * @returns {boolean}
  */
 function nunilCheckInlineScriptNonce() {
-  var scriptList = document.querySelectorAll("script:not([src])");
-  return [...scriptList].every(currentValue => {
-    if (!currentValue.hasAttribute("nonce")) {
-      return false;
-    }
-    return true;
-  });
+  if (nunilModes.nunilInline) {
+    return "nonce" === nunilModes.nunilInline;
+  }
+  return null !== document.querySelector("script:not([src])[nonce], style[nonce]");
 }
 
 /**
  * Check if nonce is used for <link>
  *
+ * The mode comes from the data-nunil-style-src attribute of this script (style-src_mode).
+ * Without it, a single <link> with the nonce is enough: until 1.3.x every <link> had to have
+ * it, but the links that load nothing to allow (rel=canonical, preconnect...) never have it.
+ *
  * @returns {boolean}
  */
 function nunilCheckLinkNonce() {
-  var linkList = document.querySelectorAll("link");
-  return [...linkList].every(currentValue => {
-    if (!currentValue.hasAttribute("nonce")) {
-      return false;
-    }
-    return true;
-  });
+  if (nunilModes.nunilStyleSrc) {
+    return "nonce" === nunilModes.nunilStyleSrc;
+  }
+  return null !== document.querySelector("link[nonce]");
 }
 
 /**
@@ -604,13 +598,7 @@ function nunilCheckLinkNonce() {
  * @returns {boolean}
  */
 function nunilCheckStyleNonce() {
-  var styleList = document.querySelectorAll("style");
-  return [...styleList].every(currentValue => {
-    if (!currentValue.hasAttribute("nonce")) {
-      return false;
-    }
-    return true;
-  });
+  return nunilCheckInlineScriptNonce();
 }
 
 /**
@@ -650,7 +638,7 @@ function nunilGetScriptNonce() {
  * @returns {String}
  */
 function nunilMaybeSetStyleNonce(html) {
-  if (nunilStyleNonce && nunilUseStyleNonce) {
+  if (nunilStyleNonce && nunilCheckStyleNonce()) {
     var replacedStyle = html.replace(nunilStyleReg, function(match, args, content) {
       if (false === nunilNonceReg.test(args)) {
         return "<style nonce=\"" + nunilStyleNonce + "\"" + args + ">" + content + "</style>";
@@ -672,7 +660,7 @@ function nunilMaybeSetStyleNonce(html) {
  * @returns {String}
  */
 function nunilMaybeSetLinkNonce(html) {
-  if (nunilStyleNonce && nunilUseLinkNonce) {
+  if (nunilStyleNonce && nunilCheckLinkNonce()) {
     var replacedLink = html.replace(nunilLinkReg, function(match, args) {
       if (false === nunilNonceReg.test(args)) {
         return "<link nonce=\"" + nunilStyleNonce + "\"" + args + ">";
@@ -696,7 +684,7 @@ function nunilMaybeSetScriptNonce(html) {
   if (nunilScriptNonce) {
     var replacedScript = html.replace(nunilScriptReg, function(match, args, content) {
       if (false === nunilNonceReg.test(args)) { // se non c'è già il nonce tra gli args
-        if (false === nunilSrcReg.test(args) && nunilUseInlineScriptNonce) {
+        if (false === nunilSrcReg.test(args) && nunilCheckInlineScriptNonce()) {
           return "<script nonce=\"" + nunilScriptNonce + "\"" + args + ">" + content + "</script>";
         }
         if (nunilSrcReg.test(args) && nunilUseExternalScriptNonce) {

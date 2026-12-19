@@ -236,8 +236,9 @@ async function fixStyle(browser, base, name) {
 	check('style attribute in HTML set with innerHTML applied', '13px' === await computed('attr', 'width'), await computed('attr', 'width'));
 	await page.evaluate(() => { document.getElementById('html').innerHTML = '<script type="text/plain">x</script><b id="after">ok</b>'; });
 	check('<script> in HTML set with innerHTML kept (SRI: no [object Promise])', await page.evaluate(() => null !== document.querySelector('#html script[type="text/plain"]') && null !== document.getElementById('after') && !document.getElementById('html').innerHTML.includes('[object Promise]')), await page.evaluate(() => document.getElementById('html').innerHTML));
+	// Only the <style> not whitelisted of the page is blocked, as on a site during the capture.
 	const V = await page.evaluate(() => window.V.slice());
-	check('no CSP violations', V.length === 0, JSON.stringify(V));
+	check('only the <style> not whitelisted is blocked', V.length === 1 && V[0].startsWith('style-src'), JSON.stringify(V));
 	await page.close();
 }
 

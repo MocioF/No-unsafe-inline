@@ -333,6 +333,9 @@ class No_Unsafe_Inline {
 				);
 				// Moving the script before every other queued script is included.
 				Utils::move_array_element( $wp_scripts->queue, $this->plugin_name . '_fix_setattribute_style', 0 );
+				if ( false === has_filter( 'script_loader_tag', array( self::class, 'add_fix_style_modes' ) ) ) {
+					add_filter( 'script_loader_tag', array( self::class, 'add_fix_style_modes' ), 10, 2 );
+				}
 			}
 
 			/*
@@ -341,6 +344,47 @@ class No_Unsafe_Inline {
 			 * script gives them a real inline style and removes the class: it is not needed.
 			 */
 		}
+	}
+
+	/**
+	 * The modes of the policy, as attributes of the <script> of no-unsafe-inline-fix-style.js
+	 *
+	 * The script gives the nonce to the <style>, <script> and <link> added by other scripts
+	 * only if the policy uses nonces for them. Until 1.3.x it guessed it from the page when it
+	 * ran, at the start of <head>: one <style> without the nonce (for example not yet
+	 * whitelisted) or a <link rel="canonical"> stopped the nonce for the whole page.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed>|null $options The options of the plugin; null to read them.
+	 * @return string The attributes, with a leading space.
+	 */
+	public static function fix_style_modes( $options = null ) {
+		$options = is_array( $options ) ? $options : (array) get_option( 'no-unsafe-inline' );
+		$modes   = array(
+			'data-nunil-inline'     => $options['inline_scripts_mode'] ?? 'nonce',
+			'data-nunil-style-src'  => $options['style-src_mode'] ?? 'nonce',
+			'data-nunil-script-src' => $options['script-src_mode'] ?? 'nonce',
+		);
+		$attributes = '';
+		foreach ( $modes as $name => $mode ) {
+			$attributes .= ' ' . $name . '="' . esc_attr( Utils::safe_strval( $mode ) ) . '"';
+		}
+		return $attributes;
+	}
+
+	/**
+	 * Adds the modes of the policy to the <script> of no-unsafe-inline-fix-style.js
+	 *
+	 * @since 1.4.0
+	 * @param string $tag    The <script> tag.
+	 * @param string $handle The handle of the script.
+	 * @return string
+	 */
+	public static function add_fix_style_modes( $tag, $handle ) {
+		if ( 'no-unsafe-inline_fix_setattribute_style' !== $handle ) {
+			return $tag;
+		}
+		return (string) preg_replace( '/<script(?=[\s>])/', '<script' . self::fix_style_modes(), $tag, 1 );
 	}
 
 	/**

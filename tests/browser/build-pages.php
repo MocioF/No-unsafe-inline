@@ -32,12 +32,15 @@ foreach ( array( 'protect-nonce' => '', 'protect-sha256' => '-sha256' ) as $nuni
 	foreach ( (array) glob( __DIR__ . '/pages/*.html' ) as $nunil_page ) {
 		$nunil_page = (string) $nunil_page;
 		$nunil_html = (string) file_get_contents( $nunil_page );
+		// The modes of the policy on the <script> of fix-style.js, as WordPress prints it.
+		$nunil_html = str_replace( '<script src="/js/no-unsafe-inline-fix-style.js"', '<script' . \NUNIL\includes\No_Unsafe_Inline::fix_style_modes() . ' src="/js/no-unsafe-inline-fix-style.js"', $nunil_html );
 
 		foreach ( array( 'inline_scripts', 'event_handlers', 'external_scripts', 'occurences' ) as $nunil_table ) {
 			$wpdb->query( 'DELETE FROM ' . $wpdb->prefix . 'nunil_' . $nunil_table ); // phpcs:ignore WordPress.DB
 		}
 
-		// Every event handler, inline script, <style> and style attribute of the page is allowed.
+		// Every event handler, inline script, <style> and style attribute of the page is allowed,
+		// except the elements marked with data-not-whitelisted (as a content not yet whitelisted on a site).
 		$nunil_doc = new DOMDocument();
 		libxml_use_internal_errors( true );
 		$nunil_doc->loadHTML( $nunil_html );
@@ -45,6 +48,9 @@ foreach ( array( 'protect-nonce' => '', 'protect-sha256' => '-sha256' ) as $nuni
 		foreach ( $nunil_doc->getElementsByTagName( '*' ) as $nunil_element ) {
 			$nunil_tag = strtolower( $nunil_element->tagName );
 			$nunil_inl = array();
+			if ( $nunil_element->hasAttribute( 'data-not-whitelisted' ) ) {
+				continue;
+			}
 			if ( ( 'script' === $nunil_tag && ! $nunil_element->hasAttribute( 'src' ) ) || 'style' === $nunil_tag ) {
 				$nunil_inl[] = array( 'script' === $nunil_tag ? 'script-src' : 'style-src', $nunil_tag, $nunil_element->textContent, true );
 			}
