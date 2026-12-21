@@ -662,6 +662,46 @@ class No_Unsafe_Inline_Public {
 	}
 
 	/**
+	 * Hooks the processing of the page on the filters of the page caches
+	 *
+	 * Only with a mu-plugin that can process the page once
+	 * (no_unsafe_inline_process_page()): with an older mu-plugin the page
+	 * would be processed twice.
+	 *
+	 * @since 1.4.0
+	 * @access public
+	 * @return void
+	 */
+	public function add_cache_processing_hooks(): void {
+		if ( ! function_exists( 'no_unsafe_inline_process_page' ) ) {
+			return;
+		}
+		foreach ( array_keys( \NUNIL\Nunil_Page_Cache::processing_hooks() ) as $hook ) {
+			// Late: after the other callbacks of the cache on the same filter.
+			add_filter( $hook, array( $this, 'process_in_cache_hook' ), PHP_INT_MAX - 100, 1 );
+		}
+	}
+
+	/**
+	 * Processes the page on a filter of a page cache, before the cache stores it
+	 *
+	 * Only while the mu-plugin flushes the output buffers on shutdown: the page is
+	 * then complete. The mu-plugin does not process it again.
+	 *
+	 * @since 1.4.0
+	 * @access public
+	 * @param mixed $buffer The page, as passed by the cache.
+	 * @return mixed
+	 */
+	public function process_in_cache_hook( $buffer ) {
+		global $nunil_flushing_inner_levels;
+		if ( true !== $nunil_flushing_inner_levels || ! is_string( $buffer ) || ! function_exists( 'no_unsafe_inline_process_page' ) ) {
+			return $buffer;
+		}
+		return no_unsafe_inline_process_page( $buffer );
+	}
+
+	/**
 	 * The <meta http-equiv> with the policy of a Content-Security-Policy header
 	 *
 	 * The directives that are not supported in <meta> (report-uri, report-to,

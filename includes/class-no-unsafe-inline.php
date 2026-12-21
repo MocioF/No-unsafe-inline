@@ -220,6 +220,7 @@ class No_Unsafe_Inline {
 
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'upgrade_db', 9, 0 );
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'nunil_upgrade', 10, 0 );
+		$this->loader->add_action( 'admin_init', $plugin_admin, 'refresh_outdated_muplugin', 11, 0 );
 
 		$this->loader->add_action( 'nunil_upgrade', $plugin_admin, 'update_muplugin', 10, 2 );
 		$this->loader->add_action( 'nunil_upgrade', $plugin_admin, 'add_new_options', 11, 2 );
@@ -270,6 +271,9 @@ class No_Unsafe_Inline {
 
 		// This will output CSP (and Report-To) headers.
 		$this->loader->add_action( 'nunil_output_csp_headers', $plugin_public, 'output_csp_headers', 100, 1 );
+
+		// Processing of the page on the filters of page caches, before they store it.
+		$this->loader->add_action( 'init', $plugin_public, 'add_cache_processing_hooks', PHP_INT_MAX, 0 );
 
 		// This is the main filter hook applied by the mu-plugin.
 		$this->loader->add_filter( 'no_unsafe_inline_final_output', $plugin_public, 'filter_final_output', 10, 1 );

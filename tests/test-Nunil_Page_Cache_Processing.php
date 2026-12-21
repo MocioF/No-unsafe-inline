@@ -1,0 +1,181 @@
+<?php declare(strict_types=1);
+/**
+ * Processing of the page on the filter of a page cache, before the cache stores it.
+ *
+ * A page cache that stores the page in the callback of its own output buffer (W3 Total Cache)
+ * opens it after the one of the mu-plugin: on shutdown the mu-plugin flushes it first, and
+ * the cache stored the page before the plugin processed it.
+ */
+final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
+
+	/**
+	 * The page stored by the simulated cache.
+	 *
+	 * @var string|null
+	 */
+	private $cached = null;
+
+	public static function set_up_before_class(): void {
+		parent::set_up_before_class();
+		if ( ! function_exists( 'no_unsafe_inline_collect_output' ) ) {
+			// The mu-plugin opens its own output buffer when it is loaded.
+			$level = ob_get_level();
+			require_once dirname( __DIR__ ) . '/mu-plugin/no-unsafe-inline-output-buffering.php';
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+		}
+	}
+
+	public function set_up(): void {
+		parent::set_up();
+		\NUNIL\no_unsafe_inline_activate( false );
+		update_option( 'active_plugins', array( 'w3-total-cache/w3-total-cache.php' ) );
+		update_option( 'no-unsafe-inline-tools', array_merge( (array) get_option( 'no-unsafe-inline-tools' ), array( 'enable_protection' => 1 ) ) );
+		update_option(
+			'no-unsafe-inline',
+			array_merge(
+				(array) get_option( 'no-unsafe-inline' ),
+				array(
+					'inline_scripts_mode' => 'sha256',
+					'script-src_mode'     => 'hash',
+					'style-src_mode'      => 'hash',
+					'sri_script'          => 1,
+					'sri_sha256'          => 1,
+				)
+			)
+		);
+		\NUNIL\Nunil_Lib_Db::insert_inl_in_db( 'script-src', 'script', 'var a = 1;', false, true );
+		global $wpdb;
+		$wpdb->query( 'UPDATE ' . $wpdb->prefix . 'nunil_inline_scripts SET whitelist = 1' ); // phpcs:ignore WordPress.DB
+
+		$GLOBALS['nunil_page_processed']        = false;
+		$GLOBALS['nunil_flushing_inner_levels'] = false;
+		$GLOBALS['nunil_csp_meta']              = '';
+		$this->cached                           = null;
+	}
+
+	public function tear_down(): void {
+		global $nunil_fibers;
+		$nunil_fibers = array();
+		remove_all_filters( 'w3tc_processed_content' );
+		remove_all_filters( 'no_unsafe_inline_processing_hooks' );
+		$GLOBALS['nunil_page_processed'] = false;
+		\NUNIL\no_unsafe_inline_deactivate( false );
+		parent::tear_down();
+	}
+
+	/**
+	 * A request with the buffer of the mu-plugin and, inside it, the one of a cache
+	 * that stores the page after the filter w3tc_processed_content.
+	 *
+	 * @return string The page sent to the browser.
+	 */
+	private function request(): string {
+		$level = ob_get_level();
+		ob_start( 'no_unsafe_inline_mu_plugin_callback' );
+		ob_start(
+			function ( $buffer ) {
+				$buffer       = apply_filters( 'w3tc_processed_content', $buffer );
+				$this->cached = $buffer;
+				return $buffer;
+			}
+		);
+		echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>T</title></head><body><script>var a = 1;</script></body></html>';
+		$output = no_unsafe_inline_collect_output();
+		$this->assertSame( $level, ob_get_level(), 'The levels of the mu-plugin and of the cache are closed' );
+		return $output;
+	}
+
+	/**
+	 * Number of <meta> with the policy in a page.
+	 *
+	 * @param string $page The page.
+	 * @return int
+	 */
+	private static function metas( string $page ): int {
+		return substr_count( $page, '<meta http-equiv="Content-Security-Policy"' );
+	}
+
+	private function public_part(): \NUNIL\publc\No_Unsafe_Inline_Public {
+		return new \NUNIL\publc\No_Unsafe_Inline_Public( 'no-unsafe-inline', NO_UNSAFE_INLINE_VERSION );
+	}
+
+	public function test_the_cache_stores_the_processed_page(): void {
+		$this->public_part()->add_cache_processing_hooks();
+		$output = $this->request();
+
+		$this->assertIsString( $this->cached );
+		$this->assertSame( 1, self::metas( (string) $this->cached ), 'The cached page has the policy' );
+		$hash = base64_encode( hash( 'sha256', 'var a = 1;', true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+		$this->assertStringContainsString( "&#039;sha256-{$hash}&#039;", (string) $this->cached );
+		$this->assertSame( $this->cached, $output, 'Processed once: the mu-plugin sends the page of the cache' );
+	}
+
+	public function test_without_the_hook_the_cache_stores_the_original_page(): void {
+		$output = $this->request();
+		$this->assertSame( 0, self::metas( (string) $this->cached ), 'Before the fix' );
+		$this->assertSame( 1, self::metas( $output ), 'The response is processed anyway' );
+	}
+
+	public function test_the_hook_does_nothing_outside_the_flush_of_the_mu_plugin(): void {
+		$page = '<!DOCTYPE html><html><head></head><body></body></html>';
+		$this->assertSame( $page, $this->public_part()->process_in_cache_hook( $page ) );
+		$this->assertFalse( $GLOBALS['nunil_page_processed'] );
+		$this->assertSame( array( 'x' ), $this->public_part()->process_in_cache_hook( array( 'x' ) ), 'Not a page' );
+	}
+
+	public function test_the_page_is_processed_once(): void {
+		$page  = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>var a = 1;</script></body></html>';
+		$first = no_unsafe_inline_process_page( $page );
+		$this->assertSame( 1, self::metas( $first ) );
+		$this->assertSame( $first, no_unsafe_inline_process_page( $first ), 'The second call returns the page unchanged' );
+	}
+
+	public function test_processing_hooks_and_their_filter(): void {
+		$this->assertSame( array( 'w3tc_processed_content' => 'W3 Total Cache' ), \NUNIL\Nunil_Page_Cache::processing_hooks() );
+
+		add_filter(
+			'no_unsafe_inline_processing_hooks',
+			function ( $hooks ) {
+				$hooks['my_cache_before_store'] = 'My cache';
+				$hooks['']                      = 'Not a filter';
+				return $hooks;
+			}
+		);
+		$this->assertSame(
+			array(
+				'w3tc_processed_content' => 'W3 Total Cache',
+				'my_cache_before_store'  => 'My cache',
+			),
+			\NUNIL\Nunil_Page_Cache::processing_hooks()
+		);
+		$this->public_part()->add_cache_processing_hooks();
+		$this->assertNotFalse( has_filter( 'my_cache_before_store' ) );
+	}
+
+	public function test_an_outdated_mu_plugin_is_copied_again(): void {
+		$mu_dir = ( defined( 'WPMU_PLUGIN_DIR' ) && defined( 'WPMU_PLUGIN_URL' ) ) ? WPMU_PLUGIN_DIR : trailingslashit( WP_CONTENT_DIR ) . 'mu-plugins';
+		$dest   = untrailingslashit( $mu_dir ) . '/no-unsafe-inline-output-buffering.php';
+		if ( ! \NUNIL\Nunil_Manage_Muplugin::is_nunil_muplugin_installed() ) {
+			\NUNIL\Nunil_Manage_Muplugin::toggle_nunil_muplugin_installation();
+		}
+		$this->assertFalse( \NUNIL\Nunil_Manage_Muplugin::is_nunil_muplugin_outdated() );
+
+		file_put_contents( $dest, "<?php\n// An older mu-plugin.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$this->assertTrue( \NUNIL\Nunil_Manage_Muplugin::is_nunil_muplugin_outdated() );
+
+		$plugin = new \NUNIL\includes\No_Unsafe_Inline();
+		$admin  = new \NUNIL\admin\No_Unsafe_Inline_Admin( $plugin->get_plugin_name(), $plugin->get_version(), $plugin->get_managed_directives() );
+		$admin->refresh_outdated_muplugin();
+		$this->assertTrue( \NUNIL\Nunil_Manage_Muplugin::is_nunil_muplugin_outdated(), 'Only for administrators' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+		$admin->refresh_outdated_muplugin();
+		$this->assertFalse( \NUNIL\Nunil_Manage_Muplugin::is_nunil_muplugin_outdated() );
+		$this->assertFileEquals( NO_UNSAFE_INLINE_PLUGIN_DIR . '/mu-plugin/no-unsafe-inline-output-buffering.php', $dest );
+	}
+}

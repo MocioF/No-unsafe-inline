@@ -39,6 +39,28 @@ class Nunil_Manage_Muplugin {
 	}
 
 	/**
+	 * Checks if the installed mu-plugin differs from the one of the plugin
+	 *
+	 * The mu-plugin is copied again on update (nunil_upgrade), when the version changes:
+	 * a development version, or files copied by hand, can leave an older mu-plugin.
+	 *
+	 * @since 1.4.0
+	 * @return bool True if the mu-plugin is installed and differs from the one of the plugin.
+	 */
+	public static function is_nunil_muplugin_outdated() {
+		if ( ! self::is_nunil_muplugin_installed() ) {
+			return false;
+		}
+		$mu_dir = ( defined( 'WPMU_PLUGIN_DIR' ) && defined( 'WPMU_PLUGIN_URL' ) ) ? WPMU_PLUGIN_DIR : trailingslashit( WP_CONTENT_DIR ) . 'mu-plugins';
+		$source = NO_UNSAFE_INLINE_PLUGIN_DIR . '/mu-plugin/no-unsafe-inline-output-buffering.php';
+		$dest   = untrailingslashit( $mu_dir ) . '/no-unsafe-inline-output-buffering.php';
+		if ( ! is_readable( $source ) || ! is_readable( $dest ) ) {
+			return false;
+		}
+		return md5_file( $source ) !== md5_file( $dest );
+	}
+
+	/**
 	 * Toggles muplugin installation.
 	 *
 	 * @since 1.0.0

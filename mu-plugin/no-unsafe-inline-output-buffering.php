@@ -33,88 +33,8 @@ add_action(
 		add_action(
 			'shutdown',
 			function () {
-				$final = '';
-
-				/* @var string $nunil_csp_meta The <meta> to inject in page. */
-				global $nunil_csp_meta;
-				$nunil_csp_meta = '';
-
-				/**
-				 * We'll need to get the number of ob levels we're in, so that
-				 * we can iterate over each, collecting that buffer's output
-				 * into the final output.
-				 */
-				$levels = ob_get_level();
-				
-				/**
-				 * With output_buffering turned on, there will be one more level managed
-				 * by "default output handler" upper in the stack.
-				 * Some plugins can open an output buffering level with
-				 * ob_start( 'callback') trusting that the callback will be executed to
-				 * modify the output before it is sent to the browser.
-				 * Those level will be lower in the stack than this mu-plugin's
-				 * buffering level.
-				 * Callbacks are executed only on ob_flush() and not on ob_get_clean().
-				 * If we capture and destroy these buffering levels with ob_get_clean()
-				 * those callbacks will never been called and the output captured and
-				 * modified by this mu-plugin could be different from the real output
-				 * that would have been sent to the browser with the mu-plugin not in
-				 * place.
-				 * So we need to flush the levels that are down in the stack untill we
-				 * reach our ob_level and then capture its content with
-				 * ob_get_contents() to manipulate it.
-				 * To catch this mu-plugin's buffering level, we open it with a specific
-				 * callback that doesn't do anything, ut allows us to locate it in the
-				 * stack pile by its name.
-				 *
-				 * The for loop loops ob levels from the more internal one (when $i = 0)
-				 * to the more external one.
-				 * We calculate the $i value of our buffering level and then we flush
-				 * all lower levels before capturing and modifying output.
-				 *
-				 * Not calling ob_get_clean on upper levels will respect the use of such
-				 * a mechanics in another eventual mu-plugin that could open a buffer
-				 * before this one (that will result in a level upper in the stack than
-				 * the one opened by this mu-plugin).
-				 *
-				 * When PHP output_buffering is off and no other buffer was opened
-				 * before this mu-plugin, our level is the outermost one ($key = 0):
-				 * it has to be captured too, so $key is compared with null and not
-				 * evaluated as a boolean.
-				 */
-
-				$key = no_unsafe_inline_search_by_name( 'no_unsafe_inline_mu_plugin_callback' );
-
-				if ( null !== $key ) {
-					for ( $i = ( $levels - 1 ); $i >= $key; $i-- ) {
-						if ( $i !== $key ) {
-							ob_end_flush();
-						} else {
-							$final .= (string) ob_get_clean();
-						}
-					}
-				}
-				$tools = (array) get_option( 'no-unsafe-inline-tools' );
-				if ( ( isset( $tools['test_policy'] ) && 1 === $tools['test_policy'] ) ||
-					( isset( $tools['enable_protection'] ) && 1 === $tools['enable_protection'] ) ||
-					( isset( $tools['capture_enabled'] ) && 1 === $tools['capture_enabled'] )
-				) {
-					/**
-					 * Apply any filters to the final output
-					 */
-					$manipulated = apply_filters( 'no_unsafe_inline_final_output', $final );
-
-					do_action( 'nunil_output_csp_headers', $manipulated );
-
-					/**
-					 * Inject meta http-equiv="Content-Security-Policy" if variable is set
-					 */
-					$manipulated = apply_filters( 'no_unsafe_inline_meta_injector', $manipulated );
-				} else {
-					$manipulated = $final;
-				}
-				// phpcs:ignore
-				echo $manipulated;
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo no_unsafe_inline_collect_output();
 				no_unsafe_inline_run_deferred_jobs();
 			},
 			200 // This huge value tries to execute this action after all actions added to the shutdown hook.
@@ -122,6 +42,128 @@ add_action(
 	},
 	10
 );
+
+/**
+ * Collects the output of the WordPress process and processes it
+ *
+ * Called on shutdown. Returns the page to send to the browser.
+ *
+ * @since 1.4.0
+ * @return string
+ */
+function no_unsafe_inline_collect_output() {
+	global $nunil_flushing_inner_levels;
+
+	$final = '';
+
+	/**
+	 * We'll need to get the number of ob levels we're in, so that
+	 * we can iterate over each, collecting that buffer's output
+	 * into the final output.
+	 */
+	$levels = ob_get_level();
+
+	/**
+	 * With output_buffering turned on, there will be one more level managed
+	 * by "default output handler" upper in the stack.
+	 * Some plugins can open an output buffering level with
+	 * ob_start( 'callback') trusting that the callback will be executed to
+	 * modify the output before it is sent to the browser.
+	 * Those level will be lower in the stack than this mu-plugin's
+	 * buffering level.
+	 * Callbacks are executed only on ob_flush() and not on ob_get_clean().
+	 * If we capture and destroy these buffering levels with ob_get_clean()
+	 * those callbacks will never been called and the output captured and
+	 * modified by this mu-plugin could be different from the real output
+	 * that would have been sent to the browser with the mu-plugin not in
+	 * place.
+	 * So we need to flush the levels that are down in the stack untill we
+	 * reach our ob_level and then capture its content with
+	 * ob_get_contents() to manipulate it.
+	 * To catch this mu-plugin's buffering level, we open it with a specific
+	 * callback that doesn't do anything, ut allows us to locate it in the
+	 * stack pile by its name.
+	 *
+	 * The for loop loops ob levels from the more internal one (when $i = 0)
+	 * to the more external one.
+	 * We calculate the $i value of our buffering level and then we flush
+	 * all lower levels before capturing and modifying output.
+	 *
+	 * Not calling ob_get_clean on upper levels will respect the use of such
+	 * a mechanics in another eventual mu-plugin that could open a buffer
+	 * before this one (that will result in a level upper in the stack than
+	 * the one opened by this mu-plugin).
+	 *
+	 * When PHP output_buffering is off and no other buffer was opened
+	 * before this mu-plugin, our level is the outermost one ($key = 0):
+	 * it has to be captured too, so $key is compared with null and not
+	 * evaluated as a boolean.
+	 */
+
+	$key = no_unsafe_inline_search_by_name( 'no_unsafe_inline_mu_plugin_callback' );
+
+	if ( null !== $key ) {
+		/*
+		 * While the inner levels are flushed, a page cache that stores the page in the
+		 * callback of its own buffer can let the plugin process the page before storing
+		 * it (no_unsafe_inline_process_page(), called by the plugin on a filter of the
+		 * cache): the cached page then has the policy too.
+		 */
+		$nunil_flushing_inner_levels = true;
+		for ( $i = ( ob_get_level() - 1 ); $i >= $key; $i-- ) {
+			if ( $i !== $key ) {
+				ob_end_flush();
+			} else {
+				$nunil_flushing_inner_levels = false;
+				$final                      .= (string) ob_get_clean();
+			}
+		}
+		$nunil_flushing_inner_levels = false;
+	}
+
+	return no_unsafe_inline_process_page( $final );
+}
+
+/**
+ * Processes the page once: policy, manipulation of the HTML, <meta> with the policy
+ *
+ * The page is processed only once in a request: on shutdown, or before, on a filter
+ * of a page cache that passes the final HTML just before storing it. The second
+ * call returns the page unchanged.
+ *
+ * @since 1.4.0
+ * @param string $final The page.
+ * @return string The processed page.
+ */
+function no_unsafe_inline_process_page( $final ) {
+	/* @var string $nunil_csp_meta The <meta> to inject in page. */
+	global $nunil_csp_meta, $nunil_page_processed;
+
+	if ( true === $nunil_page_processed ) {
+		return $final;
+	}
+	$nunil_page_processed = true;
+	$nunil_csp_meta       = '';
+
+	$tools = (array) get_option( 'no-unsafe-inline-tools' );
+	if ( ( isset( $tools['test_policy'] ) && 1 === $tools['test_policy'] ) ||
+		( isset( $tools['enable_protection'] ) && 1 === $tools['enable_protection'] ) ||
+		( isset( $tools['capture_enabled'] ) && 1 === $tools['capture_enabled'] )
+	) {
+		/**
+		 * Apply any filters to the final output
+		 */
+		$manipulated = apply_filters( 'no_unsafe_inline_final_output', $final );
+
+		do_action( 'nunil_output_csp_headers', $manipulated );
+
+		/**
+		 * Inject meta http-equiv="Content-Security-Policy" if variable is set
+		 */
+		return apply_filters( 'no_unsafe_inline_meta_injector', $manipulated );
+	}
+	return $final;
+}
 
 /**
  * Callback of the ob_start

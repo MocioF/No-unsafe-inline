@@ -18,6 +18,8 @@
 
 namespace NUNIL;
 
+use NUNIL\Nunil_Lib_Utils as Utils;
+
 /**
  * Detection of page caches
  *
@@ -101,6 +103,45 @@ class Nunil_Page_Cache {
 		// A callback may return something else than an array of strings.
 		$filtered = (array) $filtered;
 		return array_values( array_map( array( Nunil_Lib_Utils::class, 'safe_strval' ), $filtered ) );
+	}
+
+	/**
+	 * Filters of page caches that pass the final HTML just before storing it
+	 *
+	 * The plugin processes the page on these filters, while the mu-plugin flushes
+	 * the output buffers on shutdown: a cache that stores the page in the callback
+	 * of its own output buffer (opened after the one of the mu-plugin) would store
+	 * it before the plugin has processed it. Each filter has to receive and return
+	 * the HTML of the page, after all the changes of the cache (minification,
+	 * lazy loading, CDN) and before storing it.
+	 *
+	 * @return array<string, string> Name of the filter => name of the cache.
+	 */
+	public static function processing_hooks() {
+		$hooks = array(
+			// Generic_Plugin::ob_callback(), applied just before the page cache.
+			'w3tc_processed_content' => 'W3 Total Cache',
+		);
+		/**
+		 * Filters the filters of page caches on which the plugin processes the page.
+		 *
+		 * Add the filter of a page cache that passes the final HTML of the page
+		 * just before storing it, after all its other changes. Add it before the
+		 * init action (for example in a mu-plugin).
+		 *
+		 * @since 1.4.0
+		 * @param mixed $hooks Name of the filter => name of the cache (array<string, string>).
+		 */
+		$filtered = apply_filters( 'no_unsafe_inline_processing_hooks', $hooks );
+		$result   = array();
+		if ( is_array( $filtered ) ) {
+			foreach ( $filtered as $hook => $cache ) {
+				if ( is_string( $hook ) && '' !== $hook ) {
+					$result[ $hook ] = Utils::safe_strval( $cache );
+				}
+			}
+		}
+		return $result;
 	}
 
 	/**

@@ -784,7 +784,7 @@ class Nunil_Admin_Help_Tabs {
 			. '<p>'
 			. esc_html__( 'With a page cache use a hash: a cached page keeps the nonces of the response that created it, so they do not match the policy of a new response, or, if the policy is cached too, every visitor receives the same nonce. The page of the plugin warns you when it finds a page cache and nonces are in use.', 'no-unsafe-inline' ) . ' '
 			. esc_html__( 'Many page caches serve the cached pages without the policy header: with a page cache and without nonces, the plugin also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page. A policy in <meta> cannot contain report-uri, report-to, frame-ancestors and sandbox, and cannot be report-only.', 'no-unsafe-inline' ) . ' '
-			. esc_html__( 'Some caches store the page before the plugin processes it: the "Check page cache" button, in the Tools tab, requests the home page as an anonymous visitor and tells whether the cached pages reach the visitors with the policy.', 'no-unsafe-inline' )
+			. esc_html__( 'Some caches store the page before the plugin processes it: with W3 Total Cache the plugin processes the page just before the cache stores it (filter no_unsafe_inline_processing_hooks for other caches). The "Check page cache" button, in the Tools tab, requests the home page as an anonymous visitor and tells whether the cached pages reach the visitors with the policy.', 'no-unsafe-inline' )
 			. '</p>';
 
 		$content['nunil-misc'] = '<h1>' . esc_html__( 'Misc Options', 'no-unsafe-inline' ) . '</h1>'

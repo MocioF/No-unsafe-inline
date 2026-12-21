@@ -224,6 +224,28 @@ class No_Unsafe_Inline_Admin {
 	}
 
 	/**
+	 * Copies the mu-plugin again if it differs from the one of the plugin
+	 *
+	 * Hooked on admin_init: covers the updates that keep the version (development
+	 * versions, files copied by hand), not seen by nunil_upgrade.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function refresh_outdated_muplugin(): void {
+		if ( ! current_user_can( 'manage_options' ) || ! \NUNIL\Nunil_Manage_Muplugin::is_nunil_muplugin_outdated() ) {
+			return;
+		}
+		try {
+			\NUNIL\Nunil_Manage_Muplugin::toggle_nunil_muplugin_installation();
+			\NUNIL\Nunil_Manage_Muplugin::toggle_nunil_muplugin_installation();
+			Log::info( esc_html__( 'The mu-plugin of No unsafe-inline was different from the one of the plugin: it has been copied again.', 'no-unsafe-inline' ) );
+		} catch ( \NUNIL\Nunil_Exception $ex ) {
+			$ex->logexception();
+		}
+	}
+
+	/**
 	 * Adds new options to the database
 	 *
 	 * This method is hooked on nunil_upgrade.
