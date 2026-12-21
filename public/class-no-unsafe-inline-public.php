@@ -303,7 +303,7 @@ class No_Unsafe_Inline_Public {
 			$base_src = (array) get_option( 'no-unsafe-inline-base-rule' );
 
 			foreach ( $base_src as $directive => $base_sources ) {
-				$dir     = str_replace( '_base_rule', '', $directive );
+				$dir = str_replace( '_base_rule', '', $directive );
 				// Directives removed from CSP3 (prefetch-src) are not emitted, whatever the options saved.
 				if ( in_array( $dir, \NUNIL\includes\No_Unsafe_Inline::REMOVED_DIRECTIVES, true ) ) {
 					continue;

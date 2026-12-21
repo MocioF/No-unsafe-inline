@@ -1776,10 +1776,10 @@ class Nunil_Lib_Db {
 		if ( array() === $missing ) {
 			return array();
 		}
-		$sql  = 'SELECT `ID`, `src_attrib` FROM ' . self::external_scripts_table()
+		$sql    = 'SELECT `ID`, `src_attrib` FROM ' . self::external_scripts_table()
 			. ' WHERE `whitelist` = 1 AND LOWER( `tagname` ) = \'script\' AND `directive` IN ( \'script-src\', \'script-src-elem\' ) AND '
 			. implode( ' AND ', $missing ) . ' ORDER BY `src_attrib`';
-		$rows = $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- no user input in the query.
+		$rows   = $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- no user input in the query.
 		$result = array();
 		if ( is_array( $rows ) ) {
 			foreach ( $rows as $row ) {

@@ -368,8 +368,8 @@ class No_Unsafe_Inline {
 	 * @return string The attributes, with a leading space.
 	 */
 	public static function fix_style_modes( $options = null ) {
-		$options = is_array( $options ) ? $options : (array) get_option( 'no-unsafe-inline' );
-		$modes   = array(
+		$options    = is_array( $options ) ? $options : (array) get_option( 'no-unsafe-inline' );
+		$modes      = array(
 			'data-nunil-inline'     => $options['inline_scripts_mode'] ?? 'nonce',
 			'data-nunil-style-src'  => $options['style-src_mode'] ?? 'nonce',
 			'data-nunil-script-src' => $options['script-src_mode'] ?? 'nonce',
