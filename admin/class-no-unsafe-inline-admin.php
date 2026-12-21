@@ -2659,8 +2659,8 @@ class No_Unsafe_Inline_Admin {
 	public function page_cache_notice(): string {
 		$notice = '';
 		$last   = \NUNIL\Nunil_Page_Cache_Check::last();
-		if ( \NUNIL\Nunil_Page_Cache_Check::is_problem( $last ) && null !== $last ) {
-			$notice = '<div class="notice notice-error nunil-page-cache-check-notice"><p><strong>No unsafe-inline</strong>: '
+		if ( \NUNIL\Nunil_Page_Cache_Check::is_problem( $last ) && null !== $last && ! $this->is_notice_dismissed( 'page-cache-check', 'check:' . $last['time'] ) ) {
+			$notice = '<div class="notice notice-error is-dismissible nunil-page-cache-check-notice"' . $this->dismiss_attributes( 'page-cache-check', 'check:' . $last['time'] ) . '><p><strong>No unsafe-inline</strong>: '
 				. sprintf(
 					// translators: %1$s is a date and time, %2$s is an address.
 					esc_html__( 'Check of the page cache (%1$s, %2$s):', 'no-unsafe-inline' ),
@@ -2687,8 +2687,12 @@ class No_Unsafe_Inline_Admin {
 		}
 		$caches = \NUNIL\Nunil_Page_Cache::detect();
 		$last   = \NUNIL\Nunil_Page_Cache_Check::last();
-		$found  = null !== $last && in_array( $last['status'], array( 'repeated_nonce', 'cached_without_policy' ), true );
-		if ( array() === $caches && ! $found ) {
+		$found  = ( null !== $last && in_array( $last['status'], array( 'repeated_nonce', 'cached_without_policy' ), true ) ) ? $last['status'] : '';
+		if ( array() === $caches && '' === $found ) {
+			return '';
+		}
+		$signature = $this->page_cache_notice_signature( $options, $caches, $found );
+		if ( $this->is_notice_dismissed( 'page-cache', $signature ) ) {
 			return '';
 		}
 		$tools  = (array) get_option( 'no-unsafe-inline-tools', array() );
@@ -2721,7 +2725,7 @@ class No_Unsafe_Inline_Admin {
 			. ' <a href="' . esc_url( admin_url( 'options-general.php?page=no-unsafe-inline&tab=settings' ) ) . '">' . esc_html__( 'Change the settings by hand', 'no-unsafe-inline' ) . '</a>'
 			. '</form>';
 
-		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' nunil-page-cache-notice"><p><strong>No unsafe-inline</strong>: ' . $message . '</p>'
+		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' is-dismissible nunil-page-cache-notice"' . $this->dismiss_attributes( 'page-cache', $signature ) . '><p><strong>No unsafe-inline</strong>: ' . $message . '</p>'
 			. '<p>' . $consequences . '</p>'
 			. $this->scripts_without_hash_list( $missing, esc_html__( 'These whitelisted external scripts have no hash: with hashes they would be blocked. Select them in the External scripts tab and use the Rehash action:', 'no-unsafe-inline' ) )
 			. '<p>' . $form . '</p></div>';
@@ -2748,7 +2752,7 @@ class No_Unsafe_Inline_Admin {
 		if ( array() !== $missing ) {
 			$steps .= '<li>' . esc_html__( 'Use the Rehash action for the scripts without a hash listed below.', 'no-unsafe-inline' ) . '</li>';
 		}
-		return '<div class="notice notice-success nunil-hashes-enabled-notice"><p><strong>No unsafe-inline</strong>: '
+		return '<div class="notice notice-success is-dismissible nunil-hashes-enabled-notice"><p><strong>No unsafe-inline</strong>: '
 			. sprintf(
 				// translators: %s is an algorithm (sha256, sha384 or sha512).
 				esc_html__( 'The policy now uses hashes: %s for inline scripts and styles, hashes with Subresource Integrity for external scripts; external styles are allowed by their host. To go back to nonces, change the modes in the Settings tab.', 'no-unsafe-inline' ),
@@ -2794,6 +2798,106 @@ class No_Unsafe_Inline_Admin {
 			) . '</li>';
 		}
 		return '<p>' . $intro . '</p><ul class="nunil-scripts-without-hash">' . $items . '</ul>';
+	}
+
+	/**
+	 * Name of the user option with the dismissed notices
+	 *
+	 * A user option: per site in a multisite network.
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const DISMISSED_NOTICES = 'nunil_dismissed_notices';
+
+	/**
+	 * Notices that can be dismissed
+	 *
+	 * @since 1.4.0
+	 * @var array<string>
+	 */
+	const DISMISSIBLE_NOTICES = array( 'page-cache', 'page-cache-check' );
+
+	/**
+	 * The signature of the situation shown by the notice about nonces and page caches
+	 *
+	 * A dismissed notice appears again when the signature changes: another cache, other
+	 * modes, a new check that finds the problem.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed>  $options The options of the plugin.
+	 * @param array<string> $caches  The page caches found.
+	 * @param string        $check   The status of the last check, if it found the problem.
+	 * @return string
+	 */
+	private function page_cache_notice_signature( $options, $caches, $check ): string {
+		sort( $caches );
+		$modes = array();
+		foreach ( array( 'inline_scripts_mode', 'script-src_mode', 'style-src_mode' ) as $mode ) {
+			$modes[] = Utils::safe_strval( $options[ $mode ] ?? '' );
+		}
+		return md5( (string) wp_json_encode( array( $caches, $modes, $check ) ) );
+	}
+
+	/**
+	 * True if the current user dismissed a notice with this signature
+	 *
+	 * @since 1.4.0
+	 * @param string $notice    The notice.
+	 * @param string $signature The signature of the situation shown by the notice.
+	 * @return bool
+	 */
+	private function is_notice_dismissed( $notice, $signature ): bool {
+		$dismissed = get_user_option( self::DISMISSED_NOTICES );
+		return is_array( $dismissed ) && isset( $dismissed[ $notice ] ) && $signature === $dismissed[ $notice ];
+	}
+
+	/**
+	 * The attributes of a notice that the plugin remembers as dismissed
+	 *
+	 * @since 1.4.0
+	 * @param string $notice    The notice.
+	 * @param string $signature The signature of the situation shown by the notice.
+	 * @return string
+	 */
+	private function dismiss_attributes( $notice, $signature ): string {
+		return ' data-nunil-notice="' . esc_attr( $notice ) . '" data-nunil-signature="' . esc_attr( $signature ) . '" data-nunil-nonce="' . esc_attr( wp_create_nonce( 'nunil_dismiss_notice' ) ) . '"';
+	}
+
+	/**
+	 * Remembers a dismissed notice, for the current user
+	 * Called by ajax
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function dismiss_notice(): void {
+		check_ajax_referer( 'nunil_dismiss_notice', 'nonce' );
+		$this->die_if_user_cannot_manage_options();
+		$notice    = isset( $_POST['notice'] ) ? sanitize_key( Utils::safe_strval( $_POST['notice'] ) ) : '';
+		$signature = isset( $_POST['signature'] ) ? sanitize_text_field( Utils::safe_strval( wp_unslash( $_POST['signature'] ) ) ) : '';
+		if ( ! in_array( $notice, self::DISMISSIBLE_NOTICES, true ) || '' === $signature ) {
+			wp_send_json_error( null, 400 );
+		}
+		$this->remember_dismissed_notice( $notice, $signature );
+		wp_send_json_success();
+	}
+
+	/**
+	 * Stores a dismissed notice in the user option
+	 *
+	 * @since 1.4.0
+	 * @param string $notice    The notice.
+	 * @param string $signature The signature of the situation shown by the notice.
+	 * @return void
+	 */
+	public function remember_dismissed_notice( $notice, $signature ): void {
+		$dismissed = get_user_option( self::DISMISSED_NOTICES );
+		if ( ! is_array( $dismissed ) ) {
+			$dismissed = array();
+		}
+		$dismissed[ $notice ] = $signature;
+		update_user_option( get_current_user_id(), self::DISMISSED_NOTICES, $dismissed );
 	}
 
 	/**

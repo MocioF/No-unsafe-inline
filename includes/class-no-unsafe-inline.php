@@ -244,6 +244,7 @@ class No_Unsafe_Inline {
 		$this->loader->add_action( 'wp_ajax_nunil_prune_database', $plugin_admin, 'prune_database' );
 		$this->loader->add_action( 'wp_ajax_nunil_check_page_cache', $plugin_admin, 'check_page_cache' );
 		$this->loader->add_action( 'admin_post_nunil_use_hashes', $plugin_admin, 'use_hashes' );
+		$this->loader->add_action( 'wp_ajax_nunil_dismiss_notice', $plugin_admin, 'dismiss_notice' );
 		$this->loader->add_action( 'wp_ajax_health-check-nunil-page-cache', $plugin_admin, 'site_health_page_cache_ajax' );
 		$this->loader->add_filter( 'site_status_tests', $plugin_admin, 'add_site_health_tests' );
 		$this->loader->add_action( 'wp_ajax_nunil_test_classifier', $plugin_admin, 'test_classifier' );

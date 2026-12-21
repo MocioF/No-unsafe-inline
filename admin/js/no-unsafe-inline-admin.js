@@ -1428,6 +1428,19 @@ jQuery(document).ready(function ($) {
     }
   );
 
+  // Remembers the notices of the plugin dismissed by the user (button added by WordPress).
+  $(document).on("click", ".notice[data-nunil-notice] .notice-dismiss",
+    function () {
+      var notice = $(this).closest(".notice");
+      $.post(nunil_object.ajax_url, {
+        action: "nunil_dismiss_notice",
+        nonce: notice.attr("data-nunil-nonce"),
+        notice: notice.attr("data-nunil-notice"),
+        signature: notice.attr("data-nunil-signature")
+      });
+    }
+  );
+
   // Confirm of the "Use hashes" button when whitelisted external scripts have no hash.
   $("form.nunil-use-hashes-form").on("submit",
     function (e) {

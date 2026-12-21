@@ -68,6 +68,9 @@ function no_unsafe_inline_uninstall_plugin() {
 	}
 	// Not autoloaded, so not in wp_load_alloptions().
 	delete_option( 'no-unsafe-inline_page_cache_check' );
+	// Notices dismissed by the users (user options of this site).
+	global $wpdb;
+	delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'nunil_dismissed_notices', '', true );
 
 	// let's drop the tables.
 	$tables_name = array(
