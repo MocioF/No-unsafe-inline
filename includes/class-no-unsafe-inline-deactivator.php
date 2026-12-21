@@ -84,6 +84,7 @@ class No_Unsafe_Inline_Deactivator {
 						'no-unsafe-inline-base-rule',
 						'no-unsafe-inline-global-settings',
 						'no-unsafe-inline_db_version',
+						'no-unsafe-inline_page_cache_check',
 					);
 
 					foreach ( $plugin_options as $setting_name ) {

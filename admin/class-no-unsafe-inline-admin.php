@@ -2635,6 +2635,30 @@ class No_Unsafe_Inline_Admin {
 	 * @return string The escaped HTML of the notice, or an empty string.
 	 */
 	public function page_cache_notice(): string {
+		$notice = '';
+		$last   = \NUNIL\Nunil_Page_Cache_Check::last();
+		if ( \NUNIL\Nunil_Page_Cache_Check::is_problem( $last ) && null !== $last ) {
+			$notice = '<div class="notice notice-error nunil-page-cache-check-notice"><p><strong>No unsafe-inline</strong>: '
+				. sprintf(
+					// translators: %1$s is a date and time, %2$s is an address.
+					esc_html__( 'Check of the page cache (%1$s, %2$s):', 'no-unsafe-inline' ),
+					esc_html( Utils::safe_strval( wp_date( Utils::safe_strval( get_option( 'date_format' ) ) . ' ' . Utils::safe_strval( get_option( 'time_format' ) ), $last['time'] ) ) ),
+					esc_html( $last['url'] )
+				)
+				. ' ' . \NUNIL\Nunil_Page_Cache_Check::message( $last )
+				. ' ' . esc_html__( 'Run the check again from the Tools tab after changing the settings.', 'no-unsafe-inline' )
+				. '</p></div>';
+		}
+		return $notice . $this->page_cache_nonce_notice();
+	}
+
+	/**
+	 * The notice about nonces and a detected page cache, if needed
+	 *
+	 * @since 1.4.0
+	 * @return string The escaped HTML of the notice, or an empty string.
+	 */
+	private function page_cache_nonce_notice(): string {
 		$options = (array) get_option( 'no-unsafe-inline', array() );
 		if ( ! \NUNIL\Nunil_Page_Cache::uses_nonces( $options ) ) {
 			return '';
@@ -2653,7 +2677,8 @@ class No_Unsafe_Inline_Admin {
 			esc_html( implode( ', ', $caches ) )
 		) . ' ' . esc_html__( 'A cached page keeps the nonces of the request that created it: they do not match the policy of a new response, so scripts and styles are blocked, or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.', 'no-unsafe-inline' )
 		. ' ' . esc_html__( 'Moreover, many page caches serve the cached pages without the policy header.', 'no-unsafe-inline' )
-		. ' ' . esc_html__( 'Choose a hash (sha256, sha384 or sha512) as inline script mode and "hash" for external scripts and styles: the plugin then also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page. Otherwise, exclude from the cache the pages protected by the plugin.', 'no-unsafe-inline' );
+		. ' ' . esc_html__( 'Choose a hash (sha256, sha384 or sha512) as inline script mode and "hash" for external scripts and styles: the plugin then also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page. Otherwise, exclude from the cache the pages protected by the plugin.', 'no-unsafe-inline' )
+		. ' ' . esc_html__( 'The check of the page cache, in the Tools tab, shows whether the cached pages reach the visitors with the policy.', 'no-unsafe-inline' );
 
 		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' nunil-page-cache-notice"><p><strong>No unsafe-inline</strong>: ' . $message . '</p></div>';
 	}
@@ -2753,6 +2778,107 @@ class No_Unsafe_Inline_Admin {
 		}
 
 		wp_die();
+	}
+
+	/**
+	 * Runs the check of the page cache
+	 * Called by ajax
+	 *
+	 * @since 1.4.0
+	 * @access public
+	 * @return void
+	 */
+	public function check_page_cache(): void {
+		if ( ! (
+		isset( $_REQUEST['nonce'] )
+		&& wp_verify_nonce( sanitize_key( Utils::safe_strval( $_REQUEST['nonce'] ) ), 'nunil_check_page_cache' )
+		) ) {
+			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
+		}
+		$this->die_if_user_cannot_manage_options();
+
+		$check = \NUNIL\Nunil_Page_Cache_Check::run();
+
+		$result_string = '<br><b> --- ' . esc_html__( 'Check of the page cache', 'no-unsafe-inline' ) . ' --- </b><br>'
+			. esc_html( $check['url'] ) . '<br>'
+			. \NUNIL\Nunil_Page_Cache_Check::message( $check ) . '<br>';
+
+		Log::info( esc_html__( 'Checked the page cache at the user\'s request', 'no-unsafe-inline' ) . ': ' . $check['status'] );
+
+		wp_send_json(
+			array(
+				'type'    => 'success',
+				'status'  => $check['status'],
+				'problem' => \NUNIL\Nunil_Page_Cache_Check::is_problem( $check ),
+				'report'  => $result_string,
+			)
+		);
+	}
+
+	/**
+	 * Adds the check of the page cache to Site Health
+	 *
+	 * An asynchronous test: it requests the home page three times.
+	 *
+	 * @since 1.4.0
+	 * @param array<string, array<string, mixed>> $tests The tests of Site Health.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function add_site_health_tests( $tests ) {
+		$tests['async']['nunil-page-cache'] = array(
+			'label'             => esc_html__( 'No unsafe-inline: policy of the cached pages', 'no-unsafe-inline' ),
+			'test'              => 'nunil-page-cache',
+			'has_rest'          => false,
+			'async_direct_test' => array( $this, 'site_health_page_cache_result' ),
+		);
+		return $tests;
+	}
+
+	/**
+	 * Answers the asynchronous test of Site Health
+	 * Called by ajax (action health-check-nunil-page-cache)
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function site_health_page_cache_ajax(): void {
+		check_ajax_referer( 'health-check-site-status' );
+		if ( ! current_user_can( 'view_site_health_checks' ) ) {
+			wp_send_json_error();
+		}
+		wp_send_json_success( $this->site_health_page_cache_result() );
+	}
+
+	/**
+	 * The result of the check of the page cache, for Site Health
+	 *
+	 * @since 1.4.0
+	 * @return array<string, mixed>
+	 */
+	public function site_health_page_cache_result(): array {
+		$check  = \NUNIL\Nunil_Page_Cache_Check::run();
+		$status = 'good';
+		$label  = __( 'Cached pages keep the policy of No unsafe-inline', 'no-unsafe-inline' );
+		if ( \NUNIL\Nunil_Page_Cache_Check::is_problem( $check ) ) {
+			$status = 'critical';
+			$label  = __( 'Some visitors receive pages without the protection of No unsafe-inline', 'no-unsafe-inline' );
+		} elseif ( 'failed' === $check['status'] ) {
+			$status = 'recommended';
+			$label  = __( 'The policy of the cached pages could not be checked', 'no-unsafe-inline' );
+		} elseif ( 'inactive' === $check['status'] ) {
+			$label = __( 'No unsafe-inline does not send a policy', 'no-unsafe-inline' );
+		}
+		return array(
+			'label'       => esc_html( $label ),
+			'status'      => $status,
+			'badge'       => array(
+				'label' => esc_html__( 'Security', 'no-unsafe-inline' ),
+				'color' => 'blue',
+			),
+			'description' => '<p>' . \NUNIL\Nunil_Page_Cache_Check::message( $check ) . '</p>',
+			'actions'     => '<p><a href="' . esc_url( admin_url( 'options-general.php?page=no-unsafe-inline&tab=tools' ) ) . '">' . esc_html__( 'Tools of No unsafe-inline', 'no-unsafe-inline' ) . '</a></p>',
+			'test'        => 'nunil-page-cache',
+		);
 	}
 
 	/**

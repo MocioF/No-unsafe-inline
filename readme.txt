@@ -183,6 +183,11 @@ no_unsafe_inline_page_caches is available since version 1.4.0 and filters the pa
 		return $caches;
 	} );
 
+* no_unsafe_inline_csp_meta_for_page_cache
+no_unsafe_inline_csp_meta_for_page_cache is available since version 1.4.0 and filters whether the policy is also put in the page, with <meta http-equiv>, when a page cache is found and nonces are not used. Return false if the cache keeps the headers of the pages, true to add the <meta> also when no page cache is found. With nonces the <meta> is never added.
+* no_unsafe_inline_page_cache_check_url
+no_unsafe_inline_page_cache_check_url is available since version 1.4.0 and filters the address of the page requested by the check of the page cache (default: the home page).
+
 = Actions =
 
 * [nunil_upgrade](https://github.com/MocioF/No-unsafe-inline/blob/d068711d56c2d7b228b524f640f5e13af3327097/includes/class-no-unsafe-inline.php#L213-L217) Functions hooked on nunil_upgrade will run when the plugin is upgraded
@@ -209,6 +214,8 @@ I don't have any measure of inherent overhead.
 
 Yes, with hashes. A nonce has to change at every response, while a page cache sends the same HTML to many visitors: the cached nonces no longer match the policy of a new response (scripts and styles are blocked), or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.
 With a page cache, choose a hash (sha256, sha384 or sha512) as "Inline script mode" and "hash" for external scripts and styles, or exclude from the cache the pages protected by the plugin. The page of the plugin warns you when it finds a page cache (plugins as WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache and others, the advanced-cache.php drop-in, some hosts) and nonces are in use.
+Many page caches serve the cached pages without the headers sent by WordPress: with a page cache and without nonces, the plugin also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page (without report-uri, report-to and frame-ancestors, which <meta> does not support). This works only if the cache stores the page after the plugin has processed it: some caches store it before.
+The "Check page cache" button, in the Tools tab, and a test of Site Health request the home page three times as an anonymous visitor and tell whether the pages served by a page cache, a proxy or a CDN reach the visitors with the policy, or with a nonce that repeats.
 
 = Is there another way to implement a strict content security policy in WordPress? =
 
@@ -267,6 +274,8 @@ No.
 * Security: the limit of the CSP violation reports counts IPv6 addresses by their /64 network: before, a client with a /64 could send each request from a different address and so avoid the limit. IPv4 addresses mapped in IPv6 are counted as IPv4
 * The support box (Tools tab) and the system information for issue reports show the HTML parser in use, with the version of its library and why it has been chosen (it depends on the versions of PHP and libxml)
 * The page of the plugin warns when nonces are used and a page cache is found (known cache plugins, the advanced-cache.php drop-in, WP Engine, Kinsta, Pantheon): a cached page keeps the nonces of another response. New filter no_unsafe_inline_page_caches and a FAQ about page caches
+* With a page cache and without nonces, the policy is also put in the page with <meta http-equiv>, so that it is cached with the page: many caches serve the cached pages without the headers sent by WordPress. New filter no_unsafe_inline_csp_meta_for_page_cache
+* Check of the page cache (button in the Tools tab and test of Site Health): three anonymous requests of the home page show whether the pages served by a page cache, a proxy or a CDN lose the policy or repeat the nonce; a failed check is shown in the page of the plugin. New filter no_unsafe_inline_page_cache_check_url
 * The prefetch-src directive is no longer emitted: it has been removed from CSP3 (Chrome reports it as unrecognized), and browsers allow a prefetch if any fetch directive allows its URL. Its option and base rule are removed on update; the sources already captured under prefetch-src stay in the database, without effect. `<link rel="prefetch">` without "as" and `<link rel="prerender">` are now captured under connect-src (with "as" they are captured under the directive of their type, as before)
 * Fixed: with the option fix_setattribute_style, the `<style>`, inline `<script>` and `<link>` added by scripts did not receive the nonce if one `<style>` (or inline script) of the page had no nonce when no-unsafe-inline-fix-style.js ran, for example a content not yet whitelisted during the capture, or if any `<link>` had no nonce, as rel="canonical" or rel="preconnect". The modes of the policy are now written by the plugin on the `<script>` of no-unsafe-inline-fix-style.js (data-nunil-inline, data-nunil-style-src, data-nunil-script-src)
 * Tests: browser tests of the injected scripts (make browser-test, Playwright with Chromium)

@@ -66,6 +66,8 @@ function no_unsafe_inline_uninstall_plugin() {
 			delete_option( $option );
 		}
 	}
+	// Not autoloaded, so not in wp_load_alloptions().
+	delete_option( 'no-unsafe-inline_page_cache_check' );
 
 	// let's drop the tables.
 	$tables_name = array(

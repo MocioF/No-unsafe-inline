@@ -74,6 +74,30 @@ namespace NUNIL\admin\partials;
 		</div>
 	</li>
 	<li class="nunil-tools-box">
+		<div class="nunil-tools-button-wrapper no-unsafe-inline-check-page-cache">
+			<div class="nunil-tools-button-container">
+				<?php
+				echo '<form method="post" action="" class="no-unsafe-inline-tools-button-form">';
+				submit_button(
+					esc_html__( 'Check page cache', 'no-unsafe-inline' ),
+					'secondary nunil_check_page_cache',
+					'nunil_check_page_cache',
+					true
+				);
+				wp_nonce_field( 'nunil_check_page_cache', 'check_page_cache_nonce' );
+				echo '</form>';
+				?>
+			</div>
+			<div class="nunil-tools-button-description">
+				<?php
+				echo ( esc_html__( 'Request the home page as an anonymous visitor, three times.', 'no-unsafe-inline' ) );
+				echo '<br>';
+				echo ( esc_html__( 'This checks that the pages served by a page cache, a proxy or a CDN keep the policy.', 'no-unsafe-inline' ) );
+				?>
+			</div>
+		</div>
+	</li>
+	<li class="nunil-tools-box">
 		<div class="nunil-tools-button-wrapper no-unsafe-inline-test-classifier">
 			<div class="nunil-tools-button-container">
 				<?php

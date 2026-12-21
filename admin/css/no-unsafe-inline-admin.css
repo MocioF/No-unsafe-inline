@@ -495,7 +495,8 @@ div.nunil_temp_div {
 .no-unsafe-inline-clean-database,
 .no-unsafe-inline-test-classifier,
 .no-unsafe-inline-clustering,
-.no-unsafe-inline-prune-database {
+.no-unsafe-inline-prune-database,
+.no-unsafe-inline-check-page-cache {
 	background-color: #ffffff;
 }
 
@@ -1103,4 +1104,7 @@ input.nunil-max-response-header-size {
 
 .nunil-software-versions-table, .nunil-extensions-status-table {
 	width: 100%;
+}
+.nunil-check-problem {
+	color: #b32d2e;
 }

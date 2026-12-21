@@ -1428,6 +1428,49 @@ jQuery(document).ready(function ($) {
     }
   );
 
+  // AJAX for Check Page Cache Button.
+  $("#nunil_check_page_cache").on("click",
+    function (e) {
+      e.preventDefault();
+      $("#nunil_check_page_cache").prop("disabled", true);
+      $.ajax({
+        beforeSend: function () {
+          $("#nunil-spinner-blocks").removeClass("hidden");
+        },
+        complete: function () {
+          $("#nunil-spinner-blocks").addClass("hidden");
+          $("#nunil_check_page_cache").prop("disabled", false);
+        },
+        data: {
+          action: "nunil_check_page_cache",
+          nonce: $("#check_page_cache_nonce").val()
+        },
+        dataType: "json",
+        success: function (res) {
+          if (res.type === "success") {
+            $("div#nunil_tools_operation_report").append(
+              res.problem ? "<span class=\"nunil-check-problem\">" + res.report + "</span>" : res.report
+            );
+          } else {
+            $("div#nunil_tools_operation_report").append(
+              microtime(true) + __("Error in checking the page cache.", "no-unsafe-inline") + "<br>"
+            );
+          }
+          $("#nunil_tools_operation_report").animate({
+            scrollTop: $("#nunil_tools_operation_report").prop("scrollHeight")
+          }, 1000);
+        },
+        error: function () {
+          $("div#nunil_tools_operation_report").append(
+            microtime(true) + __("Error in checking the page cache.", "no-unsafe-inline") + "<br>"
+          );
+        },
+        type: "post",
+        url: nunil_object.ajax_url
+      });
+    }
+  );
+
   // AJAX for Prune Database Button.
   $("#nunil_prune_database").on("click",
     function (e) {
