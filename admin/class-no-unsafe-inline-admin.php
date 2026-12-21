@@ -2671,7 +2671,7 @@ class No_Unsafe_Inline_Admin {
 				. ' ' . esc_html__( 'Run the check again from the Tools tab after changing the settings.', 'no-unsafe-inline' )
 				. '</p></div>';
 		}
-		return $notice . $this->page_cache_nonce_notice();
+		return $this->hashes_enabled_notice() . $notice . $this->page_cache_nonce_notice();
 	}
 
 	/**
@@ -2686,23 +2686,174 @@ class No_Unsafe_Inline_Admin {
 			return '';
 		}
 		$caches = \NUNIL\Nunil_Page_Cache::detect();
-		if ( array() === $caches ) {
+		$last   = \NUNIL\Nunil_Page_Cache_Check::last();
+		$found  = null !== $last && in_array( $last['status'], array( 'repeated_nonce', 'cached_without_policy' ), true );
+		if ( array() === $caches && ! $found ) {
 			return '';
 		}
 		$tools  = (array) get_option( 'no-unsafe-inline-tools', array() );
 		$active = ( isset( $tools['enable_protection'] ) && 1 === Utils::safe_intval( $tools['enable_protection'] ) )
 			|| ( isset( $tools['test_policy'] ) && 1 === Utils::safe_intval( $tools['test_policy'] ) );
 
-		$message = sprintf(
-			// translators: %s is a list of page caches (plugins, drop-ins or hosts).
-			esc_html__( 'The policy uses nonces, but this site seems to use a page cache (%s).', 'no-unsafe-inline' ),
-			esc_html( implode( ', ', $caches ) )
-		) . ' ' . esc_html__( 'A cached page keeps the nonces of the request that created it: they do not match the policy of a new response, so scripts and styles are blocked, or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.', 'no-unsafe-inline' )
-		. ' ' . esc_html__( 'Moreover, many page caches serve the cached pages without the policy header.', 'no-unsafe-inline' )
-		. ' ' . esc_html__( 'Choose a hash (sha256, sha384 or sha512) as inline script mode and "hash" for external scripts and styles: the plugin then also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page. Otherwise, exclude from the cache the pages protected by the plugin.', 'no-unsafe-inline' )
-		. ' ' . esc_html__( 'The check of the page cache, in the Tools tab, shows whether the cached pages reach the visitors with the policy.', 'no-unsafe-inline' );
+		if ( array() !== $caches ) {
+			$message = sprintf(
+				// translators: %s is a list of page caches (plugins, drop-ins or hosts).
+				esc_html__( 'The policy uses nonces, but this site seems to use a page cache (%s).', 'no-unsafe-inline' ),
+				esc_html( implode( ', ', $caches ) )
+			);
+		} else {
+			$message = esc_html__( 'The policy uses nonces, but the check of the page cache found a cache between the site and its visitors.', 'no-unsafe-inline' );
+		}
+		$message .= ' ' . esc_html__( 'A cached page keeps the nonces of the request that created it: they do not match the policy of a new response, so scripts and styles are blocked, or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.', 'no-unsafe-inline' )
+		. ' ' . esc_html__( 'Moreover, many page caches serve the cached pages without the policy header.', 'no-unsafe-inline' );
 
-		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' nunil-page-cache-notice"><p><strong>No unsafe-inline</strong>: ' . $message . '</p></div>';
+		$consequences = esc_html__( 'The "Use hashes" button sets hashes (sha256) for inline scripts and styles and for external scripts, with Subresource Integrity; external styles are then allowed by their host. The plugin also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page.', 'no-unsafe-inline' )
+		. ' ' . esc_html__( 'With hashes, the styles and inline scripts added by the scripts of the page no longer receive a nonce: they are blocked, unless their content is already allowed. An external script whose file changes at the same address is blocked until its hash is computed again (Rehash).', 'no-unsafe-inline' )
+		. ' ' . esc_html__( 'To keep nonces, exclude from the page cache the pages protected by the plugin, in the settings of the cache.', 'no-unsafe-inline' );
+
+		$missing = \NUNIL\Nunil_Page_Cache::scripts_without_hash( \NUNIL\Nunil_Page_Cache::hash_mode_options( $options ) );
+
+		$form = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="nunil-use-hashes-form" data-nunil-missing="' . esc_attr( (string) count( $missing ) ) . '">'
+			. '<input type="hidden" name="action" value="nunil_use_hashes">'
+			. '<input type="hidden" name="nunil_tab" value="' . esc_attr( $this->current_tab() ) . '">'
+			. wp_nonce_field( 'nunil_use_hashes', 'nunil_use_hashes_nonce', true, false )
+			. get_submit_button( esc_html__( 'Use hashes', 'no-unsafe-inline' ), 'primary', 'nunil-use-hashes', false )
+			. ' <a href="' . esc_url( admin_url( 'options-general.php?page=no-unsafe-inline&tab=settings' ) ) . '">' . esc_html__( 'Change the settings by hand', 'no-unsafe-inline' ) . '</a>'
+			. '</form>';
+
+		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' nunil-page-cache-notice"><p><strong>No unsafe-inline</strong>: ' . $message . '</p>'
+			. '<p>' . $consequences . '</p>'
+			. $this->scripts_without_hash_list( $missing, esc_html__( 'These whitelisted external scripts have no hash: with hashes they would be blocked. Select them in the External scripts tab and use the Rehash action:', 'no-unsafe-inline' ) )
+			. '<p>' . $form . '</p></div>';
+	}
+
+	/**
+	 * The notice after the "Use hashes" button
+	 *
+	 * @since 1.4.0
+	 * @return string The escaped HTML of the notice, or an empty string.
+	 */
+	private function hashes_enabled_notice(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows a message.
+		if ( ! isset( $_GET['nunil-hashes'] ) || '1' !== $_GET['nunil-hashes'] ) {
+			return '';
+		}
+		$options = (array) get_option( 'no-unsafe-inline', array() );
+		if ( \NUNIL\Nunil_Page_Cache::uses_nonces( $options ) ) {
+			return '';
+		}
+		$missing = \NUNIL\Nunil_Page_Cache::scripts_without_hash( $options );
+		$steps   = '<li>' . esc_html__( 'Empty the page cache, with the command of the cache plugin: the pages already cached keep the previous policy, or none.', 'no-unsafe-inline' ) . '</li>'
+			. '<li>' . esc_html__( 'Run the check of the page cache, in the Tools tab.', 'no-unsafe-inline' ) . '</li>';
+		if ( array() !== $missing ) {
+			$steps .= '<li>' . esc_html__( 'Use the Rehash action for the scripts without a hash listed below.', 'no-unsafe-inline' ) . '</li>';
+		}
+		return '<div class="notice notice-success nunil-hashes-enabled-notice"><p><strong>No unsafe-inline</strong>: '
+			. sprintf(
+				// translators: %s is an algorithm (sha256, sha384 or sha512).
+				esc_html__( 'The policy now uses hashes: %s for inline scripts and styles, hashes with Subresource Integrity for external scripts; external styles are allowed by their host. To go back to nonces, change the modes in the Settings tab.', 'no-unsafe-inline' ),
+				esc_html( Utils::safe_strval( $options['inline_scripts_mode'] ?? 'sha256' ) )
+			)
+			. '</p><ol>' . $steps . '</ol>'
+			. $this->scripts_without_hash_list( $missing, esc_html__( 'These whitelisted external scripts have no hash, and they are blocked: select them in the External scripts tab and use the Rehash action:', 'no-unsafe-inline' ) )
+			. '</div>';
+	}
+
+	/**
+	 * A list of external scripts without hash, with links to the table of the external scripts
+	 *
+	 * @since 1.4.0
+	 * @param array<array{ID: int, src_attrib: string}> $scripts The scripts.
+	 * @param string                                    $intro   The escaped text before the list.
+	 * @return string The escaped HTML, or an empty string without scripts.
+	 */
+	private function scripts_without_hash_list( $scripts, $intro ): string {
+		if ( array() === $scripts ) {
+			return '';
+		}
+		$max   = 10;
+		$items = '';
+		foreach ( array_slice( $scripts, 0, $max ) as $script ) {
+			$url    = add_query_arg(
+				array(
+					'page' => 'no-unsafe-inline',
+					'tab'  => 'external',
+					's'    => rawurlencode( $script['src_attrib'] ),
+				),
+				admin_url( 'options-general.php' )
+			);
+			$items .= '<li><a href="' . esc_url( $url ) . '"><code>' . esc_html( $script['src_attrib'] ) . '</code></a></li>';
+		}
+		if ( count( $scripts ) > $max ) {
+			$items .= '<li>' . esc_html(
+				sprintf(
+					// translators: %d is a number of scripts.
+					_n( 'and %d more script', 'and %d more scripts', count( $scripts ) - $max, 'no-unsafe-inline' ),
+					count( $scripts ) - $max
+				)
+			) . '</li>';
+		}
+		return '<p>' . $intro . '</p><ul class="nunil-scripts-without-hash">' . $items . '</ul>';
+	}
+
+	/**
+	 * The tab of the page of the plugin in the current request
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	private function current_tab(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads the tab.
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( Utils::safe_strval( $_GET['tab'] ) ) : '';
+		return '' === $tab ? 'settings' : $tab;
+	}
+
+	/**
+	 * Sets hashes instead of nonces ("Use hashes" button of the notice about page caches)
+	 * Called by admin-post.php (action nunil_use_hashes)
+	 *
+	 * The options pass through sanitize_options(), which enables Subresource
+	 * Integrity for the scripts.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function use_hashes(): void {
+		check_admin_referer( 'nunil_use_hashes', 'nunil_use_hashes_nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'User is not allowed to perform this action', 'no-unsafe-inline' ), '', array( 'response' => 403 ) );
+		}
+		$this->apply_hash_mode();
+		$tab = isset( $_POST['nunil_tab'] ) ? sanitize_key( Utils::safe_strval( $_POST['nunil_tab'] ) ) : 'settings';
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'         => 'no-unsafe-inline',
+					'tab'          => '' === $tab ? 'settings' : $tab,
+					'nunil-hashes' => '1',
+				),
+				admin_url( 'options-general.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Saves the options with hashes instead of nonces
+	 *
+	 * @since 1.4.0
+	 * @return array<mixed> The options saved.
+	 */
+	public function apply_hash_mode(): array {
+		$options = (array) get_option( 'no-unsafe-inline', array() );
+		$new     = \NUNIL\Nunil_Page_Cache::hash_mode_options( $options );
+		if ( false === has_filter( 'sanitize_option_no-unsafe-inline' ) ) {
+			// The setting is registered on admin_init: sanitize here when it is not.
+			$new = $this->sanitize_options( $new );
+		}
+		update_option( 'no-unsafe-inline', $new );
+		Log::info( esc_html__( 'The policy uses hashes instead of nonces (button of the notice about page caches).', 'no-unsafe-inline' ) );
+		return (array) get_option( 'no-unsafe-inline', array() );
 	}
 
 	/**

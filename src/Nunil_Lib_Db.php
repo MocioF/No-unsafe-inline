@@ -1755,6 +1755,46 @@ class Nunil_Lib_Db {
 	}
 
 	/**
+	 * Whitelisted external scripts without a hash for the given algorithms
+	 *
+	 * With script-src_mode = hash they are blocked: a hash allows an external script
+	 * only through its integrity attribute. The hashes are computed when the script
+	 * is captured, fetching it: they are missing if the fetch failed.
+	 *
+	 * @since 1.4.0
+	 * @param array<string> $algos The algorithms of the integrity attribute (sha256, sha384, sha512).
+	 * @return array<array{ID: int, src_attrib: string}>
+	 */
+	public static function get_whitelisted_scripts_without_hash( $algos ) {
+		global $wpdb;
+		$missing = array();
+		foreach ( array( 'sha256', 'sha384', 'sha512' ) as $algo ) {
+			if ( in_array( $algo, $algos, true ) ) {
+				$missing[] = "( `{$algo}` IS NULL OR `{$algo}` = '' )";
+			}
+		}
+		if ( array() === $missing ) {
+			return array();
+		}
+		$sql  = 'SELECT `ID`, `src_attrib` FROM ' . self::external_scripts_table()
+			. ' WHERE `whitelist` = 1 AND LOWER( `tagname` ) = \'script\' AND `directive` IN ( \'script-src\', \'script-src-elem\' ) AND '
+			. implode( ' AND ', $missing ) . ' ORDER BY `src_attrib`';
+		$rows = $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- no user input in the query.
+		$result = array();
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $row ) {
+				if ( is_array( $row ) && isset( $row['ID'], $row['src_attrib'] ) ) {
+					$result[] = array(
+						'ID'         => Nunil_Lib_Utils::safe_intval( $row['ID'] ),
+						'src_attrib' => Nunil_Lib_Utils::safe_strval( $row['src_attrib'] ),
+					);
+				}
+			}
+		}
+		return $result;
+	}
+
+	/**
 	 * Get data of external scripts for admin list table
 	 *
 	 * @since 1.0.0

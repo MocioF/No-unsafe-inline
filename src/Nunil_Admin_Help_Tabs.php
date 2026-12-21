@@ -782,9 +782,23 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'You can choose to identify these contents through a cryptographic hash or by means of a nonce generated at each view.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
-			. esc_html__( 'With a page cache use a hash: a cached page keeps the nonces of the response that created it, so they do not match the policy of a new response, or, if the policy is cached too, every visitor receives the same nonce. The page of the plugin warns you when it finds a page cache and nonces are in use.', 'no-unsafe-inline' ) . ' '
-			. esc_html__( 'Many page caches serve the cached pages without the policy header: with a page cache and without nonces, the plugin also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page. A policy in <meta> cannot contain report-uri, report-to, frame-ancestors and sandbox, and cannot be report-only.', 'no-unsafe-inline' ) . ' '
-			. esc_html__( 'Some caches store the page before the plugin processes it: with W3 Total Cache the plugin processes the page just before the cache stores it (filter no_unsafe_inline_processing_hooks for other caches). The "Check page cache" button, in the Tools tab, requests the home page as an anonymous visitor and tells whether the cached pages reach the visitors with the policy.', 'no-unsafe-inline' )
+			. '<b>' . esc_html__( 'Page caches', 'no-unsafe-inline' ) . '</b>: '
+			. esc_html__( 'A nonce has to change at every response, while a page cache sends the same page to many visitors: the cached nonces do not match the policy of a new response, so scripts and styles are blocked, or, if the policy is cached too, every visitor receives the same nonce, which can then be known in advance.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'Many page caches (the cache plugins) store only the HTML and serve it without the headers sent by WordPress. With hashes, the plugin also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page; a policy in <meta> cannot contain report-uri, report-to, frame-ancestors and sandbox, and cannot be report-only. Some caches store the page before the plugin processes it: with W3 Total Cache the plugin processes the page just before the cache stores it (filter no_unsafe_inline_processing_hooks for other caches). Caches of the web server, of a proxy or of a CDN can keep the headers too: with hashes the cached policy stays valid.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'With nonces and a page cache, the page of the plugin shows a notice with the "Use hashes" button: it sets hashes for inline scripts and styles (sha256) and for external scripts, with Subresource Integrity, and allows external styles by their host (there are no hashes for external stylesheets). What changes with hashes:', 'no-unsafe-inline' )
+			. '</p><ul>'
+			. '<li>' . esc_html__( 'the styles and inline scripts added by the scripts of the page no longer receive a nonce: they are blocked, unless their content is already allowed;', 'no-unsafe-inline' ) . '</li>'
+			. '<li>' . esc_html__( 'a whitelisted external script without a hash (the hash is computed when the script is captured, and is missing if the script could not be fetched) is blocked: the notice lists these scripts, and the External scripts tab marks the missing hashes; use the Rehash action;', 'no-unsafe-inline' ) . '</li>'
+			. '<li>' . esc_html__( 'an external script whose file changes at the same address is blocked until its hash is computed again (Rehash).', 'no-unsafe-inline' ) . '</li>'
+			. '</ul><p>'
+			. esc_html__( 'To keep nonces, exclude from the page cache the pages protected by the plugin, in the settings of the cache.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'After changing the modes, the whitelists or the base rules, empty the page cache: the pages already cached keep the policy they were stored with. The "Check page cache" button, in the Tools tab, and a test of Site Health request the home page as an anonymous visitor and tell whether the cached pages reach the visitors with the policy.', 'no-unsafe-inline' )
 			. '</p>';
 
 		$content['nunil-misc'] = '<h1>' . esc_html__( 'Misc Options', 'no-unsafe-inline' ) . '</h1>'

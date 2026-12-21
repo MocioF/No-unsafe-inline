@@ -25,7 +25,7 @@ jQuery(document).ready(function ($) {
   var mytab;
   var tb;
 
-  const { __ } = wp.i18n;
+  const { __, _n, sprintf } = wp.i18n;
 
   $.fn.extend({
     clearText: function () {
@@ -1424,6 +1424,27 @@ jQuery(document).ready(function ($) {
         });
       } else {
         return false;
+      }
+    }
+  );
+
+  // Confirm of the "Use hashes" button when whitelisted external scripts have no hash.
+  $("form.nunil-use-hashes-form").on("submit",
+    function (e) {
+      var missing = parseInt($(this).attr("data-nunil-missing"), 10) || 0;
+      if (missing > 0 && !window.confirm(
+        sprintf(
+          /* translators: %d is a number of scripts. */
+          _n(
+            "%d whitelisted external script has no hash: with hashes it will be blocked until you use the Rehash action. The list is in the notice. Continue?",
+            "%d whitelisted external scripts have no hash: with hashes they will be blocked until you use the Rehash action. The list is in the notice. Continue?",
+            missing,
+            "no-unsafe-inline"
+          ),
+          missing
+        )
+      )) {
+        e.preventDefault();
       }
     }
   );

@@ -282,8 +282,8 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 	 */
 	public function column_sha256( $item ) {
 		if ( Utils::is_resource_hash_needed( $item['directive'], $item['tagname'] ) ) {
-			if ( is_null( $item['sha256'] ) ) {
-				return '<span class="dashicons dashicons-minus"></span>';
+			if ( is_null( $item['sha256'] ) || '' === $item['sha256'] ) {
+				return $this->missing_hash_icon();
 			}
 			if ( 44 === strlen( $item['sha256'] ) && base64_decode( $item['sha256'] ) ) {
 				return '<span class="dashicons dashicons-yes" title="' . esc_attr( $item['sha256'] ) . '"></span>';
@@ -304,8 +304,8 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 	 */
 	public function column_sha384( $item ) {
 		if ( Utils::is_resource_hash_needed( $item['directive'], $item['tagname'] ) ) {
-			if ( is_null( $item['sha384'] ) ) {
-				return '<span class="dashicons dashicons-minus"></span>';
+			if ( is_null( $item['sha384'] ) || '' === $item['sha384'] ) {
+				return $this->missing_hash_icon();
 			}
 			if ( 64 === strlen( $item['sha384'] ) && base64_decode( $item['sha384'] ) ) {
 				return '<span class="dashicons dashicons-yes" title="' . esc_attr( $item['sha384'] ) . '"></span>';
@@ -326,8 +326,8 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 	 */
 	public function column_sha512( $item ) {
 		if ( Utils::is_resource_hash_needed( $item['directive'], $item['tagname'] ) ) {
-			if ( is_null( $item['sha512'] ) ) {
-				return '<span class="dashicons dashicons-minus"></span>';
+			if ( is_null( $item['sha512'] ) || '' === $item['sha512'] ) {
+				return $this->missing_hash_icon();
 			}
 			if ( 88 === strlen( $item['sha512'] ) && base64_decode( $item['sha512'] ) ) {
 				return '<span class="dashicons dashicons-yes" title="' . esc_attr( $item['sha512'] ) . '"></span>';
@@ -337,6 +337,20 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 		} else {
 			return '<span class="dashicons dashicons-minus"></span>';
 		}
+	}
+
+	/**
+	 * The icon of a hash that is needed and missing
+	 *
+	 * The hashes are computed when the resource is captured, fetching it: they are
+	 * missing if the fetch failed. With hashes for external scripts, a script without
+	 * hash is blocked.
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	private function missing_hash_icon() {
+		return '<span class="dashicons dashicons-warning nunil-hash-missing" title="' . esc_attr__( 'Hash missing: use the Rehash action', 'no-unsafe-inline' ) . '"></span>';
 	}
 
 	/**

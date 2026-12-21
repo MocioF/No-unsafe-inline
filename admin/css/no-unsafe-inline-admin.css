@@ -1108,3 +1108,12 @@ input.nunil-max-response-header-size {
 .nunil-check-problem {
 	color: #b32d2e;
 }
+
+.nunil-hash-missing {
+	color: #dba617;
+}
+
+.nunil-scripts-without-hash {
+	list-style: disc;
+	margin-left: 2em;
+}

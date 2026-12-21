@@ -172,6 +172,53 @@ class Nunil_Page_Cache {
 	}
 
 	/**
+	 * The options with hashes instead of nonces
+	 *
+	 * Inline scripts and styles: sha256 (an inline mode with hashes is kept); external
+	 * scripts: hash (sanitize_options() enables Subresource Integrity); external styles:
+	 * none, allowed by their host (CSP3 has no hashes for external stylesheets).
+	 *
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return array<mixed>
+	 */
+	public static function hash_mode_options( $options ) {
+		if ( ! isset( $options['inline_scripts_mode'] ) || ! in_array( $options['inline_scripts_mode'], array( 'sha256', 'sha384', 'sha512' ), true ) ) {
+			$options['inline_scripts_mode'] = 'sha256';
+		}
+		$options['script-src_mode'] = 'hash';
+		$options['style-src_mode']  = 'none';
+		return $options;
+	}
+
+	/**
+	 * The algorithms of the integrity attribute with script-src_mode = hash
+	 *
+	 * The ones chosen in the options, sha256 if none (as sanitize_options() does).
+	 *
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return array<string>
+	 */
+	public static function sri_algorithms( $options ) {
+		$algos = array();
+		foreach ( array( 'sha256', 'sha384', 'sha512' ) as $algo ) {
+			if ( isset( $options[ 'sri_' . $algo ] ) && 1 === Utils::safe_intval( $options[ 'sri_' . $algo ] ) ) {
+				$algos[] = $algo;
+			}
+		}
+		return array() === $algos ? array( 'sha256' ) : $algos;
+	}
+
+	/**
+	 * Whitelisted external scripts that hashes would block, because they have no hash
+	 *
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return array<array{ID: int, src_attrib: string}>
+	 */
+	public static function scripts_without_hash( $options ) {
+		return Nunil_Lib_Db::get_whitelisted_scripts_without_hash( self::sri_algorithms( $options ) );
+	}
+
+	/**
 	 * True if the options use nonces
 	 *
 	 * Nonces are used for inline scripts and styles (inline_scripts_mode) and for external
