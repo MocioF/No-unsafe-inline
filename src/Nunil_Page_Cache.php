@@ -117,7 +117,8 @@ class Nunil_Page_Cache {
 	 *
 	 * Caches that open their output buffer in advanced-cache.php (Breeze, Cache
 	 * Enabler, Comet Cache) open it before the mu-plugin: they receive the page
-	 * already processed and need no filter.
+	 * already processed and need no filter. WP Super Cache opens it later, in
+	 * wp_cache_postload(), which WordPress calls after loading the plugins.
 	 *
 	 * A cache can apply the same filter also elsewhere: then the plugin processes
 	 * the page only when the second argument is the one of processing_context().
@@ -134,6 +135,8 @@ class Nunil_Page_Cache {
 			'wpfc_buffer_callback_filter' => 'WP Fastest Cache',
 			// wpo_cache(), applied just before storing the page, after the optimizations of WPO_Page_Optimizer::optimize().
 			'wpo_pre_cache_buffer'        => 'WP-Optimize',
+			// wp_cache_get_ob(), applied just before writing the page to the cache files.
+			'wpsupercache_buffer'         => 'WP Super Cache',
 		);
 		/**
 		 * Filters the filters of page caches on which the plugin processes the page.
