@@ -2671,7 +2671,38 @@ class No_Unsafe_Inline_Admin {
 				. ' ' . esc_html__( 'Run the check again from the Tools tab after changing the settings.', 'no-unsafe-inline' )
 				. '</p></div>';
 		}
-		return $this->hashes_enabled_notice() . $notice . $this->page_cache_nonce_notice();
+		return $this->hashes_enabled_notice() . $notice . $this->page_cache_nonce_notice() . $this->script_delay_notice();
+	}
+
+	/**
+	 * The notice about optimization plugins that delay the scripts, if needed
+	 *
+	 * @since 1.4.0
+	 * @return string The escaped HTML of the notice, or an empty string.
+	 */
+	private function script_delay_notice(): string {
+		$delayers = \NUNIL\Nunil_Page_Cache::script_delayers();
+		if ( array() === $delayers ) {
+			return '';
+		}
+		sort( $delayers );
+		$signature = md5( (string) wp_json_encode( $delayers ) );
+		if ( $this->is_notice_dismissed( 'script-delay', $signature ) ) {
+			return '';
+		}
+		$tools  = (array) get_option( 'no-unsafe-inline-tools', array() );
+		$active = ( isset( $tools['enable_protection'] ) && 1 === Utils::safe_intval( $tools['enable_protection'] ) )
+			|| ( isset( $tools['test_policy'] ) && 1 === Utils::safe_intval( $tools['test_policy'] ) );
+
+		return '<div class="notice ' . ( $active ? 'notice-error' : 'notice-warning' ) . ' is-dismissible nunil-script-delay-notice"' . $this->dismiss_attributes( 'script-delay', $signature ) . '><p><strong>No unsafe-inline</strong>: '
+			. sprintf(
+				// translators: %s is a list of plugins.
+				esc_html__( 'These plugins delay the scripts until the first interaction of the visitor: %s.', 'no-unsafe-inline' ),
+				esc_html( implode( ', ', $delayers ) )
+			)
+			. ' ' . esc_html__( 'Their loader runs the delayed inline scripts as blob: URLs, which the policy blocks, and the delayed external scripts lose their integrity attribute.', 'no-unsafe-inline' )
+			. ' ' . esc_html__( 'In LiteSpeed Cache, set "Load JS Deferred" (Page Optimization, JS Settings) to "Deferred" or "OFF". Do not add blob: or \'strict-dynamic\' to script-src: the loader runs any delayed script found in the page, also an injected one.', 'no-unsafe-inline' )
+			. '</p></div>';
 	}
 
 	/**
@@ -2816,7 +2847,7 @@ class No_Unsafe_Inline_Admin {
 	 * @since 1.4.0
 	 * @var array<string>
 	 */
-	const DISMISSIBLE_NOTICES = array( 'page-cache', 'page-cache-check' );
+	const DISMISSIBLE_NOTICES = array( 'page-cache', 'page-cache-check', 'script-delay' );
 
 	/**
 	 * The signature of the situation shown by the notice about nonces and page caches

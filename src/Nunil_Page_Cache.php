@@ -65,12 +65,7 @@ class Nunil_Page_Cache {
 	public static function detect() {
 		$found = array();
 
-		$plugins = (array) get_option( 'active_plugins', array() );
-		if ( is_multisite() ) {
-			$plugins = array_merge( $plugins, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
-		}
-		foreach ( $plugins as $plugin ) {
-			$dir = dirname( Nunil_Lib_Utils::safe_strval( $plugin ) );
+		foreach ( self::active_plugin_dirs() as $dir ) {
 			if ( isset( self::PLUGINS[ $dir ] ) ) {
 				$found[] = self::PLUGINS[ $dir ];
 			}
@@ -102,6 +97,58 @@ class Nunil_Page_Cache {
 		$filtered = apply_filters( 'no_unsafe_inline_page_caches', array_values( array_unique( $found ) ) );
 		// A callback may return something else than an array of strings.
 		$filtered = (array) $filtered;
+		return array_values( array_map( array( Nunil_Lib_Utils::class, 'safe_strval' ), $filtered ) );
+	}
+
+	/**
+	 * The directories of the active plugins, also network active
+	 *
+	 * @return array<int, string>
+	 */
+	private static function active_plugin_dirs() {
+		$plugins = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$plugins = array_merge( $plugins, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+		$dirs = array();
+		foreach ( $plugins as $plugin ) {
+			$dirs[] = dirname( Nunil_Lib_Utils::safe_strval( $plugin ) );
+		}
+		return $dirs;
+	}
+
+	/**
+	 * Optimization plugins that delay the scripts in a way that the policy blocks
+	 *
+	 * LiteSpeed Cache with "Load JS Deferred" set to "Delayed" (option optm-js_defer = 2)
+	 * changes the type of the scripts to litespeed/javascript and, at the first
+	 * interaction of the visitor, its inline loader creates them again: the inline
+	 * scripts as blob: URLs, which no hash or nonce allows. The plugin sees the delayed
+	 * scripts as data blocks: no hash, no integrity attribute. Allowing blob: or
+	 * 'strict-dynamic' is not a solution: the loader runs any script of that type found
+	 * in the page, also an injected one.
+	 *
+	 * @return array<int, string> Names of the plugins found.
+	 */
+	public static function script_delayers() {
+		$found = array();
+		if ( in_array( 'litespeed-cache', self::active_plugin_dirs(), true ) ) {
+			$defer = get_option( 'litespeed.conf.optm-js_defer', false );
+			if ( false === $defer && is_multisite() ) {
+				$defer = get_site_option( 'litespeed.conf.optm-js_defer', false );
+			}
+			if ( 2 === Nunil_Lib_Utils::safe_intval( $defer ) ) {
+				$found[] = 'LiteSpeed Cache';
+			}
+		}
+
+		/**
+		 * Filters the optimization plugins found that delay the scripts in a way that the policy blocks.
+		 *
+		 * @since 1.4.0
+		 * @param array<int, string> $found Names of the plugins found.
+		 */
+		$filtered = (array) apply_filters( 'no_unsafe_inline_script_delayers', $found );
 		return array_values( array_map( array( Nunil_Lib_Utils::class, 'safe_strval' ), $filtered ) );
 	}
 

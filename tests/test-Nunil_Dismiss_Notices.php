@@ -100,6 +100,6 @@ final class Nunil_Dismiss_NoticesTest extends \WP_UnitTestCase {
 	}
 
 	public function test_unknown_notices_are_not_stored_by_the_ajax_handler(): void {
-		$this->assertSame( array( 'page-cache', 'page-cache-check' ), \NUNIL\admin\No_Unsafe_Inline_Admin::DISMISSIBLE_NOTICES );
+		$this->assertSame( array( 'page-cache', 'page-cache-check', 'script-delay' ), \NUNIL\admin\No_Unsafe_Inline_Admin::DISMISSIBLE_NOTICES );
 	}
 }
