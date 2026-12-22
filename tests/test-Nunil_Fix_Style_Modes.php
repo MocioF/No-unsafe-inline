@@ -57,6 +57,7 @@ final class Nunil_Fix_Style_ModesTest extends \WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 		remove_filter( 'script_loader_tag', array( \NUNIL\includes\No_Unsafe_Inline::class, 'add_fix_style_modes' ) );
 
-		$this->assertMatchesRegularExpression( '/<script data-nunil-inline="sha256" data-nunil-style-src="[a-z]+" data-nunil-script-src="[a-z]+"[^>]* src="[^"]*no-unsafe-inline-fix-style/', $html );
+		// WordPress < 6.4 prints its attributes with single quotes (src='...').
+		$this->assertMatchesRegularExpression( '/<script data-nunil-inline="sha256" data-nunil-style-src="[a-z]+" data-nunil-script-src="[a-z]+"[^>]* src=["\'][^"\']*no-unsafe-inline-fix-style/', $html );
 	}
 }
