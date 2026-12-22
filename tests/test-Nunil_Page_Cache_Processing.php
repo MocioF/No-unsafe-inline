@@ -122,6 +122,25 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$this->assertSame( $this->cached, $output, 'The visitor who generates the page receives the processed page, not the original one returned by the cache' );
 	}
 
+	public function test_errors_are_not_displayed_while_processing_in_the_handler_of_a_cache(): void {
+		// Displayed inside the output handler of the cache, an error would be its output: from PHP 8.5 a deprecation is printed in the page.
+		$this->public_part()->add_cache_processing_hooks();
+		$display = (string) ini_get( 'display_errors' );
+		ini_set( 'display_errors', '1' ); // phpcs:ignore WordPress.PHP.IniSet.display_errors_Disallowed -- restored below.
+		$during = null;
+		$spy    = function ( $html ) use ( &$during ) {
+			$during = ini_get( 'display_errors' );
+			return $html;
+		};
+		add_filter( 'no_unsafe_inline_meta_injector', $spy, 1 );
+		$this->request();
+		$after = ini_get( 'display_errors' );
+		ini_set( 'display_errors', $display ); // phpcs:ignore WordPress.PHP.IniSet.display_errors_Disallowed -- the value of the test runner.
+		remove_filter( 'no_unsafe_inline_meta_injector', $spy, 1 );
+		$this->assertSame( '0', $during, 'Not displayed while processing' );
+		$this->assertSame( '1', $after, 'Restored after' );
+	}
+
 	public function test_the_second_call_returns_the_processed_page_for_a_part_of_its_input(): void {
 		$page      = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>var a = 1;</script></body></html>';
 		$processed = no_unsafe_inline_process_page( '<!-- before -->' . $page . '<!-- after -->' );

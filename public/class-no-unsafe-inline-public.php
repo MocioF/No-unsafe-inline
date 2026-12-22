@@ -698,7 +698,25 @@ class No_Unsafe_Inline_Public {
 		if ( true !== $nunil_flushing_inner_levels || ! is_string( $buffer ) || ! function_exists( 'no_unsafe_inline_process_page' ) ) {
 			return $buffer;
 		}
-		return no_unsafe_inline_process_page( $buffer );
+
+		/*
+		 * The filter runs inside the output handler of the cache: an error displayed now
+		 * (for example a deprecation of a library) is output of that handler. PHP discards
+		 * it and, from 8.5, reports it with a deprecation printed in the page, before the
+		 * processed one. The errors are not displayed while processing; they are still
+		 * logged as configured.
+		 */
+		$display_errors = ini_get( 'display_errors' );
+		if ( false !== $display_errors ) {
+			ini_set( 'display_errors', '0' ); // phpcs:ignore WordPress.PHP.IniSet.display_errors_Disallowed -- restored below.
+		}
+		try {
+			return no_unsafe_inline_process_page( $buffer );
+		} finally {
+			if ( false !== $display_errors ) {
+				ini_set( 'display_errors', $display_errors ); // phpcs:ignore WordPress.PHP.IniSet.display_errors_Disallowed -- the value before the processing.
+			}
+		}
 	}
 
 	/**
