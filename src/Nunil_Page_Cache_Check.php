@@ -29,6 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * The third response must carry the policy (header or <meta http-equiv>) like the
  * first one, and with nonces its nonces must differ from those of the second one.
+ * With hashes, its inline scripts and styles must still match the hashes of its
+ * policy: a cache that minifies them after the plugin computed their hashes breaks
+ * the page.
  * The check works with any cache, also with those the plugin cannot detect
  * (reverse proxies, CDNs, caches of the web server).
  *
@@ -58,7 +61,14 @@ class Nunil_Page_Cache_Check {
 	 *
 	 * @var array<string>
 	 */
-	const PROBLEMS = array( 'cached_without_policy', 'no_policy', 'repeated_nonce' );
+	const PROBLEMS = array( 'cached_without_policy', 'no_policy', 'repeated_nonce', 'hash_mismatch' );
+
+	/**
+	 * Inline elements named in the result of a hash mismatch
+	 *
+	 * @var int
+	 */
+	const MAX_LISTED = 5;
 
 	/**
 	 * Runs the check and stores its result
@@ -160,14 +170,15 @@ class Nunil_Page_Cache_Check {
 	 * What a response tells about the policy
 	 *
 	 * @param array<mixed>|\WP_Error $response A response of wp_remote_get().
-	 * @return array{error: string, header: bool, meta: bool, nonces: array<string>}
+	 * @return array{error: string, header: bool, meta: bool, nonces: array<string>, unmatched: array<array{label: string, digest: string}>}
 	 */
 	public static function analyze( $response ) {
 		$analysis = array(
-			'error'  => '',
-			'header' => false,
-			'meta'   => false,
-			'nonces' => array(),
+			'error'     => '',
+			'header'    => false,
+			'meta'      => false,
+			'nonces'    => array(),
+			'unmatched' => array(),
 		);
 		if ( is_wp_error( $response ) ) {
 			$analysis['error'] = $response->get_error_message();
@@ -210,16 +221,178 @@ class Nunil_Page_Cache_Check {
 		$analysis['nonces'] = array_values( array_unique( $analysis['nonces'] ) );
 		sort( $analysis['nonces'] );
 
+		$analysis['unmatched'] = self::unmatched_inline( $body, $policies );
+
 		return $analysis;
+	}
+
+	/**
+	 * The inline scripts and styles of a page that the hashes of its policies do not allow
+	 *
+	 * Only the policies that allow inline scripts (or styles) by hash are considered:
+	 * with nonces, 'unsafe-inline' or no inline allowed at all, the content of an
+	 * element is not compared. Scripts with src, data blocks, empty elements and
+	 * the content of comments and <noscript> are skipped.
+	 *
+	 * @param string        $body     The page.
+	 * @param array<string> $policies The policies of the page (headers and <meta>).
+	 * @return array<array{label: string, digest: string}> Label and SHA-256 of each element.
+	 */
+	public static function unmatched_inline( $body, $policies ) {
+		$hashes = array(
+			'script' => array(),
+			'style'  => array(),
+		);
+		foreach ( $policies as $policy ) {
+			foreach ( array_keys( $hashes ) as $type ) {
+				$allowed = self::policy_hashes( $policy, $type );
+				if ( array() !== $allowed ) {
+					$hashes[ $type ][] = $allowed;
+				}
+			}
+		}
+		if ( array() === $hashes['script'] && array() === $hashes['style'] ) {
+			return array();
+		}
+
+		$unmatched = array();
+		$counters  = array(
+			'script' => 0,
+			'style'  => 0,
+		);
+		if ( preg_match_all( '~<!--.*?-->|<(script|style|noscript)\b([^>]*)>(.*?)</\1\s*>~is', $body, $elements, PREG_SET_ORDER ) > 0 ) {
+			foreach ( $elements as $element ) {
+				if ( ! isset( $element[1], $element[2], $element[3] ) ) {
+					continue;
+				}
+				$tag = strtolower( $element[1] );
+				if ( 'script' !== $tag && 'style' !== $tag ) {
+					continue;
+				}
+				++$counters[ $tag ];
+				if ( array() === $hashes[ $tag ] || ! self::is_inline_code( $tag, $element[2] ) ) {
+					continue;
+				}
+				// Browsers hash the text after the normalization of the newlines.
+				$content = str_replace( array( "\r\n", "\r" ), "\n", $element[3] );
+				if ( '' === trim( $content ) ) {
+					continue;
+				}
+				foreach ( $hashes[ $tag ] as $allowed ) {
+					if ( ! self::is_allowed( $content, $allowed ) ) {
+						$unmatched[] = array(
+							'label'  => self::element_label( $tag, $element[2], $counters[ $tag ] ),
+							'digest' => base64_encode( hash( 'sha256', $content, true ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- the format of the hashes of CSP.
+						);
+						break;
+					}
+				}
+			}
+		}
+		return $unmatched;
+	}
+
+	/**
+	 * The hashes that a policy allows for inline scripts or styles
+	 *
+	 * The directive is the -elem one, otherwise the -src one, otherwise default-src.
+	 *
+	 * @param string $policy A policy.
+	 * @param string $type   script or style.
+	 * @return array<string, array<string>> The hashes by algorithm (sha256, sha384, sha512).
+	 */
+	private static function policy_hashes( $policy, $type ) {
+		$directives = array();
+		foreach ( explode( ';', $policy ) as $directive ) {
+			$tokens = preg_split( '/\s+/', trim( $directive ) );
+			if ( false === $tokens || '' === $tokens[0] ) {
+				continue;
+			}
+			$name = strtolower( array_shift( $tokens ) );
+			if ( ! isset( $directives[ $name ] ) ) {
+				$directives[ $name ] = $tokens;
+			}
+		}
+		$sources = null;
+		foreach ( array( $type . '-src-elem', $type . '-src', 'default-src' ) as $name ) {
+			if ( isset( $directives[ $name ] ) ) {
+				$sources = $directives[ $name ];
+				break;
+			}
+		}
+		$hashes = array();
+		foreach ( (array) $sources as $source ) {
+			if ( 1 === preg_match( "/^'(sha256|sha384|sha512)-([^']+)'$/i", $source, $hash ) ) {
+				$hashes[ strtolower( $hash[1] ) ][] = $hash[2];
+			}
+		}
+		return $hashes;
+	}
+
+	/**
+	 * True if a <script> or <style> runs its content as code
+	 *
+	 * @param string $tag        script or style.
+	 * @param string $attributes The attributes of the element.
+	 * @return bool
+	 */
+	private static function is_inline_code( $tag, $attributes ) {
+		if ( 'script' === $tag && 1 === preg_match( '/(?:^|\s)src\s*=/i', $attributes ) ) {
+			return false;
+		}
+		$type = '';
+		if ( 1 === preg_match( '/(?:^|\s)type\s*=\s*(["\']?)([^"\'\s>]*)\1/i', $attributes, $match ) ) {
+			$type = strtolower( trim( explode( ';', $match[2] )[0] ) );
+		}
+		if ( 'style' === $tag ) {
+			return '' === $type || 'text/css' === $type;
+		}
+		return '' === $type || 1 === preg_match( '~^(module|(text|application)/(x-)?(java|ecma|j|live)script(1\.[0-5])?)$~', $type );
+	}
+
+	/**
+	 * True if the content matches one of the hashes
+	 *
+	 * @param string                       $content The content of the element.
+	 * @param array<string, array<string>> $allowed The hashes by algorithm.
+	 * @return bool
+	 */
+	private static function is_allowed( $content, $allowed ) {
+		foreach ( $allowed as $algo => $digests ) {
+			if ( in_array( base64_encode( hash( $algo, $content, true ) ), $digests, true ) ) { // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- the format of the hashes of CSP.
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A name for an inline element: its id, otherwise its position among the elements of its type
+	 *
+	 * @param string $tag        script or style.
+	 * @param string $attributes The attributes of the element.
+	 * @param int    $position   The position of the element among those of its type.
+	 * @return string
+	 */
+	private static function element_label( $tag, $attributes, $position ) {
+		if ( 1 === preg_match( '/(?:^|\s)id\s*=\s*(["\']?)([^"\'\s>]+)\1/i', $attributes, $match ) ) {
+			return $tag . '#' . $match[2];
+		}
+		return $tag . ' ' . $position;
 	}
 
 	/**
 	 * The result of the check from the three responses
 	 *
-	 * @param array{error: string, header: bool, meta: bool, nonces: array<string>} $reference The page generated by WordPress.
-	 * @param array{error: string, header: bool, meta: bool, nonces: array<string>} $first     The first request of the page.
-	 * @param array{error: string, header: bool, meta: bool, nonces: array<string>} $second    The second request of the page.
-	 * @param string                                                                $url       The address.
+	 * An inline element that the policy of the second response does not allow is a
+	 * problem of the cache only if the page generated by WordPress does not have the
+	 * same element, with the same content, also not allowed: the plugin leaves
+	 * without hash the inline content that is not in its whitelist.
+	 *
+	 * @param array{error: string, header: bool, meta: bool, nonces: array<string>, unmatched?: array<array{label: string, digest: string}>} $reference The page generated by WordPress.
+	 * @param array{error: string, header: bool, meta: bool, nonces: array<string>, unmatched?: array<array{label: string, digest: string}>} $first     The first request of the page.
+	 * @param array{error: string, header: bool, meta: bool, nonces: array<string>, unmatched?: array<array{label: string, digest: string}>} $second    The second request of the page.
+	 * @param string                                                                                                                         $url       The address.
 	 * @return array{status: string, time: int, url: string, detail: string}
 	 */
 	public static function evaluate( $reference, $first, $second, $url ) {
@@ -236,6 +409,20 @@ class Nunil_Page_Cache_Check {
 		}
 		if ( array() !== $second['nonces'] && $first['nonces'] === $second['nonces'] ) {
 			return self::result( 'repeated_nonce', $url );
+		}
+		$expected = array_column( isset( $reference['unmatched'] ) ? $reference['unmatched'] : array(), 'digest' );
+		$changed  = array();
+		foreach ( isset( $second['unmatched'] ) ? $second['unmatched'] : array() as $element ) {
+			if ( ! in_array( $element['digest'], $expected, true ) ) {
+				$changed[] = $element['label'];
+			}
+		}
+		if ( array() !== $changed ) {
+			$detail = implode( ', ', array_slice( $changed, 0, self::MAX_LISTED ) );
+			if ( count( $changed ) > self::MAX_LISTED ) {
+				$detail .= sprintf( ' (+%d)', count( $changed ) - self::MAX_LISTED );
+			}
+			return self::result( 'hash_mismatch', $url, $detail );
 		}
 		return self::result( 'ok', $url );
 	}
@@ -276,6 +463,11 @@ class Nunil_Page_Cache_Check {
 			case 'repeated_nonce':
 				return esc_html__( 'Two visitors received the same nonce: a page cache stores the policy together with the page, so the nonce can be known in advance.', 'no-unsafe-inline' )
 					. ' ' . esc_html__( 'Use hashes instead of nonces, or exclude from the cache the pages protected by the plugin.', 'no-unsafe-inline' );
+			case 'hash_mismatch':
+				return esc_html__( 'The page served to anonymous visitors has inline scripts or styles that do not match the hashes of its policy: the browser blocks them.', 'no-unsafe-inline' )
+					. ' ' . esc_html__( 'A page cache or an optimization plugin changes them (for example, it minifies inline CSS and JavaScript) after No unsafe-inline computed their hashes. Disable the minification of inline scripts and styles in that plugin, then clear its cache.', 'no-unsafe-inline' )
+					// translators: %s is a list of inline elements, by id or position.
+					. ' ' . sprintf( esc_html__( 'Changed elements: %s', 'no-unsafe-inline' ), esc_html( $result['detail'] ) );
 			case 'inactive':
 				return esc_html__( 'The plugin does not send a policy: enable the protection or the test policy to run the check.', 'no-unsafe-inline' );
 			default:
