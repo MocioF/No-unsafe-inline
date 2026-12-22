@@ -115,12 +115,18 @@ class Nunil_Page_Cache {
 	 * the HTML of the page, after all the changes of the cache (minification,
 	 * lazy loading, CDN) and before storing it.
 	 *
+	 * Caches that open their output buffer in advanced-cache.php (Breeze, Cache
+	 * Enabler, Comet Cache) open it before the mu-plugin: they receive the page
+	 * already processed and need no filter.
+	 *
 	 * @return array<string, string> Name of the filter => name of the cache.
 	 */
 	public static function processing_hooks() {
 		$hooks = array(
 			// Generic_Plugin::ob_callback(), applied just before the page cache.
 			'w3tc_processed_content' => 'W3 Total Cache',
+			// Page_Cache::cache_request(), applied to the page with the comments of Hummingbird, just before storing it.
+			'wphb_cache_content'     => 'Hummingbird',
 		);
 		/**
 		 * Filters the filters of page caches on which the plugin processes the page.

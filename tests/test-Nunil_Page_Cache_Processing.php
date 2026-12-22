@@ -50,6 +50,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$wpdb->query( 'UPDATE ' . $wpdb->prefix . 'nunil_inline_scripts SET whitelist = 1' ); // phpcs:ignore WordPress.DB
 
 		$GLOBALS['nunil_page_processed']        = false;
+		$GLOBALS['nunil_processed_page']        = null;
 		$GLOBALS['nunil_flushing_inner_levels'] = false;
 		$GLOBALS['nunil_csp_meta']              = '';
 		$this->cached                           = null;
@@ -59,6 +60,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		global $nunil_fibers;
 		$nunil_fibers = array();
 		remove_all_filters( 'w3tc_processed_content' );
+		remove_all_filters( 'wphb_cache_content' );
 		remove_all_filters( 'no_unsafe_inline_processing_hooks' );
 		$GLOBALS['nunil_page_processed'] = false;
 		\NUNIL\no_unsafe_inline_deactivate( false );
@@ -85,6 +87,47 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$output = no_unsafe_inline_collect_output();
 		$this->assertSame( $level, ob_get_level(), 'The levels of the mu-plugin and of the cache are closed' );
 		return $output;
+	}
+
+	/**
+	 * A request with the buffer of the mu-plugin and, inside it, the one of a cache like
+	 * Hummingbird (Page_Cache::cache_request()): it stores its comments and the page,
+	 * passed to the filter wphb_cache_content, and returns the original page.
+	 *
+	 * @return string The page sent to the browser.
+	 */
+	private function hummingbird_request(): string {
+		$level = ob_get_level();
+		ob_start( 'no_unsafe_inline_mu_plugin_callback' );
+		ob_start(
+			function ( $buffer ) {
+				$content      = '<!-- This page is cached by the Hummingbird Performance plugin -->' . $buffer . '<!-- Hummingbird cache file was created in 0.1 seconds -->';
+				$this->cached = apply_filters( 'wphb_cache_content', $content );
+				return $buffer;
+			}
+		);
+		echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>T</title></head><body><script>var a = 1;</script></body></html>';
+		$output = no_unsafe_inline_collect_output();
+		$this->assertSame( $level, ob_get_level(), 'The levels of the mu-plugin and of the cache are closed' );
+		return $output;
+	}
+
+	public function test_hummingbird_stores_and_sends_the_processed_page(): void {
+		$this->public_part()->add_cache_processing_hooks();
+		$output = $this->hummingbird_request();
+
+		$this->assertIsString( $this->cached );
+		$this->assertSame( 1, self::metas( (string) $this->cached ), 'The cached page has the policy' );
+		$this->assertStringStartsWith( '<!-- This page is cached by the Hummingbird', (string) $this->cached );
+		$this->assertSame( $this->cached, $output, 'The visitor who generates the page receives the processed page, not the original one returned by the cache' );
+	}
+
+	public function test_the_second_call_returns_the_processed_page_for_a_part_of_its_input(): void {
+		$page      = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>var a = 1;</script></body></html>';
+		$processed = no_unsafe_inline_process_page( '<!-- before -->' . $page . '<!-- after -->' );
+		$this->assertSame( $processed, no_unsafe_inline_process_page( $page ), 'A part of the processed input' );
+		$this->assertSame( 'other', no_unsafe_inline_process_page( 'other' ), 'Another content is returned unchanged' );
+		$this->assertSame( '', no_unsafe_inline_process_page( '' ), 'An empty buffer is returned unchanged' );
 	}
 
 	/**
@@ -133,7 +176,13 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 	}
 
 	public function test_processing_hooks_and_their_filter(): void {
-		$this->assertSame( array( 'w3tc_processed_content' => 'W3 Total Cache' ), \NUNIL\Nunil_Page_Cache::processing_hooks() );
+		$this->assertSame(
+			array(
+				'w3tc_processed_content' => 'W3 Total Cache',
+				'wphb_cache_content'     => 'Hummingbird',
+			),
+			\NUNIL\Nunil_Page_Cache::processing_hooks()
+		);
 
 		add_filter(
 			'no_unsafe_inline_processing_hooks',
@@ -146,6 +195,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				'w3tc_processed_content' => 'W3 Total Cache',
+				'wphb_cache_content'     => 'Hummingbird',
 				'my_cache_before_store'  => 'My cache',
 			),
 			\NUNIL\Nunil_Page_Cache::processing_hooks()

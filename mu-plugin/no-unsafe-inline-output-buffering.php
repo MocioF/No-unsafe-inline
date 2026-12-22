@@ -128,8 +128,12 @@ function no_unsafe_inline_collect_output() {
  * Processes the page once: policy, manipulation of the HTML, <meta> with the policy
  *
  * The page is processed only once in a request: on shutdown, or before, on a filter
- * of a page cache that passes the final HTML just before storing it. The second
- * call returns the page unchanged.
+ * of a page cache that passes the final HTML just before storing it.
+ * The second call returns the page unchanged, unless it receives the page that the
+ * first call processed, or a part of it: a cache can process on its filter a copy
+ * of the page (Hummingbird adds its comments) and then return the original one to
+ * the next output buffer. Then the second call returns the processed page, so that
+ * the visitor who generates the page receives the same page that the cache stores.
  *
  * @since 1.4.0
  * @param string $final The page.
@@ -137,12 +141,16 @@ function no_unsafe_inline_collect_output() {
  */
 function no_unsafe_inline_process_page( $final ) {
 	/* @var string $nunil_csp_meta The <meta> to inject in page. */
-	global $nunil_csp_meta, $nunil_page_processed;
+	global $nunil_csp_meta, $nunil_page_processed, $nunil_processed_page;
 
 	if ( true === $nunil_page_processed ) {
+		if ( is_array( $nunil_processed_page ) && '' !== $final && false !== strpos( $nunil_processed_page['input'], $final ) ) {
+			return $nunil_processed_page['output'];
+		}
 		return $final;
 	}
 	$nunil_page_processed = true;
+	$nunil_processed_page = null;
 	$nunil_csp_meta       = '';
 
 	$tools = (array) get_option( 'no-unsafe-inline-tools' );
@@ -160,7 +168,12 @@ function no_unsafe_inline_process_page( $final ) {
 		/**
 		 * Inject meta http-equiv="Content-Security-Policy" if variable is set
 		 */
-		return apply_filters( 'no_unsafe_inline_meta_injector', $manipulated );
+		$output               = apply_filters( 'no_unsafe_inline_meta_injector', $manipulated );
+		$nunil_processed_page = array(
+			'input'  => $final,
+			'output' => $output,
+		);
+		return $output;
 	}
 	return $final;
 }
