@@ -155,7 +155,9 @@ final class Nunil_Use_HashesTest extends \WP_UnitTestCase {
 	public function test_the_table_marks_missing_hashes(): void {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 		require_once dirname( __DIR__ ) . '/admin/partials/class-no-unsafe-inline-external-list.php';
-		$table = new \NUNIL\admin\partials\No_Unsafe_Inline_External_List();
+		// WP_List_Table reads $hook_suffix through WP_Screen::get(): undefined index with WordPress < 6.1.
+		$GLOBALS['hook_suffix'] = isset( $GLOBALS['hook_suffix'] ) ? $GLOBALS['hook_suffix'] : ''; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- admin screen in a test.
+		$table                  = new \NUNIL\admin\partials\No_Unsafe_Inline_External_List();
 		$item  = array(
 			'ID'         => 1,
 			'directive'  => 'script-src',
