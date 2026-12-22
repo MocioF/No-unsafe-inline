@@ -70,6 +70,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		remove_all_filters( 'w3tc_processed_content' );
 		remove_all_filters( 'wphb_cache_content' );
 		remove_all_filters( 'wpfc_buffer_callback_filter' );
+		remove_all_filters( 'wpo_pre_cache_buffer' );
 		remove_all_filters( 'no_unsafe_inline_processing_hooks' );
 		$GLOBALS['nunil_page_processed'] = false;
 		\NUNIL\no_unsafe_inline_deactivate( false );
@@ -179,6 +180,42 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$this->assertSame( 1, self::metas( (string) $cache ), 'Just before storing the page' );
 	}
 
+	/**
+	 * A request with the buffer of the mu-plugin and, inside it, the one of WP-Optimize
+	 * (WPO_Page_Optimizer::optimize() → wpo_cache()): it changes the page, applies
+	 * wpo_pre_cache_buffer, adds its comment, stores the page and returns it.
+	 *
+	 * @return string The page sent to the browser.
+	 */
+	private function wp_optimize_request(): string {
+		$level = ob_get_level();
+		ob_start( 'no_unsafe_inline_mu_plugin_callback' );
+		ob_start(
+			function ( $buffer, $flags ) {
+				$buffer       = str_replace( '<img src="a.png">', '<img src="a.png" width="10" height="10">', $buffer );
+				$buffer       = (string) apply_filters( 'wpo_pre_cache_buffer', $buffer, $flags );
+				$buffer      .= "\n<!-- Cached by WP-Optimize -->\n";
+				$this->cached = $buffer;
+				return $buffer;
+			}
+		);
+		echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>T</title></head><body><img src="a.png"><script>var a = 1;</script></body></html>';
+		$output = no_unsafe_inline_collect_output();
+		$this->assertSame( $level, ob_get_level(), 'The levels of the mu-plugin and of the cache are closed' );
+		return $output;
+	}
+
+	public function test_wp_optimize_stores_and_sends_the_processed_page(): void {
+		$this->public_part()->add_cache_processing_hooks();
+		$output = $this->wp_optimize_request();
+
+		$this->assertIsString( $this->cached );
+		$this->assertSame( 1, self::metas( (string) $this->cached ), 'The cached page has the policy' );
+		$this->assertStringContainsString( 'width="10"', (string) $this->cached, 'Processed after the optimizations' );
+		$this->assertStringEndsWith( "<!-- Cached by WP-Optimize -->\n", (string) $this->cached );
+		$this->assertSame( $this->cached, $output, 'Processed once: the visitor receives the page of the cache' );
+	}
+
 	public function test_hummingbird_stores_and_sends_the_processed_page(): void {
 		$this->public_part()->add_cache_processing_hooks();
 		$output = $this->hummingbird_request();
@@ -267,6 +304,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 				'w3tc_processed_content'      => 'W3 Total Cache',
 				'wphb_cache_content'          => 'Hummingbird',
 				'wpfc_buffer_callback_filter' => 'WP Fastest Cache',
+				'wpo_pre_cache_buffer'        => 'WP-Optimize',
 			),
 			\NUNIL\Nunil_Page_Cache::processing_hooks()
 		);
@@ -284,6 +322,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 				'w3tc_processed_content'      => 'W3 Total Cache',
 				'wphb_cache_content'          => 'Hummingbird',
 				'wpfc_buffer_callback_filter' => 'WP Fastest Cache',
+				'wpo_pre_cache_buffer'        => 'WP-Optimize',
 				'my_cache_before_store'       => 'My cache',
 			),
 			\NUNIL\Nunil_Page_Cache::processing_hooks()

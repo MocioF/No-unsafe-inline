@@ -132,6 +132,8 @@ class Nunil_Page_Cache {
 			'wphb_cache_content'          => 'Hummingbird',
 			// WpFastestCacheCreateCache::callback(), applied with 'cache' just before storing the page.
 			'wpfc_buffer_callback_filter' => 'WP Fastest Cache',
+			// wpo_cache(), applied just before storing the page, after the optimizations of WPO_Page_Optimizer::optimize().
+			'wpo_pre_cache_buffer'        => 'WP-Optimize',
 		);
 		/**
 		 * Filters the filters of page caches on which the plugin processes the page.
