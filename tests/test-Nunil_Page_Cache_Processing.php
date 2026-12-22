@@ -15,6 +15,13 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 	 */
 	private $cached = null;
 
+	/**
+	 * The minified file stored by the simulated cache.
+	 *
+	 * @var string|null
+	 */
+	private $css = null;
+
 	public static function set_up_before_class(): void {
 		parent::set_up_before_class();
 		if ( ! function_exists( 'no_unsafe_inline_collect_output' ) ) {
@@ -54,6 +61,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$GLOBALS['nunil_flushing_inner_levels'] = false;
 		$GLOBALS['nunil_csp_meta']              = '';
 		$this->cached                           = null;
+		$this->css                              = null;
 	}
 
 	public function tear_down(): void {
@@ -61,6 +69,7 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$nunil_fibers = array();
 		remove_all_filters( 'w3tc_processed_content' );
 		remove_all_filters( 'wphb_cache_content' );
+		remove_all_filters( 'wpfc_buffer_callback_filter' );
 		remove_all_filters( 'no_unsafe_inline_processing_hooks' );
 		$GLOBALS['nunil_page_processed'] = false;
 		\NUNIL\no_unsafe_inline_deactivate( false );
@@ -110,6 +119,64 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		$output = no_unsafe_inline_collect_output();
 		$this->assertSame( $level, ob_get_level(), 'The levels of the mu-plugin and of the cache are closed' );
 		return $output;
+	}
+
+	/**
+	 * A request with the buffer of the mu-plugin and, inside it, the one of a cache like
+	 * WP Fastest Cache (WpFastestCacheCreateCache::callback()): it applies its filter
+	 * before the optimizations ('html') and just before storing the page ('cache'),
+	 * stores a minified file ('css') and returns the page with a comment.
+	 *
+	 * @return string The page sent to the browser.
+	 */
+	private function wp_fastest_cache_request(): string {
+		$level = ob_get_level();
+		ob_start( 'no_unsafe_inline_mu_plugin_callback' );
+		ob_start(
+			function ( $buffer ) {
+				$buffer       = (string) apply_filters( 'wpfc_buffer_callback_filter', $buffer, 'html', '/cache/all/' );
+				$content      = str_replace( '<title>T</title>', '<title>T</title><link rel="stylesheet" href="/wp-content/cache/wpfc-minified/x/a.css">', $buffer );
+				$this->css    = (string) apply_filters( 'wpfc_buffer_callback_filter', 'body{color:red}', 'css', '/cache/wpfc-minified/x' );
+				$content      = (string) apply_filters( 'wpfc_buffer_callback_filter', $content, 'cache', '/cache/all/' );
+				$this->cached = $content;
+				return $content . '<!-- need to refresh to see cached version -->';
+			}
+		);
+		echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>T</title></head><body><script>var a = 1;</script></body></html>';
+		$output = no_unsafe_inline_collect_output();
+		$this->assertSame( $level, ob_get_level(), 'The levels of the mu-plugin and of the cache are closed' );
+		return $output;
+	}
+
+	public function test_wp_fastest_cache_stores_the_page_processed_after_its_optimizations(): void {
+		$this->public_part()->add_cache_processing_hooks();
+		$output = $this->wp_fastest_cache_request();
+
+		$this->assertIsString( $this->cached );
+		$this->assertSame( 1, self::metas( (string) $this->cached ), 'The cached page has the policy' );
+		$this->assertStringContainsString( 'wpfc-minified/x/a.css', (string) $this->cached, 'Processed after the optimizations' );
+		$this->assertSame( 'body{color:red}', $this->css, 'The minified files are not processed' );
+		$this->assertSame( $this->cached . '<!-- need to refresh to see cached version -->', $output, 'Processed once: the visitor receives the page of the cache' );
+	}
+
+	public function test_the_filter_with_a_context_processes_only_in_that_context(): void {
+		$public = $this->public_part();
+		$public->add_cache_processing_hooks();
+		$page = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>var a = 1;</script></body></html>';
+
+		$GLOBALS['nunil_flushing_inner_levels'] = true;
+		$outside = $public->process_in_cache_hook_in_context( $page, 'cache' );
+		$html    = apply_filters( 'wpfc_buffer_callback_filter', $page, 'html', '' );
+		$css     = apply_filters( 'wpfc_buffer_callback_filter', 'body{color:red}', 'css', '' );
+		$before  = $GLOBALS['nunil_page_processed'];
+		$cache   = apply_filters( 'wpfc_buffer_callback_filter', $page, 'cache', '' );
+		$GLOBALS['nunil_flushing_inner_levels'] = false;
+
+		$this->assertSame( $page, $outside, 'Not called by the filter' );
+		$this->assertSame( $page, $html, 'Not before the optimizations' );
+		$this->assertSame( 'body{color:red}', $css, 'Not on the minified files' );
+		$this->assertFalse( $before );
+		$this->assertSame( 1, self::metas( (string) $cache ), 'Just before storing the page' );
 	}
 
 	public function test_hummingbird_stores_and_sends_the_processed_page(): void {
@@ -197,8 +264,9 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 	public function test_processing_hooks_and_their_filter(): void {
 		$this->assertSame(
 			array(
-				'w3tc_processed_content' => 'W3 Total Cache',
-				'wphb_cache_content'     => 'Hummingbird',
+				'w3tc_processed_content'      => 'W3 Total Cache',
+				'wphb_cache_content'          => 'Hummingbird',
+				'wpfc_buffer_callback_filter' => 'WP Fastest Cache',
 			),
 			\NUNIL\Nunil_Page_Cache::processing_hooks()
 		);
@@ -213,9 +281,10 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 		);
 		$this->assertSame(
 			array(
-				'w3tc_processed_content' => 'W3 Total Cache',
-				'wphb_cache_content'     => 'Hummingbird',
-				'my_cache_before_store'  => 'My cache',
+				'w3tc_processed_content'      => 'W3 Total Cache',
+				'wphb_cache_content'          => 'Hummingbird',
+				'wpfc_buffer_callback_filter' => 'WP Fastest Cache',
+				'my_cache_before_store'       => 'My cache',
 			),
 			\NUNIL\Nunil_Page_Cache::processing_hooks()
 		);

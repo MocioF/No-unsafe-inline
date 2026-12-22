@@ -678,8 +678,37 @@ class No_Unsafe_Inline_Public {
 		}
 		foreach ( array_keys( \NUNIL\Nunil_Page_Cache::processing_hooks() ) as $hook ) {
 			// Late: after the other callbacks of the cache on the same filter.
-			add_filter( $hook, array( $this, 'process_in_cache_hook' ), PHP_INT_MAX - 100, 1 );
+			if ( null === \NUNIL\Nunil_Page_Cache::processing_context( $hook ) ) {
+				add_filter( $hook, array( $this, 'process_in_cache_hook' ), PHP_INT_MAX - 100, 1 );
+			} else {
+				add_filter( $hook, array( $this, 'process_in_cache_hook_in_context' ), PHP_INT_MAX - 100, 2 );
+			}
 		}
+	}
+
+	/**
+	 * Processes the page on a filter that a cache applies also elsewhere
+	 *
+	 * Only when the second argument of the filter is the one of
+	 * Nunil_Page_Cache::processing_context(): for WP Fastest Cache, just before
+	 * storing the page, after its optimizations, and not on the minified files.
+	 *
+	 * @since 1.4.0
+	 * @access public
+	 * @param mixed $buffer  The page, as passed by the cache.
+	 * @param mixed $context The second argument of the filter.
+	 * @return mixed
+	 */
+	public function process_in_cache_hook_in_context( $buffer, $context = null ) {
+		$hook = current_filter();
+		if ( ! is_string( $hook ) ) {
+			return $buffer;
+		}
+		$expected = \NUNIL\Nunil_Page_Cache::processing_context( $hook );
+		if ( null === $expected || $expected !== $context ) {
+			return $buffer;
+		}
+		return $this->process_in_cache_hook( $buffer );
 	}
 
 	/**

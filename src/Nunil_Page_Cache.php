@@ -119,14 +119,19 @@ class Nunil_Page_Cache {
 	 * Enabler, Comet Cache) open it before the mu-plugin: they receive the page
 	 * already processed and need no filter.
 	 *
+	 * A cache can apply the same filter also elsewhere: then the plugin processes
+	 * the page only when the second argument is the one of processing_context().
+	 *
 	 * @return array<string, string> Name of the filter => name of the cache.
 	 */
 	public static function processing_hooks() {
 		$hooks = array(
 			// Generic_Plugin::ob_callback(), applied just before the page cache.
-			'w3tc_processed_content' => 'W3 Total Cache',
+			'w3tc_processed_content'      => 'W3 Total Cache',
 			// Page_Cache::cache_request(), applied to the page with the comments of Hummingbird, just before storing it.
-			'wphb_cache_content'     => 'Hummingbird',
+			'wphb_cache_content'          => 'Hummingbird',
+			// WpFastestCacheCreateCache::callback(), applied with 'cache' just before storing the page.
+			'wpfc_buffer_callback_filter' => 'WP Fastest Cache',
 		);
 		/**
 		 * Filters the filters of page caches on which the plugin processes the page.
@@ -148,6 +153,23 @@ class Nunil_Page_Cache {
 			}
 		}
 		return $result;
+	}
+
+	/**
+	 * Second argument of a filter of processing_hooks() when the page has to be processed
+	 *
+	 * WP Fastest Cache applies wpfc_buffer_callback_filter to the page before its
+	 * optimizations ('html'), just before storing it ('cache') and to the minified
+	 * files ('css', 'js'): the page is processed only on the second call.
+	 *
+	 * @param string $hook Name of the filter.
+	 * @return string|null The value of the second argument, null if the filter has none.
+	 */
+	public static function processing_context( $hook ) {
+		$contexts = array(
+			'wpfc_buffer_callback_filter' => 'cache',
+		);
+		return isset( $contexts[ $hook ] ) ? $contexts[ $hook ] : null;
 	}
 
 	/**
