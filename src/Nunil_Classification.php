@@ -60,43 +60,18 @@ class Nunil_Classification {
 
 			$time_got_trained = ( microtime( true ) - $time_start );
 
+			/*
+			 * The same rows used to train the model (until 1.3.x the rows were chosen by tag:
+			 * the style attributes and the whitelisted v-capt rows were left out).
+			 */
 			$samples = array();
 			$labels  = array();
-			switch ( $model ) {
-				case 'script':
-					$cache_key = 'inline_rows';
-					$rows      = Nunil_Knn_Trainer::get_db_rows( $cache_key );
-					if ( is_array( $rows ) ) {
-						foreach ( $rows as $row ) {
-							if ( 'script' === $row->tagname ) {
-								$samples[] = array( $row->nilsimsa );
-								$labels[]  = $row->clustername;
-							}
-						}
-					}
-					break;
-				case 'style':
-					$cache_key = 'inline_rows';
-					$rows      = Nunil_Knn_Trainer::get_db_rows( $cache_key );
-					if ( is_array( $rows ) ) {
-						foreach ( $rows as $row ) {
-							if ( 'style' === $row->tagname ) {
-								$samples[] = array( $row->nilsimsa );
-								$labels[]  = $row->clustername;
-							}
-						}
-					}
-					break;
-				case 'event':
-					$cache_key = 'events_rows';
-					$rows      = Nunil_Knn_Trainer::get_db_rows( $cache_key );
-					if ( is_array( $rows ) ) {
-						foreach ( $rows as $row ) {
-							$samples[] = array( $row->nilsimsa );
-							$labels[]  = $row->event_attribute . '#' . $row->clustername;
-						}
-					}
-					break;
+			$rows    = Nunil_Knn_Trainer::get_db_rows( 'event' === $model ? 'events_rows' : 'inline_rows' );
+			if ( is_array( $rows ) ) {
+				foreach ( Nunil_Knn_Trainer::training_rows( $model, $rows ) as $row ) {
+					$samples[] = array( $row->nilsimsa );
+					$labels[]  = 'event' === $model ? $row->event_attribute . '#' . $row->clustername : $row->clustername;
+				}
 			}
 			$dataset = Labeled::build( $samples, $labels )->randomize()->take( 10000 );
 
@@ -116,6 +91,12 @@ class Nunil_Classification {
 
 				$dataset_labels = $dataset->labels();
 				if ( array_is_list( $predictions ) && array_is_list( $dataset_labels ) ) {
+					// The samples are the ones the model was trained on: the accuracy is optimistic.
+					$result_string .= '<p><i>' . sprintf(
+						// translators: %d is a number of samples.
+						esc_html__( 'Measured on %d samples of the training set: the accuracy on new contents is lower.', 'no-unsafe-inline' ),
+						count( $dataset_labels )
+					) . '</i></p>' . PHP_EOL;
 					$result_string .= '<pre><code>';
 					$result_string .= $report->generate( $predictions, $dataset_labels );
 					$result_string .= '</code></pre>';

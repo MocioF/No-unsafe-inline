@@ -164,7 +164,20 @@ class Nunil_Lib_Utils {
 			'type'    => $type,
 			'message' => $message,
 		);
-		set_transient( 'no_unsafe_inline_admin_notice', $notice );
+		set_transient( self::message_transient(), $notice );
+	}
+
+	/**
+	 * The transient of the admin notices of the current user
+	 *
+	 * Until 1.3.x one transient for the whole site: the message of an action of an
+	 * administrator could be shown to another one.
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	public static function message_transient(): string {
+		return 'no_unsafe_inline_admin_notice_' . strval( get_current_user_id() );
 	}
 
 	/**
@@ -175,7 +188,7 @@ class Nunil_Lib_Utils {
 	 * @return void
 	 */
 	public static function clean_messages() {
-		delete_transient( 'no_unsafe_inline_admin_notice' );
+		delete_transient( self::message_transient() );
 	}
 
 	/**
@@ -306,12 +319,13 @@ class Nunil_Lib_Utils {
 		$nunil_lm_opt = 'no-unsafe-inline-dbtables-mtime';
 		$now          = time();
 
+		// Without the option only the table changed is marked (until 1.3.x all of them, so all the models were trained again).
 		$default       = array(
-			'event_handlers'   => $now,
-			'external_scripts' => $now,
-			'inline_scripts'   => $now,
-			'logs'             => $now,
-			'occurences'       => $now,
+			'event_handlers'   => 0,
+			'external_scripts' => 0,
+			'inline_scripts'   => 0,
+			'logs'             => 0,
+			'occurences'       => 0,
 		);
 		$last_modifies = get_option( $nunil_lm_opt, $default );
 		if ( is_array( $last_modifies ) && array_key_exists( $table_name, $last_modifies ) ) {

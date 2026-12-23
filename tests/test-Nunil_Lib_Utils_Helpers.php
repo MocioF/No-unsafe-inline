@@ -131,17 +131,33 @@ final class Nunil_Lib_Utils_HelpersTest extends \WP_UnitTestCase {
 		$this->assertSame( $times, $changed );
 	}
 
-	public function test_messages(): void {
+	public function test_messages_are_per_user(): void {
+		$first  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$second = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $first );
 		Utils::show_message( 'Done', 'warning' );
 		$this->assertSame(
 			array(
 				'type'    => 'warning',
 				'message' => 'Done',
 			),
-			get_transient( 'no_unsafe_inline_admin_notice' )
+			get_transient( Utils::message_transient() )
 		);
+
+		wp_set_current_user( $second );
+		$this->assertFalse( get_transient( Utils::message_transient() ), 'Until 1.3.x one message for the whole site' );
+
+		wp_set_current_user( $first );
 		Utils::clean_messages();
-		$this->assertFalse( get_transient( 'no_unsafe_inline_admin_notice' ) );
+		$this->assertFalse( get_transient( Utils::message_transient() ) );
+	}
+
+	public function test_set_last_modified_without_the_option(): void {
+		delete_option( 'no-unsafe-inline-dbtables-mtime' );
+		Utils::set_last_modified( 'event_handlers' );
+		$times = (array) get_option( 'no-unsafe-inline-dbtables-mtime' );
+		$this->assertGreaterThan( 0, $times['event_handlers'] );
+		$this->assertSame( 0, $times['inline_scripts'], 'Until 1.3.x every table: all the models trained again' );
 	}
 
 	public function test_the_report_of_the_classifiers(): void {
@@ -160,6 +176,22 @@ final class Nunil_Lib_Utils_HelpersTest extends \WP_UnitTestCase {
 			$this->assertStringContainsString( '<b>' . $model . '</b>', $report );
 		}
 		$this->assertSame( 3, substr_count( $report, '<pre><code>' ), 'A report for each classifier' );
+		$this->assertSame( 3, substr_count( $report, 'samples of the training set' ) );
+
+		// The same samples used to train each model (until 1.3.x chosen by tag: no style attributes).
+		$rows = \Rubix\ML\Classifiers\Nunil_Knn_Trainer::get_db_rows( 'inline_rows' );
+		$this->assertIsArray( $rows );
+		$styles = count( \Rubix\ML\Classifiers\Nunil_Knn_Trainer::training_rows( 'style', $rows ) );
+		$tags   = count(
+			array_filter(
+				$rows,
+				function ( $row ) {
+					return 'style' === $row->tagname;
+				}
+			)
+		);
+		$this->assertGreaterThan( $tags, $styles, 'The fixtures have style attributes' );
+		$this->assertStringContainsString( 'Measured on ' . $styles . ' samples', $report );
 		$this->assertStringContainsString( 'accuracy', $report );
 	}
 }

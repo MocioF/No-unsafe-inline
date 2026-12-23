@@ -395,6 +395,9 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'This operation is done both for inline scripts and inline styles and for those contained in html tag event handlers (onclick, onmouseover, etc ...)', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
+			. esc_html__( 'The button "Test classifier" classifies again the samples of the database with the trained models and shows, for each model, how many are put in their own cluster. The samples are the same used to train the models, so the result is optimistic: it shows whether the clusters are coherent, not how new contents will be classified.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
 			. esc_html__( 'For more information on clustering you can visit these pages:', 'no-unsafe-inline' ) . '<br>'
 			. sprintf(
 				'%s DBSCAN - RubixML - Machine Learning library for PHP %s',

@@ -257,17 +257,30 @@ class Nunil_Knn_Trainer {
 	 * @return void
 	 */
 	private function set_filtered_db_results() {
-		$this->filtered_db_results = array();
-		if ( is_array( $this->raw_db_results ) ) {
-			foreach ( $this->raw_db_results as $row ) {
-				if ( ! self::is_training_row( $row ) ) {
-					continue;
-				}
-				if ( 'event' === $this->model_type || str_replace( '-src', '', $row->directive ) === $this->model_type ) {
-					$this->filtered_db_results[] = $row;
-				}
+		$this->filtered_db_results = is_array( $this->raw_db_results ) ? self::training_rows( $this->model_type, $this->raw_db_results ) : array();
+	}
+
+	/**
+	 * The rows of the database used to train a model
+	 *
+	 * Also used by the test of the classifiers, so that it tests the same samples.
+	 *
+	 * @since 1.4.0
+	 * @param string           $model_type One of 'script', 'style', 'event'.
+	 * @param array<\stdClass> $rows       The rows of inline_scripts or event_handlers.
+	 * @return array<\stdClass>
+	 */
+	public static function training_rows( $model_type, $rows ) {
+		$training = array();
+		foreach ( $rows as $row ) {
+			if ( ! self::is_training_row( $row ) ) {
+				continue;
+			}
+			if ( 'event' === $model_type || ( isset( $row->directive ) && str_replace( '-src', '', Utils::safe_strval( $row->directive ) ) === $model_type ) ) {
+				$training[] = $row;
 			}
 		}
+		return $training;
 	}
 
 	/**

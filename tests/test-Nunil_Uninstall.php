@@ -51,6 +51,7 @@ final class Nunil_UninstallTest extends \WP_UnitTestCase {
 		set_transient( 'nunil_upgrading_assets', array( 1 ), 0 );
 		set_transient( 'nunil_violation_reports_abc', array( 1 ), MINUTE_IN_SECONDS );
 		set_transient( 'no_unsafe_inline_admin_notice', 'x' );
+		set_transient( 'no_unsafe_inline_admin_notice_1', 'x' );
 		$user = self::factory()->user->create();
 		update_user_option( $user, 'nunil_dismissed_notices', array( 'x' => 'y' ) );
 		wp_mkdir_p( self::models_dir() );

@@ -2716,14 +2716,14 @@ class No_Unsafe_Inline_Admin {
 	/**
 	 * Show the admin notices
 	 *
-	 * Gets the transient 'no_unsafe_inline_admin_notice' which is an
+	 * Gets the transient of the current user (Utils::message_transient()) which is an
 	 * array with the type as key and a message as value
 	 *
 	 * @since 1.0.0
 	 * @return void
 	 */
 	public function show_admin_notice(): void {
-		$notice = get_transient( 'no_unsafe_inline_admin_notice' );
+		$notice = get_transient( Utils::message_transient() );
 
 		if ( $notice && is_array( $notice ) ) {
 			$type    = $notice['type'];
@@ -2745,7 +2745,7 @@ class No_Unsafe_Inline_Admin {
 				printf( '<div class="notice notice-success is-dismissible"><p>%s</p></div>', wp_kses( $message, $allowed_html_in_notice ) );
 			}
 
-			delete_transient( 'no_unsafe_inline_admin_notice' );
+			delete_transient( Utils::message_transient() );
 		}
 	}
 
