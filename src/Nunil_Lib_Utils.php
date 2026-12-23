@@ -389,4 +389,75 @@ class Nunil_Lib_Utils {
 			return $sanitized_string;
 		}
 	}
+
+	/**
+	 * Sanitizes a list of CSP sources (a base rule)
+	 *
+	 * The list goes as it is in the policy: a source with ";" or "," would end the directive
+	 * or the policy ("'self'; object-src *" added a directive). The CSP grammar allows only
+	 * visible ASCII characters except ";" and "," in a directive value: the sources with
+	 * other characters are dropped. Tags are removed; percent-encoded octets are kept
+	 * (sanitize_text_field() removed them: https://example.org/a%20b became /ab).
+	 *
+	 * @since 1.4.0
+	 * @param mixed         $value   The list of sources.
+	 * @param array<string> $dropped Gets the sources dropped.
+	 * @return string The sources, separated by a space.
+	 */
+	public static function sanitize_source_list( $value, &$dropped = array() ): string {
+		$dropped = array();
+		$kept    = array();
+		$tokens  = preg_split( '/\s+/', wp_strip_all_tags( self::safe_strval( $value ) ), -1, PREG_SPLIT_NO_EMPTY );
+		foreach ( is_array( $tokens ) ? $tokens : array() as $token ) {
+			if ( 1 === preg_match( '/^[\x21-\x2B\x2D-\x3A\x3C-\x7E]+$/', $token ) ) {
+				$kept[] = $token;
+			} else {
+				$dropped[] = $token;
+			}
+		}
+		return implode( ' ', $kept );
+	}
+
+	/**
+	 * Sanitizes the value of the trusted-types directive
+	 *
+	 * Only policy names (letters, digits and - # = _ / @ . %), 'allow-duplicates', 'none'
+	 * and *: the value goes as it is in the policy.
+	 *
+	 * @since 1.4.0
+	 * @param mixed         $value   The value.
+	 * @param array<string> $dropped Gets the values dropped.
+	 * @return string
+	 */
+	public static function sanitize_trusted_types( $value, &$dropped = array() ): string {
+		$dropped = array();
+		$kept    = array();
+		$tokens  = preg_split( '/\s+/', wp_strip_all_tags( self::safe_strval( $value ) ), -1, PREG_SPLIT_NO_EMPTY );
+		foreach ( is_array( $tokens ) ? $tokens : array() as $token ) {
+			if ( 1 === preg_match( '/^[A-Za-z0-9\-#=_\/@.%]+$/', $token ) || in_array( strtolower( $token ), array( "'allow-duplicates'", "'none'", '*' ), true ) ) {
+				$kept[] = $token;
+			} else {
+				$dropped[] = $token;
+			}
+		}
+		return implode( ' ', $kept );
+	}
+
+	/**
+	 * A valid name for the Reporting API (report-to directive, Reporting-Endpoints)
+	 *
+	 * The names are keys of the Reporting-Endpoints dictionary (RFC 8941): a lowercase
+	 * letter or *, then lowercase letters, digits, _ - . *; a name that is not valid makes
+	 * the whole header not valid. Upper case letters are lowered, the other characters
+	 * become "-", the characters before the first letter are removed.
+	 *
+	 * @since 1.4.0
+	 * @param mixed $name The name.
+	 * @return string The valid name, '' if nothing is left.
+	 */
+	public static function reporting_name( $name ): string {
+		$valid = strtolower( trim( self::safe_strval( $name ) ) );
+		$valid = (string) preg_replace( '/[^a-z0-9_.*-]+/', '-', $valid );
+		return (string) preg_replace( '/^[^a-z*]+/', '', $valid );
+	}
 }

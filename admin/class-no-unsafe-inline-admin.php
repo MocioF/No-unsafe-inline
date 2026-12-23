@@ -1287,6 +1287,7 @@ class No_Unsafe_Inline_Admin {
 			$new_input['script-src_mode'] = 'nonce';
 		}
 
+
 		/*
 		 * In CSP3 a hash allows an external script only if the script has an integrity attribute
 		 * with the same hash: with script-src_mode = hash the integrity has to be added to scripts.
@@ -1327,7 +1328,24 @@ class No_Unsafe_Inline_Admin {
 
 		// text.
 		if ( isset( $input['group_name'] ) && is_string( $input['group_name'] ) ) {
-			$new_input['group_name'] = sanitize_text_field( $input['group_name'] );
+			$group_name = Utils::reporting_name( sanitize_text_field( $input['group_name'] ) );
+			if ( '' === $group_name ) {
+				$group_name = 'csp-endpoint';
+			}
+			if ( $group_name !== $input['group_name'] && '' !== trim( $input['group_name'] ) ) {
+				self::settings_message(
+					'no-unsafe-inline',
+					'nunil-group-name',
+					sprintf(
+						// translators: %1$s is the name entered, %2$s is the name saved.
+						esc_html__( 'The group name %1$s has been saved as %2$s: in the Reporting-Endpoints header the names can have only lowercase letters, digits and _ - . * and have to begin with a letter.', 'no-unsafe-inline' ),
+						esc_html( $input['group_name'] ),
+						esc_html( $group_name )
+					),
+					'warning'
+				);
+			}
+			$new_input['group_name'] = $group_name;
 		}
 
 		if ( isset( $input['max_age'] ) ) {
@@ -1364,32 +1382,7 @@ class No_Unsafe_Inline_Admin {
 		}
 
 		if ( isset( $input['endpoints'] ) && is_array( $input['endpoints'] ) ) {
-			$new_input['endpoints'] = array_map(
-				function ( $endpoint ) {
-					/**
-					 * Since trustworthy depends on user agent, we shouldnt' limit to https only.
-					 * However almost all browsers consider only https as trustworthy to deply a report.
-					 *
-					 * See: https://w3c.github.io/reporting/#header
-					 * See: https://w3c.github.io/webappsec-secure-contexts/#is-origin-trustworthy
-					 */
-					if (
-						is_array( $endpoint ) &&
-						array_key_exists( 'url', $endpoint ) &&
-						array_key_exists( 'name', $endpoint ) &&
-						$this->is_trustworthy_url( Utils::sanitize_text( $endpoint['url'], false ) )
-						) {
-						return array(
-							'url'  => esc_url_raw( Utils::sanitize_text( $endpoint['url'], false ) ),
-							'name' => Utils::sanitize_text( $endpoint['name'], false ),
-						);
-					}
-					return null;
-				},
-				$input['endpoints']
-			);
-			// resetto da 0 le chiavi dell'array e elimino eventuali valori nulli.
-			$new_input['endpoints'] = array_values( array_filter( $new_input['endpoints'] ) );
+			$new_input['endpoints'] = $this->sanitize_endpoints( $input['endpoints'] );
 
 			// If the array has only one value, the name should be set to the group name (if any).
 			if ( 1 === count( $new_input['endpoints'] ) && isset( $new_input['group_name'] ) && ! empty( $new_input['group_name'] ) ) {
@@ -1435,12 +1428,120 @@ class No_Unsafe_Inline_Admin {
 			}
 		}
 		if ( isset( $input['trusted-types'] ) && is_string( $input['trusted-types'] ) ) {
-			$new_input['trusted-types'] = sanitize_text_field( $input['trusted-types'] );
+			$dropped                    = array();
+			$new_input['trusted-types'] = Utils::sanitize_trusted_types( $input['trusted-types'], $dropped );
+			if ( ! empty( $dropped ) ) {
+				self::settings_message(
+					'no-unsafe-inline',
+					'nunil-trusted-types',
+					sprintf(
+						// translators: %s is a list of values.
+						esc_html__( 'Values removed from trusted-types (only policy names, \'allow-duplicates\', \'none\' and * are accepted): %s', 'no-unsafe-inline' ),
+						esc_html( implode( ' ', $dropped ) )
+					),
+					'warning'
+				);
+			}
 		}
 
 		$new_options = array_merge( $options, $new_input );
 
 		return $new_options;
+	}
+
+	/**
+	 * Adds a message to the settings page (if available)
+	 *
+	 * @since 1.4.0
+	 * @param string $setting The setting.
+	 * @param string $code    The code of the message.
+	 * @param string $message The message, already escaped.
+	 * @param string $type    error, warning, success or info.
+	 * @return void
+	 */
+	private static function settings_message( $setting, $code, $message, $type = 'error' ): void {
+		if ( function_exists( 'add_settings_error' ) ) {
+			add_settings_error( $setting, $code, $message, $type );
+		}
+	}
+
+	/**
+	 * Sanitizes the reporting endpoints
+	 *
+	 * URL: esc_url_raw() only (percent-encoded octets kept), a potentially trustworthy URL,
+	 * without ";" and "," (they would end the report-uri directive or the policy). Name: a
+	 * valid name of Reporting-Endpoints (see Utils::reporting_name()), unique (-2, -3… for
+	 * the duplicates). The endpoints not accepted are listed in a message.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $endpoints The endpoints of the input.
+	 * @return array<int, array{url: string, name: string}>
+	 */
+	private function sanitize_endpoints( $endpoints ) {
+		$sanitized = array();
+		$rejected  = array();
+		$renamed   = array();
+		$names     = array();
+		foreach ( $endpoints as $endpoint ) {
+			if ( ! is_array( $endpoint ) || ! array_key_exists( 'url', $endpoint ) || ! array_key_exists( 'name', $endpoint ) ) {
+				continue;
+			}
+			$url = esc_url_raw( trim( Utils::safe_strval( $endpoint['url'] ) ) );
+			/**
+			 * Since trustworthy depends on user agent, we shouldnt' limit to https only.
+			 * However almost all browsers consider only https as trustworthy to deply a report.
+			 *
+			 * See: https://w3c.github.io/reporting/#header
+			 * See: https://w3c.github.io/webappsec-secure-contexts/#is-origin-trustworthy
+			 */
+			if ( '' === $url || false !== strpbrk( $url, ';,' ) || ! $this->is_trustworthy_url( $url ) ) {
+				$rejected[] = Utils::safe_strval( $endpoint['url'] );
+				continue;
+			}
+			$entered = trim( Utils::safe_strval( $endpoint['name'] ) );
+			$base    = Utils::reporting_name( sanitize_text_field( $entered ) );
+			if ( '' === $base ) {
+				$base = 'csp-endpoint';
+			}
+			$name   = $base;
+			$suffix = 2;
+			while ( in_array( $name, $names, true ) ) {
+				$name = $base . '-' . $suffix;
+				++$suffix;
+			}
+			if ( $name !== $entered ) {
+				$renamed[] = $entered . ' → ' . $name;
+			}
+			$names[]     = $name;
+			$sanitized[] = array(
+				'url'  => $url,
+				'name' => $name,
+			);
+		}
+		if ( ! empty( $rejected ) ) {
+			self::settings_message(
+				'no-unsafe-inline',
+				'nunil-endpoints-rejected',
+				sprintf(
+					// translators: %s is a list of URLs.
+					esc_html__( 'Reporting endpoints not saved (only https, or http on localhost, and no ; or , in the URL): %s', 'no-unsafe-inline' ),
+					esc_html( implode( ' ', $rejected ) )
+				)
+			);
+		}
+		if ( ! empty( $renamed ) ) {
+			self::settings_message(
+				'no-unsafe-inline',
+				'nunil-endpoints-renamed',
+				sprintf(
+					// translators: %s is a list of names.
+					esc_html__( 'Names of reporting endpoints changed (only lowercase letters, digits and _ - . *, beginning with a letter; each name only once): %s', 'no-unsafe-inline' ),
+					esc_html( implode( ', ', $renamed ) )
+				),
+				'warning'
+			);
+		}
+		return $sanitized;
 	}
 
 	/**
@@ -1536,22 +1637,38 @@ class No_Unsafe_Inline_Admin {
 	public function sanitize_base_rule( $input ) {
 		$new_input = array();
 		$options   = get_option( 'no-unsafe-inline-base-rule' );
+		$dropped   = array();
 		foreach ( $this->managed_directives as $directive ) {
 			$setting_name = $directive . '_base_rule';
 			if ( isset( $input[ $setting_name ] ) ) {
-				$new_input[ $setting_name ] = sanitize_text_field( $input[ $setting_name ] );
+				$removed                    = array();
+				$new_input[ $setting_name ] = Utils::sanitize_source_list( $input[ $setting_name ], $removed );
+				foreach ( $removed as $source ) {
+					$dropped[] = $directive . ': ' . $source;
+				}
 			}
+		}
+		if ( ! empty( $dropped ) ) {
+			self::settings_message(
+				'no-unsafe-inline-base-rule',
+				'nunil-base-rule-sources',
+				sprintf(
+					// translators: %s is a list of sources.
+					esc_html__( 'Sources removed from the base rules (only visible ASCII characters, without ; and ,: hosts with letters that are not ASCII go in punycode): %s', 'no-unsafe-inline' ),
+					esc_html( implode( ' | ', $dropped ) )
+				),
+				'warning'
+			);
 		}
 		if ( is_array( $options ) ) {
 			$new_input = array_merge( $options, $new_input );
 		}
-		$new_input = array_map(
+		return array_map(
 			function ( $a ) {
-				return Utils::sanitize_text( $a, false );
+				return Utils::safe_strval( $a );
 			},
 			$new_input
 		);
-		return $new_input;
 	}
 
 	/**

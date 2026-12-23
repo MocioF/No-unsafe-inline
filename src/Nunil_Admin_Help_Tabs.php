@@ -457,6 +457,8 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'Do not enter hashes for inline scripts and styles, which are managed directly by the plugin.', 'no-unsafe-inline' )
 			. '<br>'
 			. esc_html__( 'A directive with the base rule \'none\' blocks everything: the plugin adds nothing to it (no nonces, hashes or \'strict-dynamic\'), also for the whitelisted elements.', 'no-unsafe-inline' )
+			. '<br>'
+			. esc_html__( 'The sources are separated by spaces and go as they are in the policy: when saving, the sources with ; or , (that would end the directive or the policy) or with characters that are not visible ASCII are removed. Write hosts with letters that are not ASCII in punycode.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'We cannot detect every needed source for all active directives, so if you have known sources you need (for worker-src connect-src frame-ancestors etc..) please add them here manually.', 'no-unsafe-inline' )
@@ -1014,6 +1016,8 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'If no value will be specified, the plugin will use \'csp-endpoint\' as a default one.', 'no-unsafe-inline' )
+			. '<br>'
+			. esc_html__( 'The group name and the names of the endpoints can have only lowercase letters, digits and _ - . * and have to begin with a letter (a name that is not valid makes the whole Reporting-Endpoints header not valid): when saving, upper case letters are lowered and the other characters become -; duplicated names of endpoints get -2, -3…', 'no-unsafe-inline' )
 			. '</p>'
 			. '<hr>'
 			. '<pre>'
