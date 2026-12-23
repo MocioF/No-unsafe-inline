@@ -19,3 +19,4 @@ nbproject/
 /phpbench.json
 /tests/benchmark/cache/
 /tests/browser/out/
+/build/

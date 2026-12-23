@@ -26,9 +26,11 @@
                 <directory>.github/</directory>
                 <directory>assets/</directory>
                 <directory>bin/</directory>
+                <directory>build/</directory>
                 <directory>mu-plugins/</directory>
                 <directory>node_modules/</directory>
                 <directory>tests/</directory>
+                <directory>tools/</directory>
                 <directory>vendor/</directory>
             </exclude>
         </coverage>

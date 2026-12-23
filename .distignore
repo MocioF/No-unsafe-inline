@@ -48,3 +48,4 @@ phpstan.neon.dist
 phpbench.json.dist
 tools
 .phpbench
+build

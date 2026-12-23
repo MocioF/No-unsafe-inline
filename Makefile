@@ -26,6 +26,12 @@ default:
 	@echo "  bench: Runs PHPBench and compares the results with tag $$(BENCH_TAG)"
 	@echo "  bench-phases: Splits the time of the pipeline in phases (FILTER=..., RUNS=...)"
 	@echo "  browser-test: Checks the injected scripts in headless Chromium (Node.js and Playwright)"
+	@echo ""
+	@echo "Code coverage (Xdebug or PCOV; WP_TESTS_DIR set as for phpunit):"
+	@echo "  coverage: Runs the three parts of the suite and writes the report (COVERAGE_FORMAT=html,xml,clover,text)"
+	@echo "  coverage-default, coverage-multisite, coverage-golden: Runs one part again"
+	@echo "  coverage-report: Merges the parts into the report (only parts run on the current source files)"
+	@echo "  coverage-clean: Removes build/coverage"
 
 up:
 	@./bin/run.sh up	
@@ -110,6 +116,53 @@ browser-test:
 	node tests/browser/run.cjs
 
 .PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench bench-phases browser-test
+
+# Code coverage of the whole test suite, in three parts merged into one report:
+# default (phpunit.xml.dist), multisite (phpunit-multisite.xml.dist) and golden master.
+# Each part writes build/coverage/parts/<part>.cov and the fingerprint of the source
+# files (<part>.cov.fp). A part can be run again alone (make coverage-multisite) and then
+# merged with make coverage-report, as long as the source files did not change after the
+# other parts were run: bin/merge-coverage.php refuses parts with another fingerprint.
+#   make coverage                          HTML report in build/coverage/html
+#   make coverage COVERAGE_FORMAT=html,clover
+#   make coverage COVERAGE_KEEP_GOING=true  report also if some tests fail
+# COVERAGE_ENV selects the coverage driver (Xdebug by default; with PCOV: COVERAGE_ENV=).
+COVERAGE_DIR ?= build/coverage
+COVERAGE_FORMAT ?= html
+COVERAGE_ENV ?= XDEBUG_MODE=coverage
+COVERAGE_KEEP_GOING ?= false
+COVERAGE_PARTS_DIR = $(COVERAGE_DIR)/parts
+
+coverage: coverage-default coverage-multisite coverage-golden coverage-report
+
+coverage-default:
+	@mkdir -p $(COVERAGE_PARTS_DIR)
+	@rm -f $(COVERAGE_PARTS_DIR)/default.cov.fp
+	fp=$$($(PHP) bin/merge-coverage.php --fingerprint) && \
+	{ $(COVERAGE_ENV) $(PHP) vendor/bin/phpunit --coverage-php $(COVERAGE_PARTS_DIR)/default.cov || $(COVERAGE_KEEP_GOING); } && \
+	echo "$$fp" > $(COVERAGE_PARTS_DIR)/default.cov.fp
+
+coverage-multisite:
+	@mkdir -p $(COVERAGE_PARTS_DIR)
+	@rm -f $(COVERAGE_PARTS_DIR)/multisite.cov.fp
+	fp=$$($(PHP) bin/merge-coverage.php --fingerprint) && \
+	{ $(COVERAGE_ENV) $(PHP) vendor/bin/phpunit -c phpunit-multisite.xml.dist --coverage-php $(COVERAGE_PARTS_DIR)/multisite.cov || $(COVERAGE_KEEP_GOING); } && \
+	echo "$$fp" > $(COVERAGE_PARTS_DIR)/multisite.cov.fp
+
+coverage-golden:
+	@mkdir -p $(COVERAGE_PARTS_DIR)
+	@rm -f $(COVERAGE_PARTS_DIR)/golden.cov.fp
+	fp=$$($(PHP) bin/merge-coverage.php --fingerprint) && \
+	{ $(COVERAGE_ENV) $(PHP) vendor/bin/phpunit --group golden-master --coverage-php $(COVERAGE_PARTS_DIR)/golden.cov || $(COVERAGE_KEEP_GOING); } && \
+	echo "$$fp" > $(COVERAGE_PARTS_DIR)/golden.cov.fp
+
+coverage-report:
+	$(PHP) bin/merge-coverage.php --format=$(COVERAGE_FORMAT) --output=$(COVERAGE_DIR) $(COVERAGE_ARGS) $(wildcard $(COVERAGE_PARTS_DIR)/*.cov)
+
+coverage-clean:
+	rm -rf $(COVERAGE_DIR)
+
+.PHONY: coverage coverage-default coverage-multisite coverage-golden coverage-report coverage-clean
 
 # Public Suffix List: regenerates src/data/public-suffix-list.php (needs the intl extension).
 psl:
