@@ -453,7 +453,8 @@ class Nunil_Page_Cache_Check {
 	public static function message( $result ) {
 		switch ( $result['status'] ) {
 			case 'ok':
-				return esc_html__( 'The page reaches anonymous visitors with the policy, also when it comes from a page cache.', 'no-unsafe-inline' );
+				return esc_html__( 'The page reaches anonymous visitors with the policy, also when it comes from a page cache.', 'no-unsafe-inline' )
+					. ' ' . esc_html__( 'This is also the result when no cached page reaches the check: some caches store a page only after more visits, or do not serve the requests of the server to itself. To be sure, look at the headers and the HTML of a page as an anonymous visitor.', 'no-unsafe-inline' );
 			case 'cached_without_policy':
 				return esc_html__( 'A page cache serves the page without the policy: visitors who receive the cached page are not protected.', 'no-unsafe-inline' )
 					. ' ' . esc_html__( 'The cache stores the page before No unsafe-inline processes it, or it does not keep the headers. Exclude from the cache the pages protected by the plugin, or configure the cache to keep the Content-Security-Policy header.', 'no-unsafe-inline' );

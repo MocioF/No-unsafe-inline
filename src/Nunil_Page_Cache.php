@@ -163,9 +163,17 @@ class Nunil_Page_Cache {
 	 * lazy loading, CDN) and before storing it.
 	 *
 	 * Caches that open their output buffer in advanced-cache.php (Breeze, Cache
-	 * Enabler, Comet Cache) open it before the mu-plugin: they receive the page
-	 * already processed and need no filter. WP Super Cache opens it later, in
-	 * wp_cache_postload(), which WordPress calls after loading the plugins.
+	 * Enabler, Comet Cache, Powered Cache, Super Page Cache) open it before the
+	 * mu-plugin, and caches of the web server (LiteSpeed Cache) store the response
+	 * after it: they receive the page already processed and need no filter. WP Super
+	 * Cache opens it later, in wp_cache_postload(), which WordPress calls after loading
+	 * the plugins. A cache that serves its copies from PHP while the plugins are loaded
+	 * (WP Fastest Cache without its rewrite rules) stops before plugins_loaded, when the
+	 * mu-plugin has not yet hooked on shutdown: the copy is sent as it was stored.
+	 *
+	 * SiteGround Speed Optimizer (File-Based Caching) stores the page in the callback
+	 * of its buffer, closed on shutdown before the mu-plugin, without a filter on the
+	 * HTML: its copies have no policy.
 	 *
 	 * A cache can apply the same filter also elsewhere: then the plugin processes
 	 * the page only when the second argument is the one of processing_context().

@@ -800,9 +800,11 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'After changing the modes, the whitelists or the base rules, empty the page cache: the pages already cached keep the policy they were stored with. The "Check page cache" button, in the Tools tab, and a test of Site Health request the home page as an anonymous visitor and tell whether the cached pages reach the visitors with the policy.', 'no-unsafe-inline' )
+			. ' ' . esc_html__( 'A positive result means that no response of the check was without the policy, also when no cached page reached the check.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'With hashes, do not let the page cache, or an optimization plugin, minify inline scripts and styles (for example the option "Minify HTML including inline CSS and JavaScript" of Cache Enabler): it changes them after the plugin computed their hashes, and the browser blocks them. The check of the page cache finds these changes.', 'no-unsafe-inline' )
+			. ' ' . esc_html__( 'Combined files have no integrity attribute and are allowed by their host: keep \'self\' in script-src and style-src. After enabling a CDN that rewrites the addresses of scripts and styles, capture the pages again or add the host of the CDN to the base rules. The FAQ of the plugin lists the page caches and optimization plugins tested and their known problems.', 'no-unsafe-inline' )
 			. '</p>';
 
 		$content['nunil-misc'] = '<h1>' . esc_html__( 'Misc Options', 'no-unsafe-inline' ) . '</h1>'
