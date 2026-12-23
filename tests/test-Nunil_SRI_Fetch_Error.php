@@ -45,4 +45,56 @@ final class Nunil_SRI_Fetch_ErrorTest extends \WP_UnitTestCase {
 			$this->assertStringContainsString( 'Use Subresource Integrity', $ex->getMessage() );
 		}
 	}
+
+	public function test_an_error_page_is_not_hashed(): void {
+		$id = \NUNIL\Nunil_Lib_Db::insert_ext_in_db( 'script-src', 'script', 'https://localhost/test-not-found.js' );
+		add_filter(
+			'pre_http_request',
+			function () {
+				return array(
+					'headers'  => array(),
+					'body'     => '<html>Not found</html>',
+					'response' => array(
+						'code'    => 404,
+						'message' => 'Not Found',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+		try {
+			( new \NUNIL\Nunil_SRI() )->put_hashes_in_db( $id, true );
+			$this->fail( 'No exception' );
+		} catch ( \NUNIL\Nunil_Exception $ex ) {
+			$this->assertSame( 2003, $ex->getCode() );
+			$this->assertStringContainsString( 'HTTP 404 Not Found', $ex->getMessage() );
+		}
+		$row = \NUNIL\Nunil_Lib_Db::get_ext_hashes_from_id( $id );
+		$this->assertNotNull( $row );
+		$this->assertNull( $row->sha256, 'No hash of the error page' );
+	}
+
+	public function test_a_file_is_hashed(): void {
+		$id = \NUNIL\Nunil_Lib_Db::insert_ext_in_db( 'script-src', 'script', 'https://localhost/test-ok.js' );
+		add_filter(
+			'pre_http_request',
+			function () {
+				return array(
+					'headers'  => array(),
+					'body'     => 'var a = 1;',
+					'response' => array(
+						'code'    => 200,
+						'message' => 'OK',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+		( new \NUNIL\Nunil_SRI() )->put_hashes_in_db( $id, true );
+		$row = \NUNIL\Nunil_Lib_Db::get_ext_hashes_from_id( $id );
+		$this->assertNotNull( $row );
+		$this->assertSame( base64_encode( hash( 'sha256', 'var a = 1;', true ) ), $row->sha256 );
+	}
 }

@@ -60,6 +60,28 @@ class Nunil_SRI {
 	}
 
 	/**
+	 * A response with a status different from 200 as an error
+	 *
+	 * The body of an error page (404, 403, a login page) is not the file: its hash would
+	 * be stored as the hash of the file, and the browser would block the file.
+	 * The redirects are already followed by the request.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed>|\WP_Error $response A response of fetch_resource().
+	 * @return array<mixed>|\WP_Error
+	 */
+	public static function require_ok_status( $response ) {
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		$code = wp_remote_retrieve_response_code( $response );
+		if ( 200 === $code ) {
+			return $response;
+		}
+		return new \WP_Error( 'nunil_http_status', trim( 'HTTP ' . Utils::safe_strval( $code ) . ' ' . wp_remote_retrieve_response_message( $response ) ) );
+	}
+
+	/**
 	 * The message of a failed fetch, escaped
 	 *
 	 * Adds the error of the request and, when the certificate of the site is not trusted
@@ -110,6 +132,7 @@ class Nunil_SRI {
 			$data = DB::get_ext_hashes_from_id( $id );
 			if ( ! is_null( $data ) ) {
 				$response = $this->fetch_resource( Utils::safe_strval( $data->src_attrib ) );
+				$response = self::require_ok_status( $response );
 
 				if ( ! is_wp_error( $response ) ) {
 					$body = wp_remote_retrieve_body( $response );
