@@ -765,6 +765,32 @@ class Nunil_Admin_Help_Tabs {
 				'<a href="https://w3c.github.io/webappsec-subresource-integrity/#verification-of-html-document-subresources" target="_blank" rel="noopener noreferrer">https://w3c.github.io/webappsec-subresource-integrity/#verification-of-html-document-subresources</a>'
 			) . '<br>'
 			. esc_html__( 'A Note in specs says: "A future revision of this specification is likely to include integrity support for all possible subresources, i.e., a, audio, embed, iframe, img, link, object, script, source, track, and video elements."', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. '<b>' . esc_html__( 'Certificates', 'no-unsafe-inline' ) . '</b>: '
+			. esc_html__( 'The plugin computes the hashes by fetching the files from the server, also the files of the site, and always verifies the certificate: the browser trusts the hash of the file fetched. If the server does not trust the certificate of the site (self-signed, or issued by a private authority), the files cannot be fetched and the log shows an error as "cURL error 60". Install a certificate that the server trusts, or add the private authority to the certificates of the server.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'Only on a local test site, you can disable the verification for the host of the site with a mu-plugin, for example wp-content/mu-plugins/test-ssl-localhost.php (replace localhost with the host name of the test site):', 'no-unsafe-inline' )
+			. '</p>'
+			. '<pre>' . esc_html(
+				"<?php\n"
+				. "// Only for a local test site. Never on a site in production.\n"
+				. "add_filter(\n"
+				. "\t'http_request_args',\n"
+				. "\tfunction ( \$args, \$url ) {\n"
+				. "\t\tif ( 'localhost' === wp_parse_url( \$url, PHP_URL_HOST ) ) {\n"
+				. "\t\t\t\$args['sslverify'] = false;\n"
+				. "\t\t}\n"
+				. "\t\treturn \$args;\n"
+				. "\t},\n"
+				. "\t10,\n"
+				. "\t2\n"
+				. ');'
+			) . '</pre>'
+			. '<p>'
+			. '<b>' . esc_html__( 'Warning', 'no-unsafe-inline' ) . '</b>: '
+			. esc_html__( 'never use it on a site in production: without the verification, whoever is between the server and the address of the site (for example a proxy or a CDN in front of the site) can send a modified file, whose hash the plugin would then allow. Remove the mu-plugin when the tests are finished.', 'no-unsafe-inline' )
 			. '</p>';
 		$content['nunil-inline-script-mode'] = '<h1>' . esc_html__( 'Inline script mode', 'no-unsafe-inline' ) . '</h1>'
 			. '<pre>'

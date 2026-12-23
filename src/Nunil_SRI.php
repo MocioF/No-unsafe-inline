@@ -60,6 +60,32 @@ class Nunil_SRI {
 	}
 
 	/**
+	 * The message of a failed fetch, escaped
+	 *
+	 * Adds the error of the request and, when the certificate of the site is not trusted
+	 * by the server (self-signed, or issued by a private authority), what to do: the
+	 * plugin does not disable the verification of the certificate, also for the files of
+	 * the site, because the hash of the fetched file is then trusted by the browser.
+	 *
+	 * @since 1.4.0
+	 * @param string    $url   The URL of the resource.
+	 * @param \WP_Error $error The error of the request.
+	 * @return string
+	 */
+	public static function fetch_error_message( $url, $error ) {
+		// translators: %s is the URL of the resource to fetch.
+		$message = sprintf( esc_html__( 'Unable to fetch %s', 'no-unsafe-inline' ), esc_html( $url ) );
+		$detail  = $error->get_error_message();
+		if ( '' !== $detail ) {
+			$message .= ': ' . esc_html( $detail );
+		}
+		if ( 1 === preg_match( '/cURL error (?:51|60)\b|SSL certificate problem/i', $detail ) ) {
+			$message .= '. ' . esc_html__( 'The server does not trust the certificate of the site (self-signed, or issued by a private authority): install a certificate that the server trusts. For a local test site, see the help of the option "Use Subresource Integrity".', 'no-unsafe-inline' );
+		}
+		return $message;
+	}
+
+	/**
 	 * Insert calculated hashes in database
 	 *
 	 * @since 1.0.0
@@ -126,8 +152,7 @@ class Nunil_SRI {
 						$returned = false;
 					}
 				} else {
-					// translators: %s is the URL of the resource to fetch.
-					throw new Nunil_Exception( sprintf( esc_html__( 'Unable to fetch %s', 'no-unsafe-inline' ), esc_html( Utils::safe_strval( $data->src_attrib ) ) ), 2003, 2 );
+					throw new Nunil_Exception( self::fetch_error_message( Utils::safe_strval( $data->src_attrib ), $response ), 2003, 2 );
 				}
 			} else {
 				// translators: %s is the internal ID of the script.
