@@ -27,6 +27,22 @@ jQuery(document).ready(function ($) {
 
   const { __, _n, sprintf } = wp.i18n;
 
+  // Escapes a value of the database put in HTML (the summary tables): a tag name can contain < and ".
+  var nunilEscape = function nunilEscape(value) {
+    return String(null === value || undefined === value ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  };
+
+  // A request of the tools failed (e.g. 403 for a nonce not valid): message and button enabled again.
+  var nunilToolError = function nunilToolError(button, message) {
+    $("div#nunil_tools_operation_report").append(microtime(true) + message + "<br>");
+    $(button).prop("disabled", false);
+  };
+
   $.fn.extend({
     clearText: function () {
       return this.clone() // clone the element
@@ -368,15 +384,15 @@ jQuery(document).ready(function ($) {
                 function (index, value) {
                   var wlText;
                   nunil_db_summary_data += "<tr>";
-                  nunil_db_summary_data += "<td data-th=\"" + __("Type", "no-unsafe-inline") + "\">" + value.type + "</td>";
+                  nunil_db_summary_data += "<td data-th=\"" + __("Type", "no-unsafe-inline") + "\">" + nunilEscape(value.type) + "</td>";
                   if ("1" === value.whitelist) {
                     wlText = __("WL", "no-unsafe-inline");
                   } else {
                     wlText = __("BL", "no-unsafe-inline");
                   }
                   nunil_db_summary_data += "<td data-th=\"" + __("Whitelist", "no-unsafe-inline") + "\">" + wlText + "</td>";
-                  nunil_db_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + value.num + "</td>";
-                  nunil_db_summary_data += "<td data-th=\"" + __("Num. Clusters", "no-unsafe-inline") + "\">" + value.clusters + "</td>";
+                  nunil_db_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + nunilEscape(value.num) + "</td>";
+                  nunil_db_summary_data += "<td data-th=\"" + __("Num. Clusters", "no-unsafe-inline") + "\">" + nunilEscape(value.clusters) + "</td>";
                   nunil_db_summary_data += "</tr>";
                 }
               );
@@ -387,16 +403,16 @@ jQuery(document).ready(function ($) {
                 function (index, value) {
                   var wlText;
                   nunil_inline_table_summary_data += "<tr>";
-                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Directive", "no-unsafe-inline") + "\">" + value.directive + "</td>";
-                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + value.tagname + "</td>";
-                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Cluster", "no-unsafe-inline") + "\">" + value.clustername + "</td>";
+                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Directive", "no-unsafe-inline") + "\">" + nunilEscape(value.directive) + "</td>";
+                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + nunilEscape(value.tagname) + "</td>";
+                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Cluster", "no-unsafe-inline") + "\">" + nunilEscape(value.clustername) + "</td>";
                   if ("1" === value.whitelist) {
                     wlText = __("WL", "no-unsafe-inline");
                   } else {
                     wlText = __("BL", "no-unsafe-inline");
                   }
                   nunil_inline_table_summary_data += "<td data-th=\"" + __("Whitelist", "no-unsafe-inline") + "\">" + wlText + "</td>";
-                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + value.num + "</td>";
+                  nunil_inline_table_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + nunilEscape(value.num) + "</td>";
                   nunil_inline_table_summary_data += "</tr>";
                 }
               );
@@ -407,9 +423,9 @@ jQuery(document).ready(function ($) {
                 function (index, value) {
                   var wlText;
                   nunil_external_table_summary_data += "<tr>";
-                  nunil_external_table_summary_data += "<td data-th=\"" + __("Directive", "no-unsafe-inline") + "\">" + value.directive + "</td>";
-                  nunil_external_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + value.tagname + "</td>";
-                  nunil_external_table_summary_data += "<td data-th=\"" + __("Nonceable", "no-unsafe-inline") + "\">" + value.nonceable + "</td>";
+                  nunil_external_table_summary_data += "<td data-th=\"" + __("Directive", "no-unsafe-inline") + "\">" + nunilEscape(value.directive) + "</td>";
+                  nunil_external_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + nunilEscape(value.tagname) + "</td>";
+                  nunil_external_table_summary_data += "<td data-th=\"" + __("Nonceable", "no-unsafe-inline") + "\">" + nunilEscape(value.nonceable) + "</td>";
                   switch (value.whitelist) {
                     case "1":
                       wlText = __("WL", "no-unsafe-inline");
@@ -421,7 +437,7 @@ jQuery(document).ready(function ($) {
                       wlText = "--";
                   }
                   nunil_external_table_summary_data += "<td data-th=\"" + __("Whitelist", "no-unsafe-inline") + "\">" + wlText + "</td>";
-                  nunil_external_table_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + value.num + "</td>";
+                  nunil_external_table_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + nunilEscape(value.num) + "</td>";
                   nunil_external_table_summary_data += "</tr>";
                 }
               );
@@ -432,16 +448,16 @@ jQuery(document).ready(function ($) {
                 function (index, value) {
                   var wlText;
                   nunil_eventhandlers_table_summary_data += "<tr>";
-                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + value.tagname + "</td>";
-                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Event Attribute", "no-unsafe-inline") + "\">" + value.event_attribute + "</td>";
-                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Cluster", "no-unsafe-inline") + "\">" + value.clustername + "</td>";
+                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Tagname", "no-unsafe-inline") + "\">" + nunilEscape(value.tagname) + "</td>";
+                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Event Attribute", "no-unsafe-inline") + "\">" + nunilEscape(value.event_attribute) + "</td>";
+                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Cluster", "no-unsafe-inline") + "\">" + nunilEscape(value.clustername) + "</td>";
                   if ("1" === value.whitelist) {
                     wlText = __("WL", "no-unsafe-inline");
                   } else {
                     wlText = __("BL", "no-unsafe-inline");
                   }
                   nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Whitelist", "no-unsafe-inline") + "\">" + wlText + "</td>";
-                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + value.num + "</td>";
+                  nunil_eventhandlers_table_summary_data += "<td data-th=\"" + __("Num.", "no-unsafe-inline") + "\">" + nunilEscape(value.num) + "</td>";
                   nunil_eventhandlers_table_summary_data += "</tr>";
                 }
               );
@@ -1341,6 +1357,9 @@ jQuery(document).ready(function ($) {
             scrollTop: $("#nunil_tools_operation_report").prop("scrollHeight")
           }, 1000);
         },
+        error: function () {
+          nunilToolError("#nunil_trigger_clustering", __("Error in clustering scripts.", "no-unsafe-inline"));
+        },
         type: "post",
         url: nunil_object.ajax_url
       });
@@ -1378,6 +1397,9 @@ jQuery(document).ready(function ($) {
           $("#nunil_tools_operation_report").animate({
             scrollTop: $("#nunil_tools_operation_report").prop("scrollHeight")
           }, 1000);
+        },
+        error: function () {
+          nunilToolError("#nunil_test_classifier", __("Error in test classifier scripts.", "no-unsafe-inline"));
         },
         type: "post",
         url: nunil_object.ajax_url
@@ -1418,6 +1440,9 @@ jQuery(document).ready(function ($) {
             $("#nunil_tools_operation_report").animate({
               scrollTop: $("#nunil_tools_operation_report").prop("scrollHeight")
             }, 1000);
+          },
+          error: function () {
+            nunilToolError("#nunil_clean_database", __("Error in cleaning tables.", "no-unsafe-inline"));
           },
           type: "post",
           url: nunil_object.ajax_url
@@ -1538,6 +1563,9 @@ jQuery(document).ready(function ($) {
             $("#nunil_tools_operation_report").animate({
               scrollTop: $("#nunil_tools_operation_report").prop("scrollHeight")
             }, 1000);
+          },
+          error: function () {
+            nunilToolError("#nunil_prune_database", __("Error in pruning tables.", "no-unsafe-inline"));
           },
           type: "post",
           url: nunil_object.ajax_url

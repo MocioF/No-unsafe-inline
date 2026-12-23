@@ -3111,6 +3111,42 @@ class No_Unsafe_Inline_Admin {
 	}
 
 	/**
+	 * Dies with 403 if the nonce of an action of the tools is not valid
+	 *
+	 * Until 1.3.x the request ended with "Nope! Security check failed!" and status 200.
+	 *
+	 * @since 1.4.0
+	 * @param string $action The action of the nonce.
+	 * @return void
+	 */
+	private function die_if_nonce_is_not_valid( $action ): void {
+		if ( ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_key( Utils::safe_strval( $_REQUEST['nonce'] ) ), $action ) ) {
+			wp_die( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ), '', array( 'response' => 403 ) );
+		}
+	}
+
+	/**
+	 * Sends the result of an action of the tools
+	 *
+	 * JSON to the requests of the tools tab (XMLHttpRequest); the other requests go back to
+	 * the page they came from, if it is a page of the site, otherwise to the tools tab
+	 * (until 1.3.x a Location header with the referer as it was, and status 200).
+	 *
+	 * @since 1.4.0
+	 * @param mixed $result The result.
+	 * @return void
+	 */
+	private function send_tool_result( $result ): void {
+		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && Utils::sanitize_text( $_SERVER['HTTP_X_REQUESTED_WITH'] ) === 'xmlhttprequest' ) {
+			echo wp_json_encode( $result );
+			wp_die();
+		}
+		$referer = wp_get_referer();
+		wp_safe_redirect( false !== $referer ? $referer : admin_url( 'options-general.php?page=no-unsafe-inline&tab=tools' ) );
+		exit;
+	}
+
+	/**
 	 * Stops an admin-ajax request if the current user cannot manage options
 	 *
 	 * The nonces checked by the AJAX callbacks only prove that the request
@@ -3134,25 +3170,14 @@ class No_Unsafe_Inline_Admin {
 	 * @return void
 	 */
 	public function trigger_clustering(): void {
-		if ( ! (
-		isset( $_REQUEST['nonce'] )
-		&& wp_verify_nonce( sanitize_key( Utils::safe_strval( $_REQUEST['nonce'] ) ), 'nunil_trigger_clustering_nonce' )
-		) ) {
-			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
-		}
+		$this->die_if_nonce_is_not_valid( 'nunil_trigger_clustering_nonce' );
 		$this->die_if_user_cannot_manage_options();
 
 		$obj = new \NUNIL\Nunil_Clustering();
 
 		$result = $obj->cluster_by_dbscan();
 
-		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && Utils::sanitize_text( $_SERVER['HTTP_X_REQUESTED_WITH'] ) === 'xmlhttprequest' ) {
-			echo wp_json_encode( $result );
-		} elseif ( isset( $_SERVER['HTTP_REFERER'] ) ) {
-				header( 'Location: ' . esc_url_raw( wp_unslash( Utils::safe_strval( $_SERVER['HTTP_REFERER'] ) ) ) );
-		}
-
-		wp_die();
+		$this->send_tool_result( $result );
 	}
 
 	/**
@@ -3162,12 +3187,7 @@ class No_Unsafe_Inline_Admin {
 	 * @return void
 	 */
 	public function clean_database(): void {
-		if ( ! (
-		isset( $_REQUEST['nonce'] )
-		&& wp_verify_nonce( sanitize_key( Utils::safe_strval( $_REQUEST['nonce'] ) ), 'nunil_trigger_clean_database' )
-		) ) {
-			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
-		}
+		$this->die_if_nonce_is_not_valid( 'nunil_trigger_clean_database' );
 		$this->die_if_user_cannot_manage_options();
 
 		$tables = array(
@@ -3198,13 +3218,7 @@ class No_Unsafe_Inline_Admin {
 			'report' => $result_string,
 		);
 
-		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && Utils::sanitize_text( $_SERVER['HTTP_X_REQUESTED_WITH'] ) === 'xmlhttprequest' ) {
-			echo wp_json_encode( $result );
-		} elseif ( isset( $_SERVER['HTTP_REFERER'] ) ) {
-				header( 'Location: ' . esc_url_raw( wp_unslash( Utils::safe_strval( $_SERVER['HTTP_REFERER'] ) ) ) );
-		}
-
-		wp_die();
+		$this->send_tool_result( $result );
 	}
 
 	/**
@@ -3216,12 +3230,7 @@ class No_Unsafe_Inline_Admin {
 	 * @return void
 	 */
 	public function check_page_cache(): void {
-		if ( ! (
-		isset( $_REQUEST['nonce'] )
-		&& wp_verify_nonce( sanitize_key( Utils::safe_strval( $_REQUEST['nonce'] ) ), 'nunil_check_page_cache' )
-		) ) {
-			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
-		}
+		$this->die_if_nonce_is_not_valid( 'nunil_check_page_cache' );
 		$this->die_if_user_cannot_manage_options();
 
 		$check = \NUNIL\Nunil_Page_Cache_Check::run();
@@ -3315,12 +3324,7 @@ class No_Unsafe_Inline_Admin {
 	 * @return void
 	 */
 	public function prune_database(): void {
-		if ( ! (
-		isset( $_REQUEST['nonce'] )
-		&& wp_verify_nonce( sanitize_key( Utils::safe_strval( $_REQUEST['nonce'] ) ), 'nunil_trigger_prune_database' )
-		) ) {
-			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
-		}
+		$this->die_if_nonce_is_not_valid( 'nunil_trigger_prune_database' );
 		$this->die_if_user_cannot_manage_options();
 
 		$prune = new \NUNIL\Nunil_Prune_Db();
@@ -3339,13 +3343,7 @@ class No_Unsafe_Inline_Admin {
 			'report' => $result_string,
 		);
 
-		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && Utils::sanitize_text( $_SERVER['HTTP_X_REQUESTED_WITH'] ) === 'xmlhttprequest' ) {
-			echo wp_json_encode( $result );
-		} elseif ( isset( $_SERVER['HTTP_REFERER'] ) ) {
-				header( 'Location: ' . esc_url_raw( wp_unslash( Utils::safe_strval( $_SERVER['HTTP_REFERER'] ) ) ) );
-		}
-
-		wp_die();
+		$this->send_tool_result( $result );
 	}
 
 	/**
@@ -3365,13 +3363,7 @@ class No_Unsafe_Inline_Admin {
 		$result['inline']   = DB::get_database_summary_data( 'inline_scripts' );
 		$result['events']   = DB::get_database_summary_data( 'event_handlers' );
 
-		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && Utils::sanitize_text( $_SERVER['HTTP_X_REQUESTED_WITH'] ) === 'xmlhttprequest' ) {
-			echo wp_json_encode( $result );
-		} elseif ( isset( $_SERVER['HTTP_REFERER'] ) ) {
-				header( 'Location: ' . esc_url_raw( wp_unslash( Utils::safe_strval( $_SERVER['HTTP_REFERER'] ) ) ) );
-		}
-
-		wp_die();
+		$this->send_tool_result( $result );
 	}
 
 	/**
@@ -3544,12 +3536,7 @@ class No_Unsafe_Inline_Admin {
 	 * @return void
 	 */
 	public function test_classifier(): void {
-		if ( ! (
-		isset( $_REQUEST['nonce'] )
-		&& wp_verify_nonce( sanitize_key( Utils::safe_strval( $_REQUEST['nonce'] ) ), 'nunil_test_classifier_nonce' )
-		) ) {
-			exit( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
-		}
+		$this->die_if_nonce_is_not_valid( 'nunil_test_classifier_nonce' );
 		$this->die_if_user_cannot_manage_options();
 		$test = new \NUNIL\Nunil_Classification();
 
@@ -3558,13 +3545,7 @@ class No_Unsafe_Inline_Admin {
 			'type'   => 'success',
 			'report' => $result_string,
 		);
-		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && Utils::sanitize_text( $_SERVER['HTTP_X_REQUESTED_WITH'] ) === 'xmlhttprequest' ) {
-			echo wp_json_encode( $result );
-		} elseif ( isset( $_SERVER['HTTP_REFERER'] ) ) {
-				header( 'Location: ' . esc_url_raw( wp_unslash( Utils::safe_strval( $_SERVER['HTTP_REFERER'] ) ) ) );
-		}
-
-		wp_die();
+		$this->send_tool_result( $result );
 	}
 
 	/**
