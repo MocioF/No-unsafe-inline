@@ -28,8 +28,8 @@ default:
 	@echo "  browser-test: Checks the injected scripts in headless Chromium (Node.js and Playwright)"
 	@echo ""
 	@echo "Code coverage (Xdebug or PCOV; WP_TESTS_DIR set as for phpunit):"
-	@echo "  coverage: Runs the three parts of the suite and writes the report (COVERAGE_FORMAT=html,xml,clover,text)"
-	@echo "  coverage-default, coverage-multisite, coverage-golden: Runs one part again"
+	@echo "  coverage: Runs the four parts of the suite and writes the report (COVERAGE_FORMAT=html,xml,clover,text)"
+	@echo "  coverage-default, coverage-multisite, coverage-golden, coverage-ajax: Runs one part again"
 	@echo "  coverage-report: Merges the parts into the report (only parts run on the current source files)"
 	@echo "  coverage-clean: Removes build/coverage"
 
@@ -117,8 +117,9 @@ browser-test:
 
 .PHONY: golden golden-update bench-counts bench-compare-counts bench-baseline bench bench-phases browser-test
 
-# Code coverage of the whole test suite, in three parts merged into one report:
-# default (phpunit.xml.dist), multisite (phpunit-multisite.xml.dist) and golden master.
+# Code coverage of the whole test suite, in four parts merged into one report:
+# default (phpunit.xml.dist), multisite (phpunit-multisite.xml.dist), golden master and
+# the AJAX actions (group ajax, left out of the default run by WordPress).
 # Each part writes build/coverage/parts/<part>.cov and the fingerprint of the source
 # files (<part>.cov.fp). A part can be run again alone (make coverage-multisite) and then
 # merged with make coverage-report, as long as the source files did not change after the
@@ -133,7 +134,7 @@ COVERAGE_ENV ?= XDEBUG_MODE=coverage
 COVERAGE_KEEP_GOING ?= false
 COVERAGE_PARTS_DIR = $(COVERAGE_DIR)/parts
 
-coverage: coverage-default coverage-multisite coverage-golden coverage-report
+coverage: coverage-default coverage-multisite coverage-golden coverage-ajax coverage-report
 
 coverage-default:
 	@mkdir -p $(COVERAGE_PARTS_DIR)
@@ -156,13 +157,20 @@ coverage-golden:
 	{ $(COVERAGE_ENV) $(PHP) vendor/bin/phpunit --group golden-master --coverage-php $(COVERAGE_PARTS_DIR)/golden.cov || $(COVERAGE_KEEP_GOING); } && \
 	echo "$$fp" > $(COVERAGE_PARTS_DIR)/golden.cov.fp
 
+coverage-ajax:
+	@mkdir -p $(COVERAGE_PARTS_DIR)
+	@rm -f $(COVERAGE_PARTS_DIR)/ajax.cov.fp
+	fp=$$($(PHP) bin/merge-coverage.php --fingerprint) && \
+	{ $(COVERAGE_ENV) $(PHP) vendor/bin/phpunit --group ajax --coverage-php $(COVERAGE_PARTS_DIR)/ajax.cov || $(COVERAGE_KEEP_GOING); } && \
+	echo "$$fp" > $(COVERAGE_PARTS_DIR)/ajax.cov.fp
+
 coverage-report:
 	$(PHP) bin/merge-coverage.php --format=$(COVERAGE_FORMAT) --output=$(COVERAGE_DIR) $(COVERAGE_ARGS) $(wildcard $(COVERAGE_PARTS_DIR)/*.cov)
 
 coverage-clean:
 	rm -rf $(COVERAGE_DIR)
 
-.PHONY: coverage coverage-default coverage-multisite coverage-golden coverage-report coverage-clean
+.PHONY: coverage coverage-default coverage-multisite coverage-golden coverage-ajax coverage-report coverage-clean
 
 # Public Suffix List: regenerates src/data/public-suffix-list.php (needs the intl extension).
 psl:

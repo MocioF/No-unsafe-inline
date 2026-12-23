@@ -88,6 +88,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 			wp_die( esc_html__( 'User is not allowed to perform this action', 'no-unsafe-inline' ) );
 		}
 		$bulk_verified = false;
+		$changed       = false;
 		if ( isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ) {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Reason: We are not processing form information; $nonce is used only for wp_verify_nonce
 			$nonce  = wp_unslash( $_POST['_wpnonce'] );
@@ -123,6 +124,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
 					DB::inl_whitelist( $script_id );
+					$changed = true;
 				}
 				break;
 
@@ -131,6 +133,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 					$selected = map_deep( wp_unslash( $_POST['inl-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
 						DB::inl_whitelist( $selected );
+						$changed = true;
 					}
 				}
 				break;
@@ -142,6 +145,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
 					DB::inl_whitelist( $script_id, false );
+					$changed = true;
 				}
 				break;
 
@@ -150,6 +154,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 					$selected = map_deep( wp_unslash( $_POST['inl-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
 						DB::inl_whitelist( $selected, false );
+						$changed = true;
 					}
 				}
 				break;
@@ -161,6 +166,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
 					DB::inl_delete( $script_id );
+					$changed = true;
 				}
 				break;
 
@@ -169,6 +175,7 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 					$selected = map_deep( wp_unslash( $_POST['inl-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
 						DB::inl_delete( $selected );
+						$changed = true;
 					}
 				}
 				break;
@@ -180,11 +187,16 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 				if ( isset( $_GET['script_id'] ) ) {
 					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
 					DB::inl_uncluster( $script_id );
+					$changed = true;
 				}
 				break;
 
 			default:
 				break;
+		}
+		// The models are trained again only if the rows changed (until 1.3.x at every view of the tab, and for external with inline_scripts).
+		if ( $changed ) {
+			Utils::set_last_modified( 'inline_scripts' );
 		}
 	}
 

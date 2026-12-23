@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
 /**
- * Actions of the tables of the whitelist tabs (process_bulk_action()): nonces and capability.
+ * Actions of the tables of the whitelist tabs (process_bulk_action()) and the "Use hashes"
+ * button (admin-post.php): nonces and capability.
  *
  * Until 1.3.x a bulk action in GET (?action=whitelist-bulk&_wpnonce=anything) with the
  * selection in POST ran without verifying any nonce: a form on another site could whitelist,
@@ -197,5 +198,70 @@ final class Nunil_List_Table_ActionsTest extends \WP_UnitTestCase {
 		);
 		$this->assertTrue( self::process( $class ) );
 		$this->assertSame( '0', strval( self::whitelist( $table, $id ) ) );
+	}
+
+
+	/**
+	 * The tables are marked as modified (models trained again) only after a change.
+	 *
+	 * @dataProvider tables
+	 * @param string $class  The class.
+	 * @param string $plural The plural.
+	 * @param string $field  The field of the selection.
+	 * @param string $table  The table.
+	 * @param string $nonce  The nonce of the whitelist action.
+	 * @return void
+	 */
+	public function test_the_table_is_marked_as_modified_only_after_a_change( string $class, string $plural, string $field, string $table, string $nonce ): void {
+		$id    = self::row( $table );
+		$times = array(
+			'event_handlers'   => 1,
+			'external_scripts' => 1,
+			'inline_scripts'   => 1,
+			'logs'             => 1,
+			'occurences'       => 1,
+		);
+		update_option( 'no-unsafe-inline-dbtables-mtime', $times );
+
+		$this->assertFalse( self::process( $class ), 'A view of the tab' );
+		$this->assertSame( $times, get_option( 'no-unsafe-inline-dbtables-mtime' ), 'Until 1.3.x: inline_scripts for external, event_handlers for events' );
+
+		$_GET = array(
+			'action'    => 'whitelist',
+			'_wpnonce'  => wp_create_nonce( $nonce ),
+			'script_id' => strval( $id ),
+		);
+		$this->assertFalse( self::process( $class ) );
+		$changed = (array) get_option( 'no-unsafe-inline-dbtables-mtime' );
+		foreach ( $times as $name => $time ) {
+			if ( $name === $table ) {
+				$this->assertGreaterThan( 1, $changed[ $name ] );
+			} else {
+				$this->assertSame( 1, $changed[ $name ], $name );
+			}
+		}
+	}
+
+	public function test_use_hashes_needs_nonce_and_capability(): void {
+		$plugin = new \NUNIL\includes\No_Unsafe_Inline();
+		$admin  = new \NUNIL\admin\No_Unsafe_Inline_Admin( $plugin->get_plugin_name(), $plugin->get_version(), $plugin->get_managed_directives() );
+		$before = get_option( 'no-unsafe-inline' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		try {
+			$admin->use_hashes();
+			$this->fail( 'Without nonce' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( $before, get_option( 'no-unsafe-inline' ) );
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$_REQUEST['nunil_use_hashes_nonce'] = wp_create_nonce( 'nunil_use_hashes' );
+		try {
+			$admin->use_hashes();
+			$this->fail( 'Without manage_options' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( $before, get_option( 'no-unsafe-inline' ) );
+		}
 	}
 }
