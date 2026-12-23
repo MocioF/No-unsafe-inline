@@ -26,6 +26,7 @@ final class Nunil_Violation_Reports_LimitTest extends \WP_UnitTestCase {
 		} else {
 			$_SERVER['REMOTE_ADDR'] = $this->remote_addr;
 		}
+		remove_all_filters( 'no_unsafe_inline_violation_report_client' );
 		\NUNIL\no_unsafe_inline_deactivate( false );
 		parent::tear_down();
 	}
@@ -164,6 +165,50 @@ final class Nunil_Violation_Reports_LimitTest extends \WP_UnitTestCase {
 		$this->assertSame( 7, $received );
 		$this->assertNotSame( 429, $first );
 		$this->assertSame( 429, $second );
+	}
+
+	public function test_the_client_filter_separates_the_clients_behind_a_proxy(): void {
+		$this->set_limit( 1 );
+		$forwarded = '';
+		add_filter(
+			'no_unsafe_inline_violation_report_client',
+			function ( $ip ) use ( &$forwarded ) {
+				return '10.0.0.5' === $ip ? $forwarded : $ip;
+			}
+		);
+		$forwarded = '198.51.100.1';
+		$this->assertNotSame( 429, $this->send_from( '10.0.0.5' ) );
+		$forwarded = '198.51.100.2';
+		$this->assertNotSame( 429, $this->send_from( '10.0.0.5' ), 'Another client behind the proxy has its own limit' );
+		$forwarded = '198.51.100.1';
+		$this->assertSame( 429, $this->send_from( '10.0.0.5' ), 'The first client is over the limit' );
+	}
+
+	public function test_the_client_filter_counts_ipv6_per_64_network(): void {
+		$this->set_limit( 1 );
+		$forwarded = '';
+		add_filter(
+			'no_unsafe_inline_violation_report_client',
+			function () use ( &$forwarded ) {
+				return $forwarded;
+			}
+		);
+		$forwarded = '2001:db8:7::1';
+		$this->assertNotSame( 429, $this->send_from( '10.0.0.5' ) );
+		$forwarded = '2001:db8:7::2';
+		$this->assertSame( 429, $this->send_from( '10.0.0.5' ), 'Same /64' );
+	}
+
+	public function test_an_invalid_address_from_the_filter_is_ignored(): void {
+		$this->set_limit( 1 );
+		add_filter(
+			'no_unsafe_inline_violation_report_client',
+			function () {
+				return 'not an address ' . wp_rand();
+			}
+		);
+		$this->assertNotSame( 429, $this->send_from( '192.0.2.9' ) );
+		$this->assertSame( 429, $this->send_from( '192.0.2.9' ), 'Counted by REMOTE_ADDR' );
 	}
 
 	public function test_ipv6_addresses_of_the_same_64_network_share_the_limit(): void {

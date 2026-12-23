@@ -354,11 +354,13 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 	 * Checks and updates the number of reports sent by the client in the current minute
 	 *
 	 * The limit is the option violation_reports_per_minute (default 300, 0 disables it), per
-	 * IP address (REMOTE_ADDR) and, for IPv6, per /64 network. Behind a reverse proxy all
-	 * clients share the proxy address, and so the limit.
+	 * IP address (REMOTE_ADDR, or the address returned by the filter
+	 * no_unsafe_inline_violation_report_client) and, for IPv6, per /64 network. Behind a
+	 * reverse proxy all clients share the proxy address, and so the limit.
 	 *
 	 * @since 1.3.1
-	 * @since 1.4.0 The limit is an option; IPv6 addresses are counted per /64 network.
+	 * @since 1.4.0 The limit is an option; IPv6 addresses are counted per /64 network;
+	 *              filter no_unsafe_inline_violation_report_client.
 	 * @access private
 	 * @param array<mixed> $options The plugin options.
 	 * @return bool True if the client has exceeded the limit.
@@ -378,8 +380,27 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 		}
 
 		// REMOTE_ADDR is set by the web server: forwarded headers are not used, as clients can forge them.
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP ) : false; // phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated as an IP address.
-		$key = 'nunil_violation_reports_' . md5( self::rate_limit_client( is_string( $ip ) ? $ip : '' ) );
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP ) : false; // phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated as an IP address.
+		$ip = is_string( $ip ) ? $ip : '';
+
+		/**
+		 * Filters the IP address of the client whose CSP violation reports are counted.
+		 *
+		 * Behind a reverse proxy or a CDN, REMOTE_ADDR is the address of the proxy and all
+		 * clients share its limit. Prefer configuring the web server so that REMOTE_ADDR is
+		 * the address of the visitor (mod_remoteip, real_ip). Read a forwarded header only
+		 * when the request comes from your proxy: clients can forge these headers.
+		 * A value that is not a valid IP address is ignored. IPv6 addresses are then
+		 * counted per /64 network.
+		 *
+		 * @since 1.4.0
+		 * @param string $ip REMOTE_ADDR, validated as an IP address, or an empty string.
+		 */
+		$client = filter_var( Utils::safe_strval( apply_filters( 'no_unsafe_inline_violation_report_client', $ip ) ), FILTER_VALIDATE_IP );
+		if ( is_string( $client ) ) {
+			$ip = $client;
+		}
+		$key = 'nunil_violation_reports_' . md5( self::rate_limit_client( $ip ) );
 		$now = time();
 
 		$window = get_transient( $key );

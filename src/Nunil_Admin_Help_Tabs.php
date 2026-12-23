@@ -1073,7 +1073,10 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'While the capture is enabled, the plugin receives the violation reports of the browsers at a public address of the site. This option sets how many requests with reports are accepted in a minute from each IP address; IPv6 addresses are counted by their /64 network, as a single host usually has a whole /64. The next requests receive the HTTP status 429 until the minute ends.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
-			. esc_html__( 'The address is the one seen by the web server (REMOTE_ADDR): behind a reverse proxy or a CDN all visitors share the address of the proxy, so you may need a higher limit. The filter no_unsafe_inline_violation_reports_per_minute receives this value and can change it.', 'no-unsafe-inline' )
+			. esc_html__( 'The address is the one seen by the web server (REMOTE_ADDR): behind a reverse proxy or a CDN all visitors share the address of the proxy, and so the limit. The best solution is to configure the web server so that REMOTE_ADDR is the address of the visitor (mod_remoteip for Apache, the real_ip module for nginx, or the settings of the host or of the CDN): it is then right for the whole site. Otherwise you can set a higher limit (the filter no_unsafe_inline_violation_reports_per_minute receives this value and can change it), or return the address of the visitor with the filter no_unsafe_inline_violation_report_client.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'Headers as X-Forwarded-For are never used by the plugin: clients can write them, and a client that changes them at every request would have a new limit every time. Read them in the filter only when REMOTE_ADDR is the address of your proxy, and take the address added by the proxy (the last one of X-Forwarded-For).', 'no-unsafe-inline' )
 			. '</p>'
 			. '<hr>'
 			. '<p>'

@@ -135,6 +135,19 @@ no_unsafe_inline_violation_reports_per_minute is available since version 1.3.1 a
 		return 1000;
 	} );
 
+* no_unsafe_inline_violation_report_client
+no_unsafe_inline_violation_report_client is available since version 1.4.0 and filters the IP address of the client whose requests with CSP violation reports are counted for the limit above (default: REMOTE_ADDR; a value that is not a valid IP address is ignored; IPv6 addresses are then counted per /64 network). Behind a reverse proxy or a CDN, the best solution is to configure the web server so that REMOTE_ADDR is the address of the visitor (mod_remoteip for Apache, the real_ip module for nginx, or the settings of the host or of the CDN). Otherwise, read a forwarded header only when the request comes from your proxy, as clients can forge these headers, and take the address added by the proxy:
+
+	add_filter( 'no_unsafe_inline_violation_report_client', function ( $ip ) {
+		// The address of your reverse proxy.
+		if ( '10.0.0.5' === $ip && ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+			// The last address of the list is the one added by the proxy.
+			$list = array_map( 'trim', explode( ',', wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) );
+			return end( $list );
+		}
+		return $ip;
+	} );
+
 * [no_unsafe_inline_public_suffix_list](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Public_Suffix.php)
 no_unsafe_inline_public_suffix_list is available since version 1.3.1 and adds rules to the Public Suffix List used when external hosts are grouped by domain (external_host_mode = domain). Use it for a domain under which different owners have their sites and that is not in the list, so that no wildcard covering all of them is suggested. Rules use the syntax of the list ('example.net', '*.example.net', '!www.example.net'):
 
@@ -324,6 +337,7 @@ No.
 * Fixed: WP-Optimize stored the page before the plugin processed it, like W3 Total Cache. The page is now processed on its filter wpo_pre_cache_buffer, applied only to the pages that WP-Optimize stores, after its optimizations
 * Fixed: WP Super Cache stored the page before the plugin processed it: it opens its output buffer in wp_cache_postload(), after the one of the mu-plugin, also without Late init. The page is now processed on its filter wpsupercache_buffer, applied just before writing the cache files
 * The notice about nonces and page caches has a "Use hashes" button, which sets hashes for inline scripts and styles and for external scripts (with Subresource Integrity) and allows external styles by their host; it explains what changes and lists the whitelisted external scripts without a hash, which hashes would block (with a confirmation before the change). The notice also appears when the check of the page cache finds a cache that the plugin cannot detect. The External scripts tab marks the missing hashes
+* New filter no_unsafe_inline_violation_report_client: the address of the client counted by the limit of the CSP violation reports, for sites behind a reverse proxy or a CDN that cannot set REMOTE_ADDR in the web server. Forwarded headers are still never read by the plugin
 * Fixed: the hashes of an external script or style were computed also when the server answered with an error page (404, 403, a login page): the integrity attribute did not match the file and the browser blocked it. Only a response with status 200 is used; the other ones are logged as files that cannot be fetched, with the status
 * The error of a file that cannot be fetched to compute its hashes shows the error of the request and, when the server does not trust the certificate of the site, what to do (FAQ and help of the option "Use Subresource Integrity"). The verification of the certificate is never disabled, also for the files of the site
 * Documentation: the page caches and optimization plugins tested with this version, their known problems and the options to avoid with hashes (FAQ)
