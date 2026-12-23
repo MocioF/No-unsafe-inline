@@ -163,26 +163,36 @@ final class Nunil_Manipulate_DOM_IndexTest extends \WP_UnitTestCase {
 		}
 	}
 
-	public function test_external_lookup_uses_the_first_row_of_a_url(): void {
+	public function test_external_lookup_uses_the_first_row_of_a_url_for_the_directive(): void {
 		$rows = array(
 			(object) array(
+				'directive'  => 'script-src',
 				'src_attrib' => 'https://example.org/a.js',
 				'whitelist'  => '0',
 			),
 			(object) array(
+				'directive'  => 'script-src',
 				'src_attrib' => 'https://example.org/a.js',
 				'whitelist'  => '1',
 			),
 			(object) array(
+				'directive'  => 'script-src',
 				'src_attrib' => 'https://example.org/b.js',
+				'whitelist'  => '1',
+			),
+			(object) array(
+				'directive'  => 'img-src',
+				'src_attrib' => 'https://example.org/c.js',
 				'whitelist'  => '1',
 			),
 		);
 		$this->set( 'external_rows', $rows );
 
-		$this->assertFalse( $this->call( 'check_res_wl', array( 'https://example.org/a.js' ) ), 'The first row of the URL is blacklisted' );
-		$this->assertSame( 2, $this->call( 'check_res_wl', array( 'https://example.org/b.js' ) ) );
-		$this->assertFalse( $this->call( 'check_res_wl', array( 'https://example.org/B.js' ) ) );
-		$this->assertFalse( $this->call( 'check_res_wl', array( 'https://example.org/c.js' ) ) );
+		$this->assertFalse( $this->call( 'check_res_wl', array( 'https://example.org/a.js', 'script-src' ) ), 'The first row of the URL is blacklisted' );
+		$this->assertSame( 2, $this->call( 'check_res_wl', array( 'https://example.org/b.js', 'script-src' ) ) );
+		$this->assertFalse( $this->call( 'check_res_wl', array( 'https://example.org/B.js', 'script-src' ) ) );
+		$this->assertFalse( $this->call( 'check_res_wl', array( 'https://example.org/c.js', 'script-src' ) ), 'Whitelisted for another directive' );
+		$this->assertSame( 3, $this->call( 'check_res_wl', array( 'https://example.org/c.js', 'img-src' ) ) );
+		$this->assertFalse( $this->call( 'check_res_wl', array( 'https://example.org/b.js', 'style-src' ) ) );
 	}
 }

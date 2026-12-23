@@ -303,22 +303,13 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $learn_in_page = null;
 
 	/**
-	 * Key of the first row of external_rows, by src_attrib
+	 * Key of the first row of external_rows, by directive and src_attrib
 	 *
 	 * @since 1.4.0
 	 * @access private
 	 * @var array<string, int|string>|null
 	 */
 	private $external_index = null;
-
-	/**
-	 * Managed tags grouped by tag name (see get_tags_by_tagname())
-	 *
-	 * @since 1.4.0
-	 * @access private
-	 * @var array<string, array<\NUNIL\Nunil_HTML_Tag>>|null
-	 */
-	private $tags_by_tagname = null;
 
 	/**
 	 * The class constructor.
@@ -525,7 +516,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				if ( $node_list ) {
 					foreach ( $node_list as $node ) {
 						if ( $node instanceof \DOMElement || $node instanceof \Dom\Element ) {
-							$index = $this->check_external_whitelist( $node );
+							$index = $this->check_external_whitelist( $node, $tag );
 							$this->manipulate_external_node( $node, $tag->get_directive(), $index );
 						}
 					}
@@ -961,77 +952,65 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
-	 * Check if resource fetched by a node is whitelisted.
+	 * Check if the sources of a node are in the external whitelist
 	 *
-	 * Looks for sources in external_rows array.
-	 * If the node asks for more sources returns an array.
+	 * Only the sources of the tag that selected the node, and only the rows of its
+	 * directive: until 1.3.x the node was checked with every tag of the same name and
+	 * against the rows of every directive, so a URL whitelisted for img-src (or connect-src,
+	 * form-action…) gave the nonce and integrity to a <script> with the same URL.
 	 *
 	 * @access private
 	 * @param \DOMElement|\Dom\Element $node The selected DOMNode.
+	 * @param \NUNIL\Nunil_HTML_Tag    $tag  The managed tag that selected the node.
 	 * @return array<int|false> An array where each element is the index of external_rows array if resource is whitelisted, false if not.
 	 */
-	private function check_external_whitelist( $node ) {
-		if ( is_null( $this->tags_by_tagname ) ) {
-			$this->tags_by_tagname = $this->get_tags_by_tagname( $this->managed_tags );
+	private function check_external_whitelist( $node, $tag ) {
+		$stored_attrs = $tag->get_storedattrs();
+		if ( is_null( $stored_attrs ) ) {
+			return array( false );
 		}
-		$tag_lists = $this->tags_by_tagname;
-		$node_name = strtolower( $node->nodeName );
-
-		// We need to process only the list where $tag_lists[index] === $mytagname.
-		// The list is sorted placing first tag with childs.
-		$my_tag_list = $tag_lists[ $node_name ];
+		$directive  = $tag->get_directive();
+		$tag_childs = $tag->get_childs();
+		if ( is_null( $tag_childs ) ) {
+			$nodes = array( $node );
+		} else {
+			$nodes = array();
+			foreach ( $tag_childs as $tag_child ) {
+				foreach ( $node->getElementsByTagName( $tag_child ) as $child_node ) {
+					$nodes[] = $child_node;
+				}
+			}
+		}
 
 		$int_result = array();
-
-		foreach ( $my_tag_list as $tag ) {
-			$tag_childs   = $tag->get_childs();
-			$stored_attrs = $tag->get_storedattrs();
-
-			if ( ! is_null( $stored_attrs ) ) {
-				foreach ( $stored_attrs as $stored_attr ) {
-					if ( is_null( $tag_childs ) ) {
-						if ( $node->hasAttribute( $stored_attr ) ) {
-							$srcs = $this->get_urls_from_attribute( $stored_attr, strval( $node->getAttribute( $stored_attr ) ) );
-							foreach ( $srcs as $single_src ) {
-								$res = $this->check_res_wl( $single_src );
-								if ( false !== $res && ! in_array( $res, $int_result, true ) ) {
-									$int_result[] = intval( $res );
-								}
-							}
-						}
-					} else {
-						foreach ( $tag_childs as $tag_child ) {
-							$child_nodes = $node->getElementsByTagName( $tag_child );
-							foreach ( $child_nodes as $child_node ) {
-								if ( $child_node->hasAttribute( $stored_attr ) ) {
-									$srcs = $this->get_urls_from_attribute( $stored_attr, strval( $child_node->getAttribute( $stored_attr ) ) );
-									foreach ( $srcs as $single_src ) {
-										$res = $this->check_res_wl( $single_src );
-										if ( false !== $res && ! in_array( $res, $int_result, true ) ) {
-											$int_result[] = intval( $res );
-										}
-									}
-								}
-							}
-						}
+		foreach ( $stored_attrs as $stored_attr ) {
+			foreach ( $nodes as $checked_node ) {
+				if ( ! $checked_node->hasAttribute( $stored_attr ) ) {
+					continue;
+				}
+				$srcs = $this->get_urls_from_attribute( $stored_attr, strval( $checked_node->getAttribute( $stored_attr ) ) );
+				foreach ( $srcs as $single_src ) {
+					$res = $this->check_res_wl( $single_src, $directive );
+					if ( false !== $res && ! in_array( $res, $int_result, true ) ) {
+						$int_result[] = intval( $res );
 					}
 				}
-			} else {
-				$int_result[] = false;
 			}
 		}
 		return $int_result;
 	}
 
 	/**
-	 * Check if a resource is in external whitelist
+	 * Check if a resource is in external whitelist for a directive
 	 *
 	 * @since 1.0.0
+	 * @since 1.4.0 Only the rows of the directive.
 	 * @access private
-	 * @param string $src_attrib  The resource URI as registered in external_scripts table.
+	 * @param string $src_attrib The resource URI as registered in external_scripts table.
+	 * @param string $directive  The -src directive of the tag.
 	 * @return int|false
 	 */
-	private function check_res_wl( $src_attrib ) {
+	private function check_res_wl( $src_attrib, $directive ) {
 		$ext_wlist = $this->external_rows;
 		if ( ! is_array( $ext_wlist ) ) {
 			return false; // BL: no external whitelist present.
@@ -1053,13 +1032,18 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			if ( is_null( $this->external_index ) ) {
 				$this->external_index = array();
 				foreach ( $ext_wlist as $index => $obj ) {
-					if ( is_string( $obj->src_attrib ) && ! isset( $this->external_index[ $obj->src_attrib ] ) ) {
-						$this->external_index[ $obj->src_attrib ] = $index;
+					if ( ! is_string( $obj->src_attrib ) || ! isset( $obj->directive ) || ! is_string( $obj->directive ) ) {
+						continue;
+					}
+					$key = $obj->directive . "\0" . $obj->src_attrib;
+					if ( ! isset( $this->external_index[ $key ] ) ) {
+						$this->external_index[ $key ] = $index;
 					}
 				}
 			}
-			if ( isset( $this->external_index[ $src_attrib ] ) ) {
-				$index = $this->external_index[ $src_attrib ];
+			$key = $directive . "\0" . $src_attrib;
+			if ( isset( $this->external_index[ $key ] ) ) {
+				$index = $this->external_index[ $key ];
 				if ( '1' === $ext_wlist[ $index ]->whitelist ) {
 					return (int) $index; // WL.
 				} else {
@@ -1186,15 +1170,14 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 								}
 							}
 						}
-					} else { // The node has got integrity by other way. Just whitelist it.
-						$integrity        = strval( $node->getAttribute( 'integrity' ) );
-						$integrity_values = preg_split( '/\s+/', $integrity, -1 );
-						if ( $integrity_values && $add_hashes ) {
-							foreach ( $integrity_values as $hash_with_options ) {
-								$this->csp_local_whitelist[] = array(
-									'directive' => $directive,
-									'source'    => $hash_with_options,
-								);
+					} elseif ( $add_hashes ) { // The node has got integrity by other way: the attribute is left as it is.
+						foreach ( $this->stored_integrity_values( $node, $this->external_rows[ $index ] ) as $hash_with_options ) {
+							$local_wl = array(
+								'directive' => $directive,
+								'source'    => $hash_with_options,
+							);
+							if ( ! in_array( $local_wl, $this->csp_local_whitelist, true ) ) {
+								$this->csp_local_whitelist[] = $local_wl;
 							}
 						}
 					}
@@ -1214,6 +1197,47 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				// A node that is not whitelisted is left unchanged: integrity is added only to whitelisted resources.
 			}
 		}
+	}
+
+	/**
+	 * The values of the integrity attribute of a node that are hashes stored for its row
+	 *
+	 * In CSP3 a hash in script-src allows any external script whose integrity attribute
+	 * has that hash, from any host: the values of the attribute go in the policy only if
+	 * they are the hashes stored in the database for the whitelisted resource. Otherwise an
+	 * injected <script src="whitelisted URL" integrity="sha256-X"> would allow another
+	 * injected <script src="https://elsewhere/" integrity="sha256-X">.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @param \DOMElement|\Dom\Element $node The node with the integrity attribute.
+	 * @param \stdClass                $row  The row of the whitelisted resource in external_rows.
+	 * @return array<string> The values to put in the policy (algorithm-base64, without options).
+	 */
+	private function stored_integrity_values( $node, $row ) {
+		$values    = array();
+		$attribute = preg_split( '/\s+/', trim( strval( $node->getAttribute( 'integrity' ) ) ), -1, PREG_SPLIT_NO_EMPTY );
+		foreach ( is_array( $attribute ) ? $attribute : array() as $value ) {
+			$parts = explode( '-', $value, 2 );
+			if ( 2 !== count( $parts ) ) {
+				continue;
+			}
+			$algo   = strtolower( $parts[0] );
+			$digest = explode( '?', $parts[1], 2 )[0];
+			if ( in_array( $algo, array( 'sha256', 'sha384', 'sha512' ), true ) && isset( $row->$algo ) && is_string( $row->$algo ) && '' !== $row->$algo && $digest === $row->$algo ) {
+				$values[] = $algo . '-' . $digest;
+			} else {
+				Log::debug(
+					sprintf(
+						// translators: %1$s is a value of an integrity attribute, %2$s is the URL of a resource.
+						esc_html__( 'The integrity value %1$s of %2$s is not a hash stored for the resource: not added to the policy.', 'no-unsafe-inline' ),
+						esc_html( $value ),
+						esc_html( Utils::safe_strval( $row->src_attrib ?? '' ) )
+					)
+				);
+			}
+		}
+		return $values;
 	}
 
 	/**

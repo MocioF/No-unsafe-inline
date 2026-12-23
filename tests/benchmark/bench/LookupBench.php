@@ -95,8 +95,8 @@ class LookupBench {
 				'in_use' => 'sha256',
 			);
 
-			$ext          = $rows['externals'][ mt_rand( 0, count( $rows['externals'] ) - 1 ) ]['src_attrib'];
-			$this->urls[] = ( 0 === $i % 2 ) ? $ext : $ext . '&nunil=' . $i;
+			$ext          = $rows['externals'][ mt_rand( 0, count( $rows['externals'] ) - 1 ) ];
+			$this->urls[] = array( ( 0 === $i % 2 ) ? $ext['src_attrib'] : $ext['src_attrib'] . '&nunil=' . $i, $ext['directive'] );
 		}
 	}
 
@@ -159,7 +159,7 @@ class LookupBench {
 	 */
 	public function bench_external_lookup( array $params ): void {
 		foreach ( $this->urls as $url ) {
-			$this->call( 'check_res_wl', array( $url ) );
+			$this->call( 'check_res_wl', $url );
 		}
 	}
 }
