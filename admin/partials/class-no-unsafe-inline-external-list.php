@@ -90,15 +90,17 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'User is not allowed to perform this action', 'no-unsafe-inline' ) );
 		}
+		$bulk_verified = false;
 		if ( isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ) {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Reason: We are not processing form information; $nonce is used only for wp_verify_nonce
 			$nonce  = wp_unslash( $_POST['_wpnonce'] );
 			$action = 'bulk-' . $this->_args['plural'];
 
 			if ( ! wp_verify_nonce( $nonce, $action ) ) {
-				wp_die( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
+				wp_die( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ), '', array( 'response' => 403 ) );
 			}
-			$action = $this->current_action();
+			$action        = $this->current_action();
+			$bulk_verified = true;
 		} elseif ( isset( $_GET['action'] ) && isset( $_GET['_wpnonce'] ) && is_string( $_GET['_wpnonce'] ) ) {
 				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Reason: We are not processing form information; $nonce is used only for wp_verify_nonce
 				$nonce  = wp_unslash( $_GET['_wpnonce'] );
@@ -106,6 +108,14 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 		} else {
 				$action = '';
 				$nonce  = '';
+		}
+
+		/*
+		 * The bulk actions are verified only with the nonce of the form (in POST): until 1.3.x
+		 * an action-bulk in GET with any _wpnonce ran without verification (CSRF).
+		 */
+		if ( is_string( $action ) && '-bulk' === substr( $action, -5 ) && ! $bulk_verified ) {
+			wp_die( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ), '', array( 'response' => 403 ) );
 		}
 
 		switch ( $action ) {
