@@ -1255,7 +1255,7 @@ class No_Unsafe_Inline_Admin {
 		// 'hash' === $input['script-src_mode'] ||
 		// 'hash' === $input['img-src_mode']
 
-		'hash' === $input['script-src_mode']
+		( isset( $input['script-src_mode'] ) && 'hash' === $input['script-src_mode'] )
 
 		) &&
 		(
@@ -1268,25 +1268,9 @@ class No_Unsafe_Inline_Admin {
 		}
 
 		// Radio.
-		$inline_script_modes = array( 'nonce', 'sha256', 'sha384', 'sha512' );
-		if ( in_array( $input['inline_scripts_mode'], $inline_script_modes, true ) ) {
-			$new_input['inline_scripts_mode'] = $input['inline_scripts_mode'];
-		} else {
-			$new_input['inline_scripts_mode'] = 'nonce';
-		}
-		$external_host_modes = array( 'host', 'sch-host', 'domain', 'resource' );
-		if ( in_array( $input['external_host_mode'], $external_host_modes, true ) ) {
-			$new_input['external_host_mode'] = $input['external_host_mode'];
-		} else {
-			$new_input['external_host_mode'] = 'sch-host';
-		}
-		$script_src_mode = array( 'nonce', 'hash', 'none' );
-		if ( in_array( $input['script-src_mode'], $script_src_mode, true ) ) {
-			$new_input['script-src_mode'] = $input['script-src_mode'];
-		} else {
-			$new_input['script-src_mode'] = 'nonce';
-		}
-
+		$new_input['inline_scripts_mode'] = self::radio_value( $input, $options, 'inline_scripts_mode', array( 'nonce', 'sha256', 'sha384', 'sha512' ), 'nonce' );
+		$new_input['external_host_mode']  = self::radio_value( $input, $options, 'external_host_mode', array( 'host', 'sch-host', 'domain', 'resource' ), 'sch-host' );
+		$new_input['script-src_mode']     = self::radio_value( $input, $options, 'script-src_mode', array( 'nonce', 'hash', 'none' ), 'nonce' );
 
 		/*
 		 * In CSP3 a hash allows an external script only if the script has an integrity attribute
@@ -1307,12 +1291,7 @@ class No_Unsafe_Inline_Admin {
 			}
 		}
 
-		$style_src_mode = array( 'nonce', 'none' );
-		if ( in_array( $input['style-src_mode'], $style_src_mode, true ) ) {
-			$new_input['style-src_mode'] = $input['style-src_mode'];
-		} else {
-			$new_input['style-src_mode'] = 'nonce';
-		}
+		$new_input['style-src_mode'] = self::radio_value( $input, $options, 'style-src_mode', array( 'nonce', 'none' ), 'nonce' );
 		/**
 		 * In CSP3 hashes are only allowed for inline script, inline styles and external script
 		 * but support for external styles or imgs in the specification has not been announced
@@ -1356,6 +1335,12 @@ class No_Unsafe_Inline_Admin {
 			);
 			if ( false !== $filtered_value ) {
 				$new_input['max_age'] = $filtered_value;
+			} else {
+				self::settings_message(
+					'no-unsafe-inline',
+					'max_age',
+					esc_html__( 'The max_age of the Report-To header has to be a whole number of seconds, 0 or more: the previous value has been kept.', 'no-unsafe-inline' )
+				);
 			}
 		}
 
@@ -1400,6 +1385,12 @@ class No_Unsafe_Inline_Admin {
 			);
 			if ( false !== $filtered_value ) {
 				$new_input['max_response_header_size'] = $filtered_value;
+			} else {
+				self::settings_message(
+					'no-unsafe-inline',
+					'max_response_header_size',
+					esc_html__( 'The maximum size of the response headers has to be a whole number of bytes, 0 or more: the previous value has been kept.', 'no-unsafe-inline' )
+				);
 			}
 		}
 		if ( isset( $input['violation_reports_per_minute'] ) ) {
@@ -1447,6 +1438,27 @@ class No_Unsafe_Inline_Admin {
 		$new_options = array_merge( $options, $new_input );
 
 		return $new_options;
+	}
+
+	/**
+	 * Value of a radio option: the input if admitted, otherwise the saved value if admitted, otherwise the default
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed>  $input    The input.
+	 * @param array<mixed>  $options  The saved options.
+	 * @param string        $name     The option.
+	 * @param array<string> $admitted The admitted values.
+	 * @param string        $fallback The default.
+	 * @return string
+	 */
+	private static function radio_value( $input, $options, $name, $admitted, $fallback ) {
+		if ( isset( $input[ $name ] ) && in_array( $input[ $name ], $admitted, true ) ) {
+			return $input[ $name ];
+		}
+		if ( ! isset( $input[ $name ] ) && isset( $options[ $name ] ) && in_array( $options[ $name ], $admitted, true ) ) {
+			return $options[ $name ];
+		}
+		return $fallback;
 	}
 
 	/**
@@ -1554,31 +1566,23 @@ class No_Unsafe_Inline_Admin {
 		if ( empty( $url_string ) ) {
 			return false;
 		}
-
-		// Sanitize the URL.
-		$url_string = esc_url_raw( $url_string );
-
-		// Parse the URL.
-		$url = wp_parse_url( $url_string );
-
-		if ( false === $url ) {
+		$url = wp_parse_url( esc_url_raw( $url_string ) );
+		if ( ! is_array( $url ) || ! isset( $url['scheme'], $url['host'] ) ) {
 			return false;
 		}
-
-		// Check if the protocol is https.
-		if ( isset( $url['scheme'] ) && 'https' === $url['scheme'] ) {
+		$scheme = strtolower( $url['scheme'] );
+		if ( 'https' === $scheme ) {
 			return true;
 		}
-
-		// Check if the host matches 127.0.0.0/8 or ::1/128 .
-		if ( isset( $url['host'] ) ) {
-			$host = $url['host'];
-			if ( 'localhost' === $host || '127.0.0.1' === $host || '::1' === $host ) {
-				return true;
-			}
+		if ( 'http' !== $scheme ) {
+			return false;
 		}
-
-		return false;
+		// Potentially trustworthy origins (Secure Contexts): localhost, *.localhost, 127.0.0.0/8, [::1].
+		$host = strtolower( trim( $url['host'], '[]' ) );
+		return 'localhost' === $host
+			|| '.localhost' === substr( $host, -10 )
+			|| 1 === preg_match( '/^127(\.(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])){3}$/', $host )
+			|| '::1' === $host;
 	}
 
 	/**
@@ -1590,7 +1594,7 @@ class No_Unsafe_Inline_Admin {
 	public function sanitize_tools( $input ) {
 		$options = (array) get_option( 'no-unsafe-inline-tools' );
 
-		$admitted_values = array( 0, 1, 'on' );
+		$admitted_values = array( 0, 1, '0', '1', 'on' );
 		$options_checked = array(
 			'capture_enabled',
 			'test_policy',
@@ -1618,9 +1622,7 @@ class No_Unsafe_Inline_Admin {
 			if ( ! in_array( $input[ $option_name ], $admitted_values, true ) ) {
 				$input[ $option_name ] = 0;
 			}
-			if ( 'on' === $input[ $option_name ] ) {
-				$input[ $option_name ] = 1;
-			}
+			$input[ $option_name ] = ( 'on' === $input[ $option_name ] || '1' === $input[ $option_name ] || 1 === $input[ $option_name ] ) ? 1 : 0;
 		}
 
 		$new_options = array_merge( $options, $input );
