@@ -205,6 +205,19 @@ final class Nunil_CSP_ReportingTest extends \WP_UnitTestCase {
 		$this->assertDoesNotMatchRegularExpression( "/style-src[^;]*'strict-dynamic'/", $csp );
 	}
 
+	public function test_nothing_is_added_to_a_base_rule_none(): void {
+		$base = array(
+			'default-src_base_rule' => "'none'",
+			'script-src_base_rule'  => "'none'",
+		);
+		foreach ( array( 0, 1 ) as $strict_dynamic ) {
+			$csp = $this->policy( array( 'use_strict-dynamic' => $strict_dynamic ), array( 'enable_protection' => 1, 'capture_enabled' => 1 ), $base );
+			$this->assertStringContainsString( " default-src 'none'; ", $csp, "strict-dynamic: $strict_dynamic" );
+			$this->assertStringContainsString( " script-src 'none'; ", $csp, "strict-dynamic: $strict_dynamic" );
+		}
+		$this->assertMatchesRegularExpression( "/ style-src 'self' 'nonce-[0-9a-f]+' 'report-sample';/", $csp, 'The other directives are unchanged' );
+	}
+
 	public function test_trusted_types(): void {
 		$csp = $this->policy(
 			array(

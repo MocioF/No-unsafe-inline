@@ -455,6 +455,8 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'Do not use the \'strict-dynamic\' and \'report-sample\' keywords which are directly managed by the plugin.', 'no-unsafe-inline' )
 			. '<br>'
 			. esc_html__( 'Do not enter hashes for inline scripts and styles, which are managed directly by the plugin.', 'no-unsafe-inline' )
+			. '<br>'
+			. esc_html__( 'A directive with the base rule \'none\' blocks everything: the plugin adds nothing to it (no nonces, hashes or \'strict-dynamic\'), also for the whitelisted elements.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'We cannot detect every needed source for all active directives, so if you have known sources you need (for worker-src connect-src frame-ancestors etc..) please add them here manually.', 'no-unsafe-inline' )

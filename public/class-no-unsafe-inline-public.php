@@ -491,11 +491,12 @@ class No_Unsafe_Inline_Public {
 				}
 				$csp     = trim( Utils::safe_strval( $base_sources ) );
 				$enabled = $dir . '_enabled';
-				if ( ( 'script-src' === $dir || 'default-src' === $dir ) && 1 === $options['use_strict-dynamic'] ) {
-					$csp = $csp . ' \'strict-dynamic\'';
-				}
-				// If in base rules is set 'none' for a directive, don't add anything to that.
+				// If in base rules is set 'none' for a directive, don't add anything to that:
+				// with other sources (also 'strict-dynamic') browsers ignore 'none'.
 				if ( '\'none\'' !== $csp ) {
+					if ( ( 'script-src' === $dir || 'default-src' === $dir ) && 1 === $options['use_strict-dynamic'] ) {
+						$csp = $csp . ' \'strict-dynamic\'';
+					}
 					foreach ( $this->csp_local_whitelist as $local ) {
 						if ( $dir === $local['directive'] ) {
 							$csp = $csp . ' \'' . $local['source'] . '\'';
