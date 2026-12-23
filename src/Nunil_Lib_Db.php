@@ -1083,6 +1083,10 @@ class Nunil_Lib_Db {
 						$id
 					)
 				);
+				// Already processed with an ID of the same cluster (or deleted): nothing to do.
+				if ( ! $row instanceof \stdClass ) {
+					continue;
+				}
 				$clustername = $row->clustername;
 				$tagname     = $row->tagname;
 
@@ -1177,6 +1181,9 @@ class Nunil_Lib_Db {
 					$id
 				)
 			);
+			if ( ! $row instanceof \stdClass ) {
+				continue;
+			}
 			$clustername = $row->clustername;
 			$tagname     = $row->tagname;
 			if ( 'Unclustered' !== $clustername ) {
@@ -1264,6 +1271,10 @@ class Nunil_Lib_Db {
 						$id
 					)
 				);
+				// Already processed with an ID of the same cluster (or deleted): nothing to do.
+				if ( ! $row instanceof \stdClass ) {
+					continue;
+				}
 				$clustername = $row->clustername;
 				$tagname     = $row->tagname;
 
@@ -1303,7 +1314,7 @@ class Nunil_Lib_Db {
 							$tagname
 						)
 					);
-					if ( true === $delete_occurences ) {
+					if ( true === $delete_occurences && ! empty( $ids ) ) {
 						$in_str = '(';
 						foreach ( $ids as $rid ) {
 							$in_str = $in_str . "('" . substr( $table, strlen( $wpdb->prefix . 'nunil_' ) ) . "', $rid->ID), ";
@@ -2470,7 +2481,7 @@ class Nunil_Lib_Db {
 	public static function get_external_assets_id( $table ) {
 		global $wpdb;
 
-		$sql = 'SELECT ' . self::with_prefix( $table ) . '.`ID`, ' . self::with_prefix( $table ) . '.`src_attrib` FROM '
+		$sql = 'SELECT ' . self::with_prefix( $table ) . '.`ID`, `directive`, `tagname`, `whitelist`, ' . self::with_prefix( $table ) . '.`src_attrib` FROM '
 			. self::with_prefix( $table )
 			. ' WHERE 1'
 			. ' ORDER BY `src_attrib` ASC;';

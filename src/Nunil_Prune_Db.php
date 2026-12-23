@@ -178,11 +178,13 @@ class Nunil_Prune_Db {
 					}
 					if ( ! is_null( $asset_ver ) ) {
 						if ( null !== $host ) {
-							$index                       = $host . '-' . $path;
+							// Each directive (and tag) has its own whitelist: rows of different directives are never versions or duplicates of each other.
+							$index                       = Utils::safe_strval( $asset->directive ) . "\0" . Utils::safe_strval( $asset->tagname ) . "\0" . $host . '-' . $path;
 							$assets_to_prune[ $index ][] = array(
 								'ID'         => $asset->ID,
 								'ver'        => $asset_ver,
 								'src_attrib' => $asset->src_attrib,
+								'whitelist'  => intval( $asset->whitelist ?? 0 ),
 							);
 						}
 					}
@@ -192,8 +194,8 @@ class Nunil_Prune_Db {
 					$num = count( $atp );
 					if ( 1 !== $num ) {
 
-						// Put the newest version in the first element of array [0].
-						usort( $atp, array( $this, 'ver_compare' ) );
+						// Put the newest version in the first element of array [0]; with the same version, the whitelisted row first (the one kept).
+						usort( $atp, array( $this, 'ver_wl_compare' ) );
 
 						$latest_version = $atp[0]['ver'];
 						$src_attrib     = $atp[0]['src_attrib'];
@@ -220,12 +222,14 @@ class Nunil_Prune_Db {
 									Utils::safe_strval( $value['src_attrib'] ),
 									$table_name
 								);
+								// The occurrences go to the row kept, before the deletion (until 1.3.x the occurrences
+								// of the duplicate were deleted with it and those of the row kept were moved to the deleted ID).
+								DB::ext_occurences_update( Utils::safe_strval( $value['ID'] ), Utils::safe_strval( $id ) );
 								$deleted = DB::ext_delete( Utils::safe_strval( $value['ID'] ), true );
 								if ( $deleted > 0 ) {
 									$end_message = $end_message . $message . '<br>';
 									Log::info( $message );
 								}
-								DB::ext_occurences_update( Utils::safe_strval( $id ), Utils::safe_strval( $value['ID'] ) );
 							} elseif ( 0 === $k ) {
 								$message = sprintf(
 									// translators: %1$s is the asset url..
@@ -287,6 +291,23 @@ class Nunil_Prune_Db {
 			Utils::set_last_modified( 'occurences' );
 		}
 		return $end_message;
+	}
+
+	/**
+	 * Sorting function: newest version first, then whitelisted rows first
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @param array{ID?: int, ver: string, src_attrib?: string, whitelist?: int} $a an array with a 'ver' key.
+	 * @param array{ID?: int, ver: string, src_attrib?: string, whitelist?: int} $b an array with a 'ver' key.
+	 * @return int
+	 */
+	private function ver_wl_compare( $a, $b ) {
+		$by_version = $this->ver_compare( $a, $b );
+		if ( 0 !== $by_version ) {
+			return $by_version;
+		}
+		return ( $b['whitelist'] ?? 0 ) <=> ( $a['whitelist'] ?? 0 );
 	}
 
 	/**
