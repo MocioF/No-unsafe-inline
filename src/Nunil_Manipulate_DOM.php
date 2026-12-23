@@ -1112,61 +1112,40 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			foreach ( $run_index as $index ) {
 				if ( false !== $index && ! is_null( $this->external_rows ) ) { // The node is whitelisted.
 					if ( ! $node->hasAttribute( 'integrity' ) ) { // We don't modify integrity attrs set by others plugins.
-						$integrity_string = '';
-						if ( $use256 && ! empty( $this->external_rows[ $index ]->sha256 ) ) {
-							$hash_with_options = 'sha256-' . Utils::safe_strval( $this->external_rows[ $index ]->sha256 );
-							$integrity_string  = $integrity_string . $hash_with_options . ' ';
-							if ( $add_hashes ) {
-								$local_wl = array(
-									'directive' => $directive,
-									'source'    => $hash_with_options,
-								);
-								if ( ! in_array( $local_wl, $this->csp_local_whitelist, true ) ) {
-									$this->csp_local_whitelist[] = $local_wl;
-								}
+						$row    = $this->external_rows[ $index ];
+						$hashes = array();
+						foreach ( array(
+							'sha256' => $use256,
+							'sha384' => $use384,
+							'sha512' => $use512,
+						) as $algo => $in_use ) {
+							if ( $in_use && ! empty( $row->$algo ) ) {
+								$hashes[] = $algo . '-' . Utils::safe_strval( $row->$algo );
 							}
 						}
-						if ( $use384 && ! empty( $this->external_rows[ $index ]->sha384 ) ) {
-							$hash_with_options = 'sha384-' . Utils::safe_strval( $this->external_rows[ $index ]->sha384 );
-							$integrity_string  = $integrity_string . $hash_with_options . ' ';
-							if ( $add_hashes ) {
-								$local_wl = array(
-									'directive' => $directive,
-									'source'    => $hash_with_options,
-								);
-								if ( ! in_array( $local_wl, $this->csp_local_whitelist, true ) ) {
-									$this->csp_local_whitelist[] = $local_wl;
-								}
-							}
-						}
-						if ( $use512 && ! empty( $this->external_rows[ $index ]->sha512 ) ) {
-							$hash_with_options = 'sha512-' . Utils::safe_strval( $this->external_rows[ $index ]->sha512 );
-							$integrity_string  = $integrity_string . $hash_with_options . ' ';
-							if ( $add_hashes ) {
-								$local_wl = array(
-									'directive' => $directive,
-									'source'    => $hash_with_options,
-								);
-								if ( ! in_array( $local_wl, $this->csp_local_whitelist, true ) ) {
-									$this->csp_local_whitelist[] = $local_wl;
-								}
-							}
-						}
-						if ( ( 'script' === strtolower( $node->nodeName ) && 1 === $options['sri_script'] ) ||
-							( 'link' === strtolower( $node->nodeName ) && 1 === $options['sri_link'] )
+						// In some cases external API cannot support integrity in a consistent way.
+						// i.e. the CSS returned by the googlefonts API is different for different browsers.
+						// In this cases we don't add integrity to the resources.
+						$node_name = strtolower( $node->nodeName );
+						$sourcestr = strval( $node->getAttribute( 'script' === $node_name ? 'src' : 'href' ) );
+						if ( ! empty( $hashes )
+							&& ( ( 'script' === $node_name && 1 === $options['sri_script'] ) || ( 'link' === $node_name && 1 === $options['sri_link'] ) )
+							&& '' !== $sourcestr && true === $this->api_support_integrity( $sourcestr )
 						) {
-							// In some cases external API cannot support integrity in a consistent way.
-							// i.e. the CSS returned by the googlefonts API is different for different browsers.
-							// In this cases we don't add integrity to the resources.
-							if ( 'script' === strtolower( $node->nodeName ) ) {
-								$sourcestr = strval( $node->getAttribute( 'src' ) );
-							} else {
-								$sourcestr = strval( $node->getAttribute( 'href' ) );
+							$node->setAttribute( 'integrity', implode( ' ', $hashes ) );
+							if ( ! $node->hasAttribute( 'crossorigin' ) ) {
+								$node->setAttribute( 'crossorigin', 'anonymous' );
 							}
-							if ( '' !== $sourcestr && true === $this->api_support_integrity( $sourcestr ) ) {
-								$node->setAttribute( 'integrity', trim( $integrity_string ) );
-								if ( ! $node->hasAttribute( 'crossorigin' ) ) {
-									$node->setAttribute( 'crossorigin', 'anonymous' );
+							// A hash allows an external script only with the integrity attribute.
+							if ( $add_hashes ) {
+								foreach ( $hashes as $hash_with_options ) {
+									$local_wl = array(
+										'directive' => $directive,
+										'source'    => $hash_with_options,
+									);
+									if ( ! in_array( $local_wl, $this->csp_local_whitelist, true ) ) {
+										$this->csp_local_whitelist[] = $local_wl;
+									}
 								}
 							}
 						}

@@ -1,7 +1,8 @@
 <?php declare(strict_types=1);
 /**
  * Whitelist of the external resources in the page (Nunil_Manipulate_DOM): rows of the
- * directive of the tag only; integrity values already in the page.
+ * directive of the tag only; integrity values already in the page; integrity attributes
+ * and hashes in the policy.
  */
 
 use NUNIL\publc\No_Unsafe_Inline_Public as Nunil_Public;
@@ -57,9 +58,10 @@ final class Nunil_External_WhitelistTest extends \WP_UnitTestCase {
 	/**
 	 * Hash mode for the external scripts.
 	 *
+	 * @param array<string, mixed> $changes Other options.
 	 * @return void
 	 */
-	private static function hash_mode(): void {
+	private static function hash_mode( array $changes = array() ): void {
 		update_option(
 			'no-unsafe-inline',
 			array_merge(
@@ -68,7 +70,8 @@ final class Nunil_External_WhitelistTest extends \WP_UnitTestCase {
 					'script-src_mode' => 'hash',
 					'sri_script'      => 1,
 					'sri_sha256'      => 1,
-				)
+				),
+				$changes
 			)
 		);
 	}
@@ -200,5 +203,56 @@ final class Nunil_External_WhitelistTest extends \WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( "/ script-src 'self'[^;]*;/", $this->csp );
 		$this->assertStringNotContainsString( self::SHA256, $this->csp );
 		$this->assertStringNotContainsString( "''", $this->csp );
+	}
+
+	public function test_the_integrity_has_the_stored_hashes_of_the_enabled_algorithms(): void {
+		self::hash_mode(
+			array(
+				'sri_sha384' => 1,
+				'sri_sha512' => 1,
+			)
+		);
+		self::external( 'script-src', 'script', 'https://cdn.example.com/x.js' );
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
+		$this->assertStringContainsString( 'integrity="sha256-' . self::SHA256 . ' sha384-' . self::SHA384 . '" crossorigin="anonymous"', $tag, 'No sha512 stored' );
+		$this->assertStringContainsString( "'sha256-" . self::SHA256 . "' 'sha384-" . self::SHA384 . "'", $this->csp );
+
+		self::hash_mode( array( 'sri_sha256' => 0 ) );
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
+		$this->assertStringContainsString( 'integrity="sha384-' . self::SHA384 . '"', $tag );
+		$this->assertStringNotContainsString( "'sha256-", $this->csp );
+	}
+
+	public function test_crossorigin_already_in_the_page_is_kept(): void {
+		self::external( 'script-src', 'script', 'https://cdn.example.com/x.js' );
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js" crossorigin="use-credentials"></script>' ), 'https://cdn.example.com/x.js' );
+		$this->assertStringContainsString( 'crossorigin="use-credentials"', $tag );
+		$this->assertStringNotContainsString( 'anonymous', $tag );
+	}
+
+	public function test_no_integrity_without_stored_hashes(): void {
+		self::external( 'script-src', 'script', 'https://cdn.example.com/x.js', false );
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
+		$this->assertStringNotContainsString( 'integrity', $tag, 'Until 1.3.x: integrity=""' );
+		$this->assertStringNotContainsString( 'crossorigin', $tag );
+		$this->assertMatchesRegularExpression( '/ nonce="[0-9a-f]+"/', $tag, 'Still whitelisted' );
+
+		self::hash_mode();
+		$this->page( '<script src="https://cdn.example.com/x.js"></script><script src="https://cdn.example.com/x.js"></script>' );
+		$this->assertStringNotContainsString( "''", $this->csp );
+	}
+
+	public function test_no_hashes_in_the_policy_without_the_integrity_attribute(): void {
+		self::hash_mode( array( 'sri_script' => 0 ) );
+		self::external( 'script-src', 'script', 'https://cdn.example.com/x.js' );
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
+		$this->assertStringNotContainsString( 'integrity', $tag );
+		$this->assertStringNotContainsString( self::SHA256, $this->csp, 'A hash allows an external script only with integrity' );
+
+		self::hash_mode();
+		self::external( 'script-src', 'script', 'https://fonts.googleapis.com/x.js' );
+		$tag = self::script_tag( $this->page( '<script src="https://fonts.googleapis.com/x.js"></script>' ), 'https://fonts.googleapis.com/x.js' );
+		$this->assertStringNotContainsString( 'integrity', $tag, 'API that does not support SRI' );
+		$this->assertStringNotContainsString( self::SHA256, $this->csp );
 	}
 }
