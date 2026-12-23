@@ -1416,7 +1416,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 *
 	 * @since 1.0.0
 	 * @access private
-	 * @param string        $tagname It is script or style.
+	 * @param string        $tagname It is script, style or the tag of the element of a style attribute.
 	 * @param string        $content The script content inserted in DB.
 	 * @param array<string> $hashes The sha hashes array.
 	 * @param string        $nilsimsa Nilsimsa hexDigest.
@@ -1460,7 +1460,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			} else {
 				$utf8 = false;
 			}
-			$script_id = DB::insert_inl_in_db( $tagname . '-src', $tagname, $content, false, $utf8, $nilsimsa );
+			// Style attributes have the tag name of their element and go in style-src, as in the capture.
+			$directive = 'script' === $tagname ? 'script-src' : 'style-src';
+			$script_id = DB::insert_inl_in_db( $directive, $tagname, $content, false, $utf8, $nilsimsa );
 			DB::upd_inl_cl_wl( $script_id, $predicted_label );
 
 			DB::insert_occ_in_db( $script_id, 'inline_scripts' );
@@ -1613,8 +1615,27 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 
 					if ( false !== $row ) {
 						$decision = $this->decide( $row['script'], $row['tagname'], null, false );
-						if ( $decision['allowed'] ) {
-							$this->ils_allow_wl_hash( $node );
+						if ( ! $decision['allowed'] ) {
+							continue;
+						}
+						$this->ils_allow_wl_hash( $node );
+
+						// Whitelisted by cluster: added to the database like inline scripts and styles (until 1.3.x only learned in the page).
+						if ( false !== $decision['cluster'] && is_string( $decision['digest'] ) ) {
+							$tagname        = $row['tagname'];
+							$content        = $row['script'];
+							$hashes         = $decision['hashes'];
+							$lsh_hex_digest = $decision['digest'];
+							$wl_cluster     = $decision['cluster'];
+							$this->queue_cluster_insert(
+								'inline' . "\0" . $tagname . "\0" . $content,
+								function () use ( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster ) {
+									$this->insert_new_inline_in_db( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster );
+								},
+								$this->nunil_trainer_style,
+								$lsh_hex_digest,
+								$wl_cluster
+							);
 						}
 					}
 				}
