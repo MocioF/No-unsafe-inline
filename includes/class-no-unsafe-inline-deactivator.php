@@ -70,28 +70,7 @@ class No_Unsafe_Inline_Deactivator {
 			}
 		} else {
 			// On single site deactivation, remove tables and settings, if set in options.
-			$options = get_option( 'no-unsafe-inline' );
-			if ( is_array( $options ) ) {
-				if ( 1 === $options['remove_tables'] ) {
-					DB::remove_data_tables();
-				}
-
-				if ( 1 === $options['remove_options'] ) {
-					$plugin_options = array(
-						'no-unsafe-inline',
-						'no-unsafe-inline_version',
-						'no-unsafe-inline-tools',
-						'no-unsafe-inline-base-rule',
-						'no-unsafe-inline-global-settings',
-						'no-unsafe-inline_db_version',
-						'no-unsafe-inline_page_cache_check',
-					);
-
-					foreach ( $plugin_options as $setting_name ) {
-						delete_option( $setting_name );
-					}
-				}
-			}
+			self::remove_site_data_if_set();
 			// Remove mu-plugin only if is not a multisite enviroment.
 			if ( false === is_multisite() && Nunil_Manage_Muplugin::is_nunil_muplugin_installed() ) {
 				try {
@@ -116,5 +95,116 @@ class No_Unsafe_Inline_Deactivator {
 		DB::remove_data_tables();
 
 		restore_current_blog();
+	}
+
+	/**
+	 * Removes the tables and the settings of the current site, if set in its options
+	 *
+	 * Used by the deactivation of a site and, for each site, by the network deactivation
+	 * (until 1.3.x the network deactivation ignored remove_tables and remove_options).
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public static function remove_site_data_if_set(): void {
+		$options = get_option( 'no-unsafe-inline' );
+		if ( ! is_array( $options ) ) {
+			return;
+		}
+		if ( isset( $options['remove_tables'] ) && 1 === $options['remove_tables'] ) {
+			self::remove_site_tables();
+		}
+		if ( isset( $options['remove_options'] ) && 1 === $options['remove_options'] ) {
+			self::remove_site_options();
+		}
+	}
+
+	/**
+	 * Drops the tables of the current site and removes its models
+	 *
+	 * Self-contained (only $wpdb and WordPress functions): uninstall.php uses it without
+	 * loading the plugin. Until 1.3.x uninstall.php dropped {prefix}nunil_nunil_logs instead
+	 * of the logs table, and the models trained on the tables were left.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public static function remove_site_tables(): void {
+		global $wpdb;
+		foreach ( array( 'inline_scripts', 'external_scripts', 'event_handlers', 'occurences', 'logs' ) as $table ) {
+			$wpdb->query( 'DROP TABLE IF EXISTS `' . $wpdb->prefix . 'nunil_' . $table . '`' ); // phpcs:ignore WordPress.DB
+		}
+		self::remove_models();
+	}
+
+	/**
+	 * Removes the options, transients and user settings of the current site
+	 *
+	 * All the options named no-unsafe-inline, no-unsafe-inline-* and no-unsafe-inline_*, also
+	 * the ones not autoloaded (until 1.3.x uninstall.php removed only no-unsafe-inline_*, so the
+	 * main options were left, and the deactivation used an incomplete list); the transients
+	 * nunil_* and no_unsafe_inline_*; the notices dismissed by the users.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public static function remove_site_options(): void {
+		global $wpdb;
+		$names = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				'SELECT `option_name` FROM ' . $wpdb->options . ' WHERE `option_name` = %s OR `option_name` LIKE %s OR `option_name` LIKE %s',
+				'no-unsafe-inline',
+				$wpdb->esc_like( 'no-unsafe-inline-' ) . '%',
+				$wpdb->esc_like( 'no-unsafe-inline_' ) . '%'
+			)
+		);
+		foreach ( $names as $name ) {
+			delete_option( $name );
+		}
+
+		$transients = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				'SELECT `option_name` FROM ' . $wpdb->options . ' WHERE `option_name` LIKE %s OR `option_name` LIKE %s',
+				$wpdb->esc_like( '_transient_nunil_' ) . '%',
+				$wpdb->esc_like( '_transient_no_unsafe_inline_' ) . '%'
+			)
+		);
+		foreach ( $transients as $transient ) {
+			delete_transient( substr( $transient, strlen( '_transient_' ) ) );
+		}
+
+		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'nunil_dismissed_notices', '', true );
+	}
+
+	/**
+	 * Removes the folder of the models of the current site
+	 *
+	 * The same folder of Nunil_Knn_Trainer::persistent_files_basename(): only the .rbx (and
+	 * temporary) files of the plugin, then the folder if empty.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public static function remove_models(): void {
+		$dir  = trailingslashit( wp_upload_dir( null, false )['basedir'] ) . 'no-unsafe-inline';
+		$dirs = array();
+		if ( is_multisite() ) {
+			$dirs[] = $dir . '/' . strval( get_current_blog_id() );
+		}
+		$dirs[] = $dir;
+		foreach ( $dirs as $folder ) {
+			if ( ! is_dir( $folder ) ) {
+				continue;
+			}
+			foreach ( (array) glob( $folder . '/nunil_*.rbx*' ) as $file ) {
+				if ( is_string( $file ) && is_file( $file ) ) {
+					wp_delete_file( $file );
+				}
+			}
+			// Only an empty folder: the main one may have the folders of the other sites.
+			if ( is_array( scandir( $folder ) ) && 2 === count( (array) scandir( $folder ) ) ) {
+				rmdir( $folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir, WordPressVIPMinimum.Functions.RestrictedFunctions.directory_rmdir
+			}
+		}
 	}
 }

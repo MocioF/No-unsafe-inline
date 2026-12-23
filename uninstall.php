@@ -31,6 +31,9 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 global $wpdb;
 
+// The plugin is not loaded during the uninstall: only the class with the cleanup, which needs WordPress only.
+require_once __DIR__ . '/includes/class-no-unsafe-inline-deactivator.php';
+
 // If we are in multisite we delete for all blogs (deletion = network level).
 if ( is_multisite() ) {
 
@@ -51,40 +54,17 @@ if ( is_multisite() ) {
 }
 
 /**
- * Remove all options and tables on uninstall
+ * Remove all options, transients, tables and models of the current site on uninstall
+ *
+ * The same code as the deactivation with "remove tables" and "remove options" (until 1.3.x
+ * only the options no-unsafe-inline_* were removed and the logs table was left).
  *
  * @since 1.0.0
  * @return void
  */
 function no_unsafe_inline_uninstall_plugin() {
-	global $wpdb;
-
-	// Let's remove all options.
-	foreach ( wp_load_alloptions() as $option => $value ) {
-		if ( strpos( $option, 'no-unsafe-inline_' ) === 0 ) {
-			// for site options in Multisite.
-			delete_option( $option );
-		}
-	}
-	// Not autoloaded, so not in wp_load_alloptions().
-	delete_option( 'no-unsafe-inline_page_cache_check' );
-	// Notices dismissed by the users (user options of this site).
-	global $wpdb;
-	delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'nunil_dismissed_notices', '', true );
-
-	// let's drop the tables.
-	$tables_name = array(
-		'inline_scripts',
-		'external_scripts',
-		'event_handlers',
-		'occurences',
-		'nunil_logs',
-	);
-
-	foreach ( $tables_name as $table ) {
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}nunil_$table" );
-	}
+	\NUNIL\includes\No_Unsafe_Inline_Deactivator::remove_site_options();
+	\NUNIL\includes\No_Unsafe_Inline_Deactivator::remove_site_tables();
 }
 
 /**
