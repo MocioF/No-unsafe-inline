@@ -113,6 +113,7 @@ class Nunil_SRI {
 	 * @since 1.0.0
 	 * @param string|int|array<string|int> $id The id of the _external_script record.
 	 * @param bool                         $overwrite True to overwrite existing hashes.
+	 * @since 1.4.0 The rows whose hashes are not needed are skipped; the whitelist is inherited only from the same directive.
 	 * @throws \NUNIL\Nunil_Exception           Unable to fetch asset, or Unable to get hashes.
 	 * @return bool
 	 */
@@ -130,6 +131,15 @@ class Nunil_SRI {
 			$id = intval( $id );
 
 			$data = DB::get_ext_hashes_from_id( $id );
+
+			/*
+			 * Only the resources whose hashes are used (scripts and stylesheets of the page, workers),
+			 * as the single Hash/Rehash actions of the table: until 1.3.x the bulk actions hashed
+			 * also the other rows (images, v-capt), and the table did not show those hashes.
+			 */
+			if ( ! is_null( $data ) && ! Utils::is_resource_hash_needed( Utils::safe_strval( $data->directive ), Utils::safe_strval( $data->tagname ) ) ) {
+				continue;
+			}
 			if ( ! is_null( $data ) ) {
 				$response = $this->fetch_resource( Utils::safe_strval( $data->src_attrib ) );
 				$response = self::require_ok_status( $response );
@@ -150,7 +160,7 @@ class Nunil_SRI {
 						);
 					}
 
-					$whitelist = DB::get_ext_wl( $new_data );
+					$whitelist = DB::get_ext_wl( $new_data, Utils::safe_strval( $data->directive ), $id );
 
 					$format = array( '%s', '%s', '%s' );
 

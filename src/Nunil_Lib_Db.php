@@ -1579,12 +1579,12 @@ class Nunil_Lib_Db {
 	 *
 	 * @since 1.0.0
 	 * @param int $id The script ID.
-	 * @return object{"src_attrib": string, "sha256": string|null, "sha384": string|null, "sha512": string|null}|null
+	 * @return object{"src_attrib": string, "directive": string, "tagname": string, "sha256": string|null, "sha384": string|null, "sha512": string|null}|null
 	 */
 	public static function get_ext_hashes_from_id( $id ) {
 		global $wpdb;
 		$sql = $wpdb->prepare(
-			'SELECT `src_attrib`, `sha256`, `sha384`, `sha512`  FROM ' . self::external_scripts_table() . ' WHERE `ID` = %s',
+			'SELECT `src_attrib`, `directive`, `tagname`, `sha256`, `sha384`, `sha512`  FROM ' . self::external_scripts_table() . ' WHERE `ID` = %s',
 			$id
 		);
 
@@ -1594,23 +1594,31 @@ class Nunil_Lib_Db {
 	/**
 	 * Get whitelist status of an external script, identified by hashes
 	 *
-	 * @param object{"sha256": string, "sha384": string, "sha512": string} $data Object with ext script hashes.
-	 * @return int|null
+	 * 1 if another whitelisted row of the same directive has the same content (the same three
+	 * hashes): a new URL of a whitelisted file (e.g. ?ver=<timestamp>) inherits its whitelist.
+	 * Until 1.3.x the row was searched in every directive (a whitelisted img-src row with the
+	 * same content whitelisted a script), also among the rows not whitelisted and the row itself,
+	 * with LIMIT 1 and no order: the result depended on the order of the database.
+	 *
+	 * @since 1.0.0
+	 * @since 1.4.0 Same directive, other rows, only whitelisted ones.
+	 * @param object{"sha256": string, "sha384": string, "sha512": string} $data      Object with ext script hashes.
+	 * @param string                                                       $directive The directive of the row.
+	 * @param int                                                          $id        The ID of the row (excluded).
+	 * @return int|null 1 if found, null otherwise.
 	 */
-	public static function get_ext_wl( $data ) {
+	public static function get_ext_wl( $data, $directive, $id ) {
 		global $wpdb;
 		$sql = $wpdb->prepare(
-			'SELECT `whitelist` FROM ' . self::external_scripts_table() . ' WHERE `sha256` = %s AND `sha384` = %s AND `sha512` = %s LIMIT 1',
+			'SELECT `whitelist` FROM ' . self::external_scripts_table() . ' WHERE `sha256` = %s AND `sha384` = %s AND `sha512` = %s AND `directive` = %s AND `ID` <> %d AND `whitelist` = 1 LIMIT 1',
 			$data->sha256,
 			$data->sha384,
-			$data->sha512
+			$data->sha512,
+			$directive,
+			$id
 		);
 		$val = $wpdb->get_var( $sql );
-		if ( ! is_null( $val ) ) {
-			return intval( $val );
-		} else {
-			return null;
-		}
+		return is_null( $val ) ? null : intval( $val );
 	}
 
 	/**
