@@ -1005,6 +1005,9 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'In Reporting-Endpoints this value will be used for the first endpoint of the list.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
+			. esc_html__( 'The report-to directive names only one endpoint of Reporting-Endpoints: with more endpoints, the browsers that use Reporting-Endpoints send the reports only to the first one (the plugin adds it again with this name, if no endpoint has it). The other endpoints receive the reports only through report-uri and Report-To.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
 			. esc_html__( 'This token is used as value for report-to directive in Content-Security-Policy HTTP header.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'

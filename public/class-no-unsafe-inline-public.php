@@ -248,6 +248,197 @@ class No_Unsafe_Inline_Public {
 	}
 
 	/**
+	 * Name of the internal reporting endpoint, used while capturing.
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const INTERNAL_REPORTING_ENDPOINT_NAME = 'nunil-internal-reporting-endpoint';
+
+	/**
+	 * Default max_age of the Report-To header: 3 months in seconds.
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 */
+	const DEFAULT_REPORT_TO_MAX_AGE = 10886400;
+
+	/**
+	 * URL of the internal reporting endpoint.
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	public static function internal_reporting_endpoint_url() {
+		return site_url( '/wp-json/no-unsafe-inline/v1/capture-by-violation' );
+	}
+
+	/**
+	 * Whether the reports are sent to the endpoints set in the options.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The no-unsafe-inline option.
+	 * @return bool
+	 */
+	public static function endpoints_in_use( $options ) {
+		return isset( $options['use_reports'] ) && 1 === $options['use_reports']
+			&& isset( $options['endpoints'] ) && is_array( $options['endpoints'] ) && ! empty( $options['endpoints'] );
+	}
+
+	/**
+	 * The endpoints of the options with a URL (and a name, if $with_name).
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options   The no-unsafe-inline option.
+	 * @param bool         $with_name Only the endpoints with a name.
+	 * @return array<array{url: string, name: string}>
+	 */
+	private static function configured_endpoints( $options, $with_name ) {
+		$endpoints = array();
+		if ( ! self::endpoints_in_use( $options ) ) {
+			return $endpoints;
+		}
+		foreach ( (array) $options['endpoints'] as $endpoint ) {
+			if ( ! is_array( $endpoint ) || ! array_key_exists( 'url', $endpoint ) ) {
+				continue;
+			}
+			if ( $with_name && ! array_key_exists( 'name', $endpoint ) ) {
+				continue;
+			}
+			$endpoints[] = array(
+				'url'  => Utils::safe_strval( $endpoint['url'] ),
+				'name' => array_key_exists( 'name', $endpoint ) ? Utils::safe_strval( $endpoint['name'] ) : '',
+			);
+		}
+		return $endpoints;
+	}
+
+	/**
+	 * The group name of the options (csp-endpoint if empty).
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The no-unsafe-inline option.
+	 * @return string
+	 */
+	private static function group_name( $options ) {
+		$group_name = isset( $options['group_name'] ) ? Utils::safe_strval( $options['group_name'] ) : '';
+		return '' === $group_name ? 'csp-endpoint' : $group_name;
+	}
+
+	/**
+	 * Value of the report-uri directive ('' = no directive).
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The no-unsafe-inline option.
+	 * @param bool         $capture Whether the violations are being captured.
+	 * @return string
+	 */
+	public static function report_uri_value( $options, $capture ) {
+		if ( $capture ) {
+			return self::internal_reporting_endpoint_url();
+		}
+		if ( ! isset( $options['use_report-uri'] ) || 1 !== $options['use_report-uri'] ) {
+			return '';
+		}
+		return implode( ' ', array_column( self::configured_endpoints( $options, false ), 'url' ) );
+	}
+
+	/**
+	 * Value of the report-to directive ('' = no directive).
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The no-unsafe-inline option.
+	 * @param bool         $capture Whether the violations are being captured.
+	 * @return string
+	 */
+	public static function report_to_value( $options, $capture ) {
+		if ( $capture ) {
+			return self::INTERNAL_REPORTING_ENDPOINT_NAME;
+		}
+		if ( ! self::endpoints_in_use( $options ) || ! isset( $options['use_report-to'] ) || 1 !== $options['use_report-to'] ) {
+			return '';
+		}
+		return self::group_name( $options );
+	}
+
+	/**
+	 * Value of the Report-To header ('' = no header).
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The no-unsafe-inline option.
+	 * @param bool         $capture Whether the violations are being captured.
+	 * @return string
+	 */
+	public static function report_to_header_value( $options, $capture ) {
+		$max_age = ( isset( $options['max_age'] ) && '' !== $options['max_age'] ) ? $options['max_age'] : self::DEFAULT_REPORT_TO_MAX_AGE;
+		if ( $capture ) {
+			$group     = self::INTERNAL_REPORTING_ENDPOINT_NAME;
+			$endpoints = array( array( 'url' => self::internal_reporting_endpoint_url() ) );
+		} else {
+			if ( ! self::endpoints_in_use( $options ) || ! isset( $options['add_Report-To'] ) || 1 !== $options['add_Report-To'] ) {
+				return '';
+			}
+			$group     = self::group_name( $options );
+			$endpoints = array();
+			foreach ( self::configured_endpoints( $options, false ) as $endpoint ) {
+				$endpoints[] = array( 'url' => $endpoint['url'] );
+			}
+		}
+		$header = wp_json_encode(
+			array(
+				'group'     => $group,
+				'max_age'   => $max_age,
+				'endpoints' => $endpoints,
+			)
+		);
+		if ( false === $header ) {
+			Log::warning( esc_html__( 'Report-To header could not be encoded in JSON', 'no-unsafe-inline' ) );
+			return '';
+		}
+		return $header;
+	}
+
+	/**
+	 * Value of the Reporting-Endpoints header ('' = no header).
+	 *
+	 * The report-to directive names the group: with the Reporting-Endpoints header the
+	 * browser looks for an endpoint with that name. When no endpoint has it, the
+	 * group name is added for the first endpoint, which receives these reports.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The no-unsafe-inline option.
+	 * @param bool         $capture Whether the violations are being captured.
+	 * @return string
+	 */
+	public static function reporting_endpoints_header_value( $options, $capture ) {
+		if ( $capture ) {
+			return self::INTERNAL_REPORTING_ENDPOINT_NAME . '="' . self::internal_reporting_endpoint_url() . '"';
+		}
+		if ( ! isset( $options['add_Reporting-Endpoints'] ) || 1 !== $options['add_Reporting-Endpoints'] ) {
+			return '';
+		}
+		$endpoints = self::configured_endpoints( $options, true );
+		if ( empty( $endpoints ) ) {
+			return '';
+		}
+		$report_to = self::report_to_value( $options, false );
+		if ( '' !== $report_to && ! in_array( $report_to, array_column( $endpoints, 'name' ), true ) ) {
+			array_unshift(
+				$endpoints,
+				array(
+					'url'  => $endpoints[0]['url'],
+					'name' => $report_to,
+				)
+			);
+		}
+		$entries = array();
+		foreach ( $endpoints as $endpoint ) {
+			$entries[] = $endpoint['name'] . '="' . $endpoint['url'] . '"';
+		}
+		return implode( ', ', $entries );
+	}
+
+	/**
 	 * Output the CSP header
 	 *
 	 * The CSP header is built from base rule options, the content of
@@ -274,19 +465,9 @@ class No_Unsafe_Inline_Public {
 		$deploy_policy = ( 1 === $tools['test_policy'] || 1 === $tools['enable_protection'] ) && ( false === is_admin() || 1 === $options['protect_admin'] );
 		$do_capture    = ( 1 === $tools['capture_enabled'] && ( false === is_admin() || 1 === $options['capture_admin'] ) );
 
-		$internal_reporting_endpoint_url  = site_url( '/wp-json/no-unsafe-inline/v1/capture-by-violation' );
-		$internal_reporting_endpoint_name = 'nunil-internal-reporting-endpoint';
-
 		global $nunil_csp_meta;
 
-		if ( 1 === $options['use_reports']
-			&& isset( $options['endpoints'] )
-			&& is_array( $options['endpoints'] )
-			&& ! empty( $options['endpoints'] ) ) {
-				$endpoints_in_use = true;
-		} else {
-			$endpoints_in_use = false;
-		}
+		$endpoints_in_use = self::endpoints_in_use( $options );
 
 		if ( $deploy_policy ) {
 			$report_only = ( 1 === $tools['test_policy'] || 1 !== $tools['enable_protection'] );
@@ -338,94 +519,11 @@ class No_Unsafe_Inline_Public {
 				$header_csp = $header_csp . 'trusted-types ' . trim( Utils::safe_strval( $options['trusted-types'] ) ) . '; ';
 			}
 
-			// Qui creo i valori nel caso in cui devo catturare le violazioni tramite i report.
-			// In questa configurazione, l'operazione avviene anche se è impostata la protezione CSP e non solo se è impostata la test policy.
-			if ( $do_capture ) {
-
-				// prepending to report-uri the internal reporting endpoint.
-				$report_uri = $internal_reporting_endpoint_url;
-
-				// adding the internal reporting endpoint to report-to.
-				$report_to = $internal_reporting_endpoint_name;
-
-				// adding the internal reporting endpoint to Reporting-Endpoints.
-				$header_reporting_endpoints = $internal_reporting_endpoint_name . '="' . $internal_reporting_endpoint_url . '"';
-
-				// adding the internal reporting endpoint to Report-To.
-				$max_age                = '' !== $options['max_age'] ? $options['max_age'] : 10886400; // 3 months in seconds
-				$header_report_to_array = array(
-					'group'     => $internal_reporting_endpoint_name,
-					'max_age'   => $max_age,
-					'endpoints' => array(
-						array(
-							'url' => $internal_reporting_endpoint_url,
-						),
-					),
-				);
-				$header_report_to       = wp_json_encode( $header_report_to_array );
-				if ( false === $header_report_to ) {
-					$header_report_to = '';
-					Log::warning( esc_html__( 'Report-To header could not be encoded in JSON', 'no-unsafe-inline' ) );
-				}
-			} else { // non è abilitata la cattura delle violazioni tramite report.
-				// inizializzo le variabili per i reporting endpoints.
-				$report_uri                 = '';
-				$header_report_to           = '';
-				$report_to                  = '';
-				$header_reporting_endpoints = '';
-
-				// Se sto utilizzando i reporting endpoints, ma non è abilitata la cattura delle violazioni tramite report.
-				if ( $endpoints_in_use ) {
-					if ( 1 === $options['use_report-uri'] ) {
-						foreach ( $options['endpoints'] as $endpoint ) {
-							if ( is_array( $endpoint ) && array_key_exists( 'url', $endpoint ) ) {
-								$report_uri = $report_uri . Utils::safe_strval( $endpoint['url'] ) . ' ';
-							}
-						}
-					}
-
-					$group_name = Utils::safe_strval( $options['group_name'] );
-					if ( '' === $group_name ) {
-						$group_name = 'csp-endpoint';
-					}
-
-					if ( 1 === $options['use_report-to'] ) {
-						$report_to = $group_name;
-					}
-
-					if ( 1 === $options['add_Report-To'] ) {
-						$max_age                = '' !== $options['max_age'] ? $options['max_age'] : 10886400; // 3 months in seconds.
-						$header_report_to_array = array(
-							'group'     => $group_name,
-							'max_age'   => $max_age,
-							'endpoints' => array(),
-						);
-						foreach ( $options['endpoints'] as $endpoint ) {
-							if ( is_array( $endpoint ) && array_key_exists( 'url', $endpoint ) ) {
-								$header_report_to_array['endpoints'][] = array(
-									'url' => Utils::safe_strval( $endpoint['url'] ),
-								);
-							}
-						}
-						$header_report_to = wp_json_encode( $header_report_to_array );
-						if ( false === $header_report_to ) {
-							$header_report_to = '';
-							Log::warning( esc_html__( 'Report-To header could not be encoded in JSON', 'no-unsafe-inline' ) );
-						}
-					}
-
-					if ( 1 === $options['add_Reporting-Endpoints'] ) {
-						foreach ( $options['endpoints'] as $endpoint ) {
-							if ( is_array( $endpoint ) && array_key_exists( 'url', $endpoint ) && array_key_exists( 'name', $endpoint ) ) {
-								$header_reporting_endpoints = $header_reporting_endpoints . ' ' .
-								Utils::safe_strval( $endpoint['name'] ) . '="' . Utils::safe_strval( $endpoint['url'] ) . '", ';
-							}
-						}
-						// rimuovo ultimi due caratteri ', '.
-						$header_reporting_endpoints = substr( $header_reporting_endpoints, 0, strlen( $header_reporting_endpoints ) - 2 );
-					}
-				} // se sto utilizzando i reporting endpoints, ma non è abilitata la cattura delle violazioni tramite report.
-			} // non è abilitata la cattura delle violazioni tramite report.
+			// While capturing, the reports go to the internal endpoint only (also with the protection on).
+			$report_uri                 = self::report_uri_value( $options, $do_capture );
+			$report_to                  = self::report_to_value( $options, $do_capture );
+			$header_report_to           = self::report_to_header_value( $options, $do_capture );
+			$header_reporting_endpoints = self::reporting_endpoints_header_value( $options, $do_capture );
 
 			if ( 0 < strlen( $report_uri ) ) {
 				$header_csp = $header_csp . ' report-uri ' . $report_uri . ';';
