@@ -1234,7 +1234,9 @@ class Nunil_Capture {
 		$returned_id = false;
 
 		if ( '' !== $src_attrib ) {
-			if ( '\'unsafe-eval\'' !== $src_attrib ) {
+			// A scheme source (data:, blob:) reported by a violation report is stored as it is.
+			$is_scheme_source = 1 === preg_match( '/^[a-z][a-z0-9+.-]*:$/i', $src_attrib );
+			if ( '\'unsafe-eval\'' !== $src_attrib && ! $is_scheme_source ) {
 				try {
 					$src_attrib = $this->clean_random_params( $src_attrib );
 				} catch ( Nunil_Exception $e ) {
@@ -1252,7 +1254,7 @@ class Nunil_Capture {
 
 			$external_script_id = $this->find_ext_id( $directive, $tagname, $src_attrib );
 
-			$add_hashes_and_occurences = Nunil_Lib_Utils::is_resource_hash_needed( $directive, $tagname );
+			$add_hashes_and_occurences = ! $is_scheme_source && Nunil_Lib_Utils::is_resource_hash_needed( $directive, $tagname );
 
 			if ( is_null( $external_script_id ) ) { // The script is not in the db.
 

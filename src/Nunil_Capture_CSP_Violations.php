@@ -149,18 +149,14 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 	 * @return \WP_REST_Response
 	 */
 	private function capture_violation( $report, $options ) {
-		if (
-			1 === $options['font-src_enabled'] ||
-			1 === $options['child-src_enabled'] ||
-			1 === $options['worker-src_enabled'] ||
-			1 === $options['connect-src_enabled'] ||
-			1 === $options['frame-src_enabled'] ||
-			1 === $options['manifest-src_enabled'] ||
-			1 === $options['form-action_enabled'] ||
-			1 === $options['img-src_enabled'] ||
-			1 === $options['script-src_enabled'] ||
-			1 === $options['style-src_enabled']
-			) {
+		$enabled = false;
+		foreach ( array_merge( self::RESOURCE_DIRECTIVES, array( 'script-src', 'style-src' ) ) as $directive ) {
+			if ( isset( $options[ $directive . '_enabled' ] ) && 1 === $options[ $directive . '_enabled' ] ) {
+				$enabled = true;
+				break;
+			}
+		}
+		if ( $enabled ) {
 			$csp_violation = $this->get_csp_report_body( $report );
 
 			if ( $csp_violation ) {
@@ -195,32 +191,14 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 				// https://csplite.com/csp66/#sample-violation-report .
 				$source_file = array_key_exists( 'source-file', $csp_violation ) ? $csp_violation['source-file'] : ( array_key_exists( 'sourceFile', $csp_violation ) ? $csp_violation['sourceFile'] : '' );
 
-				if ( in_array(
-					$violated_directive,
-					array(
-						'font-src',
-						'child-src',
-						'worker-src',
-						'connect-src',
-						'frame-src',
-						'manifest-src',
-						'form-action',
-						'img-src',
-					),
-					true
-				) ) {
-					if ( 'blob' === $document_uri ) {
+				$source = self::blocked_source( Utils::safe_strval( $blocked_url ) );
+
+				if ( in_array( $violated_directive, self::RESOURCE_DIRECTIVES, true ) ) {
+					if ( '' !== $source ) {
 						$capture->insert_external_tag_in_db(
 							$violated_directive,
 							'v-capt', // tag.
-							'blob:',
-							strval( $document_uri )
-						);
-					} else {
-						$capture->insert_external_tag_in_db(
-							$violated_directive,
-							'v-capt',
-							strval( $blocked_url ),
+							$source,
 							strval( $document_uri )
 						);
 					}
@@ -238,6 +216,9 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 					),
 					true
 				) ) {
+					// The plugin manages script-src and style-src: -elem and -attr are recorded there.
+					$vdm = 0 === strpos( $violated_directive, 'script-src' ) ? 'script-src' : 'style-src';
+
 					if ( 'inline' === $blocked_url && isset( $source_file ) && '' !== $source_file ) {
 						if ( isset( $csp_violation['column-number'] ) ) {
 							$column_number = $csp_violation['column-number'];
@@ -280,23 +261,7 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 						}
 						$sample_len = strlen( $sample );
 
-						switch ( $violated_directive ) {
-							case 'style-src-attr':
-								$vdm = 'style-src';
-								break;
-							case 'style-src-elem':
-								$vdm = 'style-src';
-								break;
-							case 'script-src-elem':
-								$vdm = 'script-src';
-								break;
-							case 'script-src-attr':
-								$vdm = 'script-src';
-								break;
-							default:
-								$vdm = $violated_directive;
-						}
-						// Solo se il sample è completo.
+						// Only complete samples: browsers send the first 40 characters.
 						if ( $sample_len > 0 && $sample_len < 40 ) {
 							if ( 'script-src-attr' !== $violated_directive ) {
 								$capture->insert_inline_content_in_db(
@@ -308,20 +273,21 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 								);
 							} // else this is an event handler
 						}
-						if ( 'blob' === $document_uri ) {
-							$capture->insert_external_tag_in_db(
-								$vdm,
-								'v-capt', // tag.
-								'blob:',
-								strval( $document_uri )
-							);
-						}
 					}
 					if ( 'eval' === $blocked_url || 'empty' === $blocked_url ) {
 						$capture->insert_external_tag_in_db(
 							$violated_directive,
 							'v-capt', // tag.
 							'\'unsafe-eval\'',
+							strval( $document_uri )
+						);
+					}
+					// External scripts and styles, and scheme sources, added by the scripts of the page.
+					if ( '' !== $source ) {
+						$capture->insert_external_tag_in_db(
+							$vdm,
+							'v-capt', // tag.
+							$source,
 							strval( $document_uri )
 						);
 					}
@@ -332,6 +298,65 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 		$response = new \WP_REST_Response( $data );
 		$response->set_status( 204 ); // HTTP 204 No Content.
 		return $response;
+	}
+
+	/**
+	 * Directives whose blocked resources are recorded as external sources
+	 *
+	 * @since 1.4.0
+	 * @var array<int, string>
+	 */
+	const RESOURCE_DIRECTIVES = array(
+		'font-src',
+		'child-src',
+		'worker-src',
+		'connect-src',
+		'frame-src',
+		'manifest-src',
+		'form-action',
+		'img-src',
+		'media-src',
+		'object-src',
+		'base-uri',
+	);
+
+	/**
+	 * Schemes that browsers report without the address of the resource
+	 *
+	 * @since 1.4.0
+	 * @var array<int, string>
+	 */
+	const SCHEME_ONLY_BLOCKED = array( 'blob', 'data', 'filesystem', 'mediastream' );
+
+	/**
+	 * The source of the resource blocked in a report, as it is recorded
+	 *
+	 * CSP3 browsers report data:, blob: and similar resources with the scheme only
+	 * ("data", "blob"), and older ones with the whole URL: both become the scheme source
+	 * ("data:"). Network URLs (http, https, ws, wss) are kept. Any other value ("inline",
+	 * "eval", "wasm-eval", "trusted-types-sink", an empty string) is not a resource.
+	 *
+	 * @since 1.4.0
+	 * @param string $blocked The blocked-uri (or blockedURL) of the report.
+	 * @return string The source, or an empty string.
+	 */
+	public static function blocked_source( $blocked ) {
+		$blocked = trim( $blocked );
+		if ( in_array( strtolower( $blocked ), self::SCHEME_ONLY_BLOCKED, true ) ) {
+			return strtolower( $blocked ) . ':';
+		}
+		$scheme = wp_parse_url( $blocked, PHP_URL_SCHEME );
+		if ( ! is_string( $scheme ) ) {
+			return '';
+		}
+		$scheme = strtolower( $scheme );
+		if ( in_array( $scheme, self::SCHEME_ONLY_BLOCKED, true ) ) {
+			return $scheme . ':';
+		}
+		if ( in_array( $scheme, array( 'http', 'https', 'ws', 'wss' ), true ) ) {
+			return $blocked;
+		}
+		return '';
 	}
 
 	/**
