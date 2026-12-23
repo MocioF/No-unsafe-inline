@@ -2541,26 +2541,51 @@ class Nunil_Lib_Db {
 	}
 
 	/**
-	 * Returns a list of IDs of external assets of a plugin or theme
+	 * Gets the external resources under a URL prefix
 	 *
-	 * Used to renew external assets in plugins or themes that have
-	 * been upgraded.
+	 * Until 1.3.x the argument was a slug searched anywhere in the URL with LIKE and without
+	 * escaping: "fo" matched the files of "foo", "_" was a wildcard and the slug "." of a
+	 * single-file plugin matched every row.
 	 *
 	 * @since 1.1.5
-	 * @access public
-	 * @param string $slug The slug of the plugin or theme.
+	 * @since 1.4.0 A URL prefix (the folder of a plugin or theme, wp-admin, wp-includes).
+	 * @param string $prefix The beginning of the URLs.
 	 * @return array<object{'ID': string, 'directive': string, 'tagname': string, 'src_attrib': string}>|null
 	 */
-	public static function get_external_with_slug( $slug ) {
+	public static function get_external_with_prefix( $prefix ) {
 		global $wpdb;
-		$wild = '%';
-		$sql  = $wpdb->prepare(
+		if ( '' === $prefix ) {
+			return null;
+		}
+		$sql = $wpdb->prepare(
 			'SELECT `ID`, `directive`, `tagname`, `src_attrib` FROM ' . self::external_scripts_table() . ' WHERE '
 			. '`src_attrib` LIKE %s '
 			. 'ORDER BY `ID` ASC;',
-			site_url() . $wild . $slug . $wild
+			$wpdb->esc_like( $prefix ) . '%'
 		);
 		return $wpdb->get_results( $sql );
+	}
+
+	/**
+	 * Clears the hashes of an external resource
+	 *
+	 * @since 1.4.0
+	 * @param int|string $id The ID.
+	 * @return int|false
+	 */
+	public static function clear_ext_hashes( $id ) {
+		global $wpdb;
+		return $wpdb->update(
+			self::external_scripts_table(),
+			array(
+				'sha256' => null,
+				'sha384' => null,
+				'sha512' => null,
+			),
+			array( 'ID' => $id ),
+			null,
+			array( '%d' )
+		);
 	}
 
 	/**

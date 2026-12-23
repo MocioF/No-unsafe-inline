@@ -149,4 +149,48 @@ final class Nunil_Prune_DbTest extends \WP_UnitTestCase {
 		$this->assertSame( 0, DB::inl_uncluster( '999999' ), 'A row that does not exist' );
 		$this->assertSame( 0, DB::inl_delete( '999999' ) );
 	}
+
+	public function test_orphan_occurrences_of_every_table_mark_the_occurrences_as_modified(): void {
+		global $wpdb;
+		$wpdb->insert( $wpdb->prefix . 'nunil_occurences', array( 'dbtable' => 'inline_scripts', 'itemid' => 999999, 'pageurl' => 'https://example.org/', 'pageurl_hash' => hash( 'sha256', 'https://example.org/' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		update_option( 'no-unsafe-inline-dbtables-mtime', array( 'occurences' => 1 ) );
+
+		$report = ( new \NUNIL\Nunil_Prune_Db() )->delete_orphan_occurences();
+
+		$this->assertStringContainsString( 'Deleted 1 orphaned lines from occurences table linked to deleted entries in inline_scripts', $report );
+		$this->assertSame( '0', $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $wpdb->prefix . 'nunil_occurences' ) ); // phpcs:ignore WordPress.DB
+		$this->assertGreaterThan( 1, ( (array) get_option( 'no-unsafe-inline-dbtables-mtime' ) )['occurences'], 'Until 1.3.x only the orphans of the last table (event_handlers) counted' );
+	}
+
+	public function test_pruning_without_deletions_does_not_mark_the_external_scripts(): void {
+		self::external( 'script-src', 'script', '/wp-content/plugins/foo/a.js?ver=1.2' );
+		update_option( 'no-unsafe-inline-dbtables-mtime', array( 'external_scripts' => 1 ) );
+		( new \NUNIL\Nunil_Prune_Db() )->prune_external_assets();
+		$this->assertSame( 1, ( (array) get_option( 'no-unsafe-inline-dbtables-mtime' ) )['external_scripts'] );
+
+		self::external( 'script-src', 'script', '/wp-content/plugins/foo/a.js?ver=1.1' );
+		( new \NUNIL\Nunil_Prune_Db() )->prune_external_assets();
+		$this->assertGreaterThan( 1, ( (array) get_option( 'no-unsafe-inline-dbtables-mtime' ) )['external_scripts'] );
+	}
+
+	public function test_big_clusters_keep_the_newest_rows(): void {
+		global $wpdb;
+		$limit = new ReflectionProperty( \NUNIL\Nunil_Prune_Db::class, 'cluster_limit' );
+		nunil_test_accessible( $limit );
+		$previous = $limit->getValue();
+		$limit->setValue( null, 2 );
+		try {
+			$ids = array();
+			for ( $i = 0; $i < 4; $i++ ) {
+				$ids[] = DB::insert_inl_in_db( 'script-src', 'script', 'var nunil_big = ' . $i . ';', false, true );
+				$wpdb->insert( $wpdb->prefix . 'nunil_occurences', array( 'dbtable' => 'inline_scripts', 'itemid' => end( $ids ), 'pageurl' => 'https://example.org/', 'pageurl_hash' => hash( 'sha256', 'https://example.org/' ), 'lastseen' => gmdate( 'Y-m-d H:i:s', 1700000000 + $i * 86400 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+			$wpdb->query( 'UPDATE ' . $wpdb->prefix . "nunil_inline_scripts SET clustername = 'Cl_big'" ); // phpcs:ignore WordPress.DB
+
+			( new \NUNIL\Nunil_Prune_Db() )->prune_big_clusters();
+		} finally {
+			$limit->setValue( null, $previous );
+		}
+		$this->assertSame( array( strval( $ids[2] ), strval( $ids[3] ) ), $wpdb->get_col( 'SELECT ID FROM ' . $wpdb->prefix . 'nunil_inline_scripts ORDER BY ID' ) ); // phpcs:ignore WordPress.DB
+	}
 }

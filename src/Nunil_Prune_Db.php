@@ -53,6 +53,7 @@ class Nunil_Prune_Db {
 	public function delete_orphan_occurences() {
 		$end_message            = '<b>' . esc_html__( 'Starting deleting orphans in occurences table', 'no-unsafe-inline' ) . '</b><br>';
 		$internale_tables_names = array( 'inline_scripts', 'external_scripts', 'event_handlers' );
+		$deleted                = 0;
 		foreach ( $internale_tables_names as $table_name ) {
 			$total = 0;
 			$ids   = DB::get_orpaned_occurences( $table_name );
@@ -72,9 +73,11 @@ class Nunil_Prune_Db {
 			);
 			$end_message = $end_message . $message . '<br>';
 			Log::info( $message );
+			$deleted = $deleted + $total;
 		}
 		$end_message = $end_message . '<br>';
-		if ( $total > 0 ) {
+		// All the tables (until 1.3.x only the deletions of the last one counted).
+		if ( $deleted > 0 ) {
 			Utils::set_last_modified( 'occurences' );
 		}
 		return $end_message;
@@ -158,6 +161,7 @@ class Nunil_Prune_Db {
 		$end_message           = '<b>' . esc_html__( 'Starting pruning old core resources', 'no-unsafe-inline' ) . '</b><br>';
 		$external_tables_names = array( 'external_scripts' );
 
+		$changed = false;
 		foreach ( $external_tables_names as $table_name ) {
 			$assets_to_check = DB::get_external_assets_id( $table_name );
 
@@ -214,6 +218,7 @@ class Nunil_Prune_Db {
 								if ( $deleted > 0 ) {
 									$end_message = $end_message . $message . '<br>';
 									Log::info( $message );
+									$changed = true;
 								}
 							} elseif ( $k > 0 && $atp[ $k ]['src_attrib'] === $src_attrib ) {
 								$message = sprintf(
@@ -229,6 +234,7 @@ class Nunil_Prune_Db {
 								if ( $deleted > 0 ) {
 									$end_message = $end_message . $message . '<br>';
 									Log::info( $message );
+									$changed = true;
 								}
 							} elseif ( 0 === $k ) {
 								$message = sprintf(
@@ -250,6 +256,8 @@ class Nunil_Prune_Db {
 					}
 				}
 			}
+		}
+		if ( $changed ) {
 			Utils::set_last_modified( 'external_scripts' );
 		}
 		$end_message = $end_message . '<br>';

@@ -68,17 +68,19 @@ class Nunil_Script_Upgrader {
 				'plugin' === $options['type']
 				) {
 				foreach ( $options['plugins'] as $plugin ) {
+					$slug = dirname( $plugin );
+					// A single-file plugin has no folder of assets ("." matched every row until 1.3.x).
+					if ( '.' === $slug ) {
+						continue;
+					}
 					$data   = get_plugin_data( WP_PLUGIN_DIR . '/' . $plugin, false, false );
 					$newver = $data['Version'];
-					$slug   = dirname( $plugin );
 					$oldver = self::get_old_asset_version( $options['type'], $slug );
 					self::update_wp_asset_scripts( $options['type'], $slug, $oldver, $newver );
 				}
 			}
 			if ( 'core' === $options['type'] ) {
-				require ABSPATH . 'wp-includes/version.php';
-				global $wp_version;
-				$newver = isset( $wp_version ) ? Utils::safe_strval( $wp_version ) : '';
+				$newver = self::installed_wp_version();
 				$slug   = '';
 				$oldver = self::get_old_asset_version( $options['type'], $slug );
 				self::update_wp_asset_scripts( $options['type'], $slug, $oldver, $newver );
@@ -94,8 +96,8 @@ class Nunil_Script_Upgrader {
 	 *
 	 * @since 1.1.5
 	 * @access public
-	 * @param  bool|\WP_Error                                                                                                 $response Installation response.
-	 * @param array{'plugin'?: string, 'theme'?: string, 'temp_backup': array{'slug': string, 'src': string, 'dir': string}} $hook_extra Array of bulk item update data.
+	 * @param  bool|\WP_Error                                                                                                  $response Installation response.
+	 * @param array{'plugin'?: string, 'theme'?: string, 'temp_backup'?: array{'slug': string, 'src': string, 'dir': string}} $hook_extra Array of bulk item update data.
 	 * @return void
 	 */
 	public static function set_info_from_upgrader_pre_install( $response, $hook_extra ) {
@@ -112,16 +114,17 @@ class Nunil_Script_Upgrader {
 		if ( false === $transient_value ) {
 			$transient_value = array();
 		}
+		// The slug from the plugin file and the theme (temp_backup exists only since WordPress 6.3).
 		if ( array_key_exists( 'plugin', $hook_extra ) ) {
 			$type   = 'plugin';
-			$slug   = $hook_extra['temp_backup']['slug'];
-			$data   = get_plugin_data( WP_PLUGIN_DIR . '/' . $hook_extra['plugin'] );
+			$slug   = dirname( $hook_extra['plugin'] );
+			$data   = get_plugin_data( WP_PLUGIN_DIR . '/' . $hook_extra['plugin'], false, false );
 			$oldver = $data['Version'];
 		}
 
 		if ( array_key_exists( 'theme', $hook_extra ) ) {
 			$type = 'theme';
-			$slug = $hook_extra['temp_backup']['slug'];
+			$slug = $hook_extra['theme'];
 
 			$theme  = wp_get_theme( $slug );
 			$oldver = $theme->get( 'Version' );
@@ -193,29 +196,61 @@ class Nunil_Script_Upgrader {
 	}
 
 	/**
+	 * The version of WordPress in wp-includes/version.php
+	 *
+	 * During a core update the global $wp_version is still the version updated from:
+	 * update_core() loads the new version.php in a local variable. Until 1.3.x the new version
+	 * was read from the global, so the URLs of the core were never updated.
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	private static function installed_wp_version() {
+		$read = static function () {
+			$wp_version = '';
+			include ABSPATH . 'wp-includes/version.php';
+			return $wp_version;
+		};
+		return Utils::safe_strval( $read() );
+	}
+
+	/**
+	 * The URL prefixes of the assets of a plugin, a theme or the core
+	 *
+	 * @since 1.4.0
+	 * @param string $type plugin, theme or core.
+	 * @param string $slug The slug of the plugin or theme.
+	 * @return array<string>
+	 */
+	private static function asset_prefixes( $type, $slug ) {
+		switch ( $type ) {
+			case 'plugin':
+				return ( '' !== $slug && '.' !== $slug ) ? array( trailingslashit( plugins_url() ) . $slug . '/' ) : array();
+			case 'theme':
+				return '' !== $slug ? array( trailingslashit( get_theme_root_uri( $slug ) ) . $slug . '/' ) : array();
+			case 'core':
+				return array( site_url( '/wp-admin/' ), includes_url() );
+			default:
+				return array();
+		}
+	}
+
+	/**
 	 * Gets an array of scripts to be upgraded
 	 *
+	 * @param string $type plugin, theme or core.
 	 * @param string $slug The slug of the upgraded plugin or theme.
 	 * @return array<object{'ID': string, 'directive': string, 'tagname': string, 'src_attrib': string}>|null
 	 */
-	private static function get_external_scripts_by_slug( $slug = '' ) {
-		if ( '' !== $slug ) {
-			$ids = DB::get_external_with_slug( $slug );
-		} else {
-			$ids1 = DB::get_external_with_slug( 'wp-admin' );
-			$ids2 = DB::get_external_with_slug( 'wp-includes' );
-			$ids  = array();
-			if ( is_array( $ids1 ) ) {
-				array_push( $ids, ...$ids1 );
-			}
-			if ( is_array( $ids2 ) ) {
-				array_push( $ids, ...$ids2 );
+	private static function get_external_scripts_by_slug( $type, $slug = '' ) {
+		$ids = array();
+		foreach ( self::asset_prefixes( $type, $slug ) as $prefix ) {
+			$rows = DB::get_external_with_prefix( $prefix );
+			if ( is_array( $rows ) ) {
+				array_push( $ids, ...$rows );
 			}
 		}
-		if ( ! is_null( $ids ) && 0 < count( $ids ) ) {
-			return $ids;
-		}
-		return null;
+		return 0 < count( $ids ) ? $ids : null;
 	}
 
 	/**
@@ -251,51 +286,87 @@ class Nunil_Script_Upgrader {
 			$newver
 		);
 
-		$scripts = self::get_external_scripts_by_slug( $slug );
-		if ( is_array( $scripts ) ) {
-			foreach ( $scripts as $script ) {
-				$print_src     = ( strlen( $script->src_attrib ) > 200 ) ? '<br>...' . substr( $script->src_attrib, -200 ) : $script->src_attrib;
-				$affected_rows = self::update_src_attrib( $script, $oldver, $newver );
-				if ( false !== $affected_rows ) {
-					$sri = new \NUNIL\Nunil_SRI();
-					if ( Utils::is_resource_hash_needed( $script->directive, $script->tagname ) ) {
-						try {
-							$rehashed = $sri->put_hashes_in_db( $script->ID, true );
-							if ( false !== $rehashed ) {
-								Log::info( $msg_upd . PHP_EOL . $print_src );
-							} else {
-								DB::ext_delete( $script->ID, true );
-								Log::info( $msg_del . PHP_EOL . $print_src );
-							}
-						} catch ( Nunil_Exception $ex ) {
-							$ex->logexception();
-						}
-					} else {
-						$response = $sri->fetch_resource( $script->src_attrib );
-						if ( is_wp_error( $response ) ) {
-							DB::ext_delete( $script->ID, true );
-							Log::info( $msg_del . PHP_EOL . $print_src );
-						}
+		$msg_unverified = sprintf(
+			// translators: %1$s is the type of wp asset (plugin, theme), %2$s is the slug of the wp asset, %3$s is the old version, %4$s is the new version.
+			esc_html__(
+				'The following script could not be downloaded after upgrading %1$s %2$s from version %3$s to version %4$s: its hashes have been removed (Rehash it later): ',
+				'no-unsafe-inline'
+			),
+			$type,
+			$slug,
+			$oldver,
+			$newver
+		);
+
+		$scripts = self::get_external_scripts_by_slug( $type, $slug );
+		if ( ! is_array( $scripts ) ) {
+			return;
+		}
+		$sri = new \NUNIL\Nunil_SRI();
+		foreach ( $scripts as $script ) {
+			$new_src = self::new_src_attrib( $script->src_attrib, $oldver, $newver );
+			if ( $new_src !== $script->src_attrib && false === DB::update_src_attrib( $script->ID, $new_src ) ) {
+				continue;
+			}
+			$print_src = ( strlen( $new_src ) > 200 ) ? '<br>...' . substr( $new_src, -200 ) : $new_src;
+
+			// The new URL (until 1.3.x the resources without hashes were checked at the old one).
+			$response = $sri->fetch_resource( $new_src );
+			$status   = is_wp_error( $response ) ? 0 : intval( wp_remote_retrieve_response_code( $response ) );
+
+			if ( 404 === $status || 410 === $status ) {
+				// The file is not in the new version.
+				DB::ext_delete( $script->ID, true );
+				Log::info( $msg_del . PHP_EOL . esc_html( $print_src ) );
+				continue;
+			}
+			if ( 200 !== $status ) {
+				// Network error or temporary answer: the row is kept, without the hashes of the old file
+				// (until 1.3.x it kept them, and the new file was blocked by its integrity attribute).
+				if ( Utils::is_resource_hash_needed( $script->directive, $script->tagname ) ) {
+					DB::clear_ext_hashes( $script->ID );
+				}
+				Log::warning( $msg_unverified . PHP_EOL . esc_html( $print_src ) );
+				continue;
+			}
+			if ( Utils::is_resource_hash_needed( $script->directive, $script->tagname ) ) {
+				try {
+					if ( $sri->put_hashes_in_db( $script->ID, true ) ) {
+						Log::info( $msg_upd . PHP_EOL . esc_html( $print_src ) );
 					}
+				} catch ( Nunil_Exception $ex ) {
+					DB::clear_ext_hashes( $script->ID );
+					$ex->logexception();
 				}
 			}
 		}
 	}
 
 	/**
-	 * Updates the src_attrib of an external script.
+	 * The URL of an asset with the new version
 	 *
-	 * The new src_attrib is the old one with the string versionreplaced with
-	 * the new one.
+	 * Only the value of the ver parameter equal to the old version changes: until 1.3.x the old
+	 * version was replaced everywhere in the URL (1.2 → 1.3 made ver=11.2 ver=11.3 and renamed
+	 * jquery-1.2.min.js).
 	 *
-	 * @param object{'ID': string, 'src_attrib': string} $script A stdClass obj with ID and src_attrib properties.
-	 * @param string                                     $oldver The old version of the wp asset.
-	 * @param string                                     $newver The new version of the wp_asset.
-	 * @return int|bool
+	 * @since 1.4.0
+	 * @param string $src_attrib The URL.
+	 * @param string $oldver     The old version of the wp asset.
+	 * @param string $newver     The new version of the wp asset.
+	 * @return string
 	 */
-	private static function update_src_attrib( $script, $oldver, $newver ) {
-		$src_attrib     = $script->src_attrib;
-		$new_src_attrib = str_replace( $oldver, $newver, $src_attrib );
-		return DB::update_src_attrib( $script->ID, $new_src_attrib );
+	public static function new_src_attrib( $src_attrib, $oldver, $newver ) {
+		if ( '' === $oldver || '' === $newver || $oldver === $newver ) {
+			return $src_attrib;
+		}
+		$encoded = rawurlencode( $oldver );
+		$pattern = '/([?&]ver=)(' . preg_quote( $oldver, '/' ) . ( $encoded !== $oldver ? '|' . preg_quote( $encoded, '/' ) : '' ) . ')(?=&|#|$)/';
+		return (string) preg_replace_callback(
+			$pattern,
+			function ( $matches ) use ( $oldver, $newver ) {
+				return $matches[1] . ( $matches[2] === $oldver ? $newver : rawurlencode( $newver ) );
+			},
+			$src_attrib
+		);
 	}
 }
