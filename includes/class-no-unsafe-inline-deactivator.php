@@ -40,19 +40,25 @@ class No_Unsafe_Inline_Deactivator {
 	public static function deactivate( $network_wide ) {
 		if ( is_multisite() && $network_wide ) {
 			if ( function_exists( 'get_sites' ) && class_exists( 'WP_Site_Query' ) ) {
+				// All the sites: get_sites() returns at most 100 sites by default.
 				$args  = array(
 					'orderby' => 'id',
 					'order'   => 'asc',
+					'number'  => 0,
+					'fields'  => 'ids',
 				);
 				$sites = get_sites( $args );
 			}
 			if ( ! empty( $sites ) ) {
 				$remove_mu_plugin = true;
-				foreach ( $sites as $site ) {
-					switch_to_blog( intval( $site->blog_id ) );
+				foreach ( $sites as $site_id ) {
+					switch_to_blog( intval( $site_id ) );
 					// We don't remove mu-plugin if plugin is local activated.
 					if ( in_array( NO_UNSAFE_INLINE_PLUGIN_BASENAME, (array) get_option( 'active_plugins', array() ), true ) ) {
 						$remove_mu_plugin = false;
+					} else {
+						// The tables and settings of the site, if set in its options (ignored until 1.3.x).
+						self::remove_site_data_if_set();
 					}
 					Log::info( esc_html__( 'Deactivated plugin.', 'no-unsafe-inline' ) );
 					restore_current_blog();

@@ -80,17 +80,23 @@ class No_Unsafe_Inline_Activator {
 		if ( 0 === count( $error->get_error_codes() ) ) {
 			if ( function_exists( 'is_multisite' ) && is_multisite() && $network_wide ) {
 				if ( function_exists( 'get_sites' ) && class_exists( 'WP_Site_Query' ) ) {
+					// All the sites: get_sites() returns at most 100 sites by default.
 					$args  = array(
 						'orderby' => 'id',
 						'order'   => 'asc',
+						'number'  => 0,
+						'fields'  => 'ids',
 					);
 					$sites = get_sites( $args );
 				}
 				if ( ! empty( $sites ) ) {
-					foreach ( $sites as $site ) {
-						switch_to_blog( intval( $site->blog_id ) );
+					foreach ( $sites as $site_id ) {
+						switch_to_blog( intval( $site_id ) );
 						if ( ! is_plugin_active( 'no-unsafe-inline/no-unsafe-inline.php' ) ) {
-							self::single_activate();
+							$site_error = self::single_activate();
+							if ( '' !== $site_error ) {
+								$mu_plugin_error = $site_error;
+							}
 						}
 						restore_current_blog();
 					}
@@ -100,7 +106,10 @@ class No_Unsafe_Inline_Activator {
 					$error->add( 'too_big_network', $error_msg );
 				}
 			} else {
-				self::single_activate();
+				$mu_plugin_error = self::single_activate();
+			}
+			if ( isset( $mu_plugin_error ) && '' !== $mu_plugin_error ) {
+				$error->add( 'mu_plugin', $mu_plugin_error );
 			}
 		}
 		if ( 0 < count( $error->get_error_codes() ) ) {
@@ -133,24 +142,33 @@ class No_Unsafe_Inline_Activator {
 	 *
 	 * @since    1.0.0
 	 * @param bool $network_wide Indicates if the plugin is network activated.
-	 * @return void
+	 * @return string The error that stops the activation, '' if none.
 	 */
-	public static function single_activate( $network_wide = false ): void {
+	public static function single_activate( $network_wide = false ): string {
 		set_time_limit( 360 );
 		DB::db_create();
 		self::disable_all_tools();
 		self::set_default_options();
 
+		/*
+		 * Without the mu-plugin the plugin cannot work: the activation fails with the error
+		 * (until 1.3.x the deactivation routine was called, which did not deactivate the plugin
+		 * for WordPress and could remove tables and options, and only a line was logged).
+		 */
 		if ( ! Nunil_Manage_Muplugin::is_nunil_muplugin_installed() ) {
 			try {
 				Nunil_Manage_Muplugin::toggle_nunil_muplugin_installation();
 			} catch ( Nunil_Exception $ex ) {
 				$ex->logexception();
-				require_once __DIR__ . '/class-no-unsafe-inline-deactivator.php';
-				\NUNIL\includes\No_Unsafe_Inline_Deactivator::deactivate( $network_wide );
+				return sprintf(
+					// translators: %s is the error message.
+					esc_html__( 'no-unsafe-inline could not install its mu-plugin (check that the mu-plugins folder of wp-content is writable): %s', 'no-unsafe-inline' ),
+					esc_html( $ex->getMessage() )
+				);
 			}
 		}
 		Log::info( 'Activated plugin.' );
+		return '';
 	}
 
 	/**
@@ -270,6 +288,10 @@ class No_Unsafe_Inline_Activator {
 	 * @return void
 	 */
 	public static function add_blog( $params ) {
+		// Defined only in the admin: a site can also be created from wp-signup.php.
+		if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
 		if ( is_plugin_active_for_network( 'no-unsafe-inline/no-unsafe-inline.php' ) ) {
 			switch_to_blog( intval( $params->blog_id ) );
 
