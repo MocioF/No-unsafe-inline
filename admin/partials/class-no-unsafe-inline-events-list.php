@@ -311,6 +311,11 @@ class No_Unsafe_Inline_Events_List extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_pages( $item ) {
+		// A row without occurrences (from the violation reports, or pruned after 180 days) has no pages:
+		// until 1.3.x NULL went to the highlighter (deprecations from PHP 8.1).
+		if ( ! isset( $item['pages'] ) || '' === $item['pages'] ) {
+			return '<span class="dashicons dashicons-minus"></span>';
+		}
 		$hl          = new \Highlight\Highlighter();
 		$highlighted = $hl->highlightAuto( $item['pages'] );
 		$code        = '<div class="pages-wrapper-' . $item['ID'] . '"><details class="nunil-accordion pages-accordion-' . $item['ID'] . '"><summary><h5>' . esc_html__( 'View pages', 'no-unsafe-inline' ) . '</h5></summary>';

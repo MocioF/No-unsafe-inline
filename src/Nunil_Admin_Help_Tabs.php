@@ -214,6 +214,17 @@ class Nunil_Admin_Help_Tabs {
 
 				break;
 
+			case 'logs':
+				$this->screen->add_help_tab(
+					array(
+						'id'      => 'nunil-logs',
+						'title'   => __( 'Logs', 'no-unsafe-inline' ),
+						'content' => $this->content( 'nunil-logs' ),
+					)
+				);
+
+				break;
+
 			case 'settings':
 				$this->screen->add_help_tab(
 					array(
@@ -326,7 +337,26 @@ class Nunil_Admin_Help_Tabs {
 	 * @return string
 	 */
 	private function content( $name ) {
-		$content                         = array();
+		$content               = array();
+		$content['nunil-logs'] = '<p>'
+			. esc_html__( 'The log lists the messages of the plugin, newest first, and can be filtered by date and by level.', 'no-unsafe-inline' )
+			. '</p><p>'
+			. sprintf(
+				// translators: %1$s and %2$s are option names, %3$s, %4$s and %5$s are option values.
+				esc_html__( 'Which messages are recorded, and where, is set in Settings → Log options: %1$s (only messages of this level or higher) and %2$s (%3$s writes them here; %4$s writes them to the PHP error log, and nothing appears in this table).', 'no-unsafe-inline' ),
+				'<i>log_level</i>',
+				'<i>log_driver</i>',
+				'<i>db</i>',
+				'<i>errorlog</i>'
+			)
+			. '</p><p>'
+			. sprintf(
+				// translators: %1$s and %2$s are levels of the log.
+				esc_html__( 'With the level %1$s the messages can contain the content of inline scripts and the URLs of the pages: use it only to look into a problem, then go back to %2$s.', 'no-unsafe-inline' ),
+				'<i>debug</i>',
+				'<i>error</i>'
+			)
+			. '</p>';
 		$content['nunil-tools-overview'] = '<p>'
 			. esc_html__( 'Welcome to the main page of the no-unsafe-inline plugin.', 'no-unsafe-inline' ) . '<br>'
 			. esc_html__( 'This plugin helps you create a restrictive content security policy without having to use the \'unsafe-inline\' keyword. To achieve this result, the plugin uses Machine Learning techniques that you can govern from this page.', 'no-unsafe-inline' ) . '<br>'
