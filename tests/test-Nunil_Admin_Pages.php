@@ -102,7 +102,7 @@ final class Nunil_Admin_PagesTest extends \WP_UnitTestCase {
 			'inline'    => array( 'inline', 'Cl_&lt;b&gt;', array() ),
 			'events'    => array( 'events', 'onclick', array() ),
 			'settings'  => array( 'settings', 'violation_reports_per_minute', array() ),
-			'logs'      => array( 'logs', 'nunil-logs', array( 'nunil-logs' ) ),
+			'logs'      => array( 'logs', 'nunil-logs', array( 'nunil-logs-table' ) ),
 		);
 	}
 
@@ -126,6 +126,9 @@ final class Nunil_Admin_PagesTest extends \WP_UnitTestCase {
 		}
 		foreach ( $help as $id ) {
 			$this->assertArrayHasKey( $id, $page['help'] );
+		}
+		if ( 'logs' === $tab ) {
+			$this->assertStringContainsString( 'newest first', (string) $page['help']['nunil-logs-table']['content'], 'Not the help of the log options of the Settings tab' );
 		}
 	}
 

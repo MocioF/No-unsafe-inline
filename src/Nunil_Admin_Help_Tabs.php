@@ -217,9 +217,9 @@ class Nunil_Admin_Help_Tabs {
 			case 'logs':
 				$this->screen->add_help_tab(
 					array(
-						'id'      => 'nunil-logs',
+						'id'      => 'nunil-logs-table',
 						'title'   => __( 'Logs', 'no-unsafe-inline' ),
-						'content' => $this->content( 'nunil-logs' ),
+						'content' => $this->content( 'nunil-logs-table' ),
 					)
 				);
 
@@ -337,8 +337,8 @@ class Nunil_Admin_Help_Tabs {
 	 * @return string
 	 */
 	private function content( $name ) {
-		$content               = array();
-		$content['nunil-logs'] = '<p>'
+		$content                     = array();
+		$content['nunil-logs-table'] = '<p>'
 			. esc_html__( 'The log lists the messages of the plugin, newest first, and can be filtered by date and by level.', 'no-unsafe-inline' )
 			. '</p><p>'
 			. sprintf(

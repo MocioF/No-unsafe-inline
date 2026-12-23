@@ -323,8 +323,8 @@ class Nunil_Prune_Db {
 	 *
 	 * @since 1.1.2
 	 * @access private
-	 * @param array{ID?: int, ver: string, src_attrib?: string} $a an array with a 'ver' key.
-	 * @param array{ID?: int, ver: string, src_attrib?: string} $b an array with a 'ver' key.
+	 * @param array{ID?: int, ver: string, src_attrib?: string, whitelist?: int} $a an array with a 'ver' key.
+	 * @param array{ID?: int, ver: string, src_attrib?: string, whitelist?: int} $b an array with a 'ver' key.
 	 * @return int
 	 */
 	private function ver_compare( $a, $b ) {
