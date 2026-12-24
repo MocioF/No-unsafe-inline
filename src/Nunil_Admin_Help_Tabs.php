@@ -904,6 +904,9 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'With the option fix_setattribute_style and nonces for the scripts: the <script> written with document.write() and document.writeln() receive the nonce. They are inserted by the parser, so \'strict-dynamic\' does not allow them, in any browser. For old code, as some advertising code; with this option also a <script> that an attacker managed to pass to document.write() runs.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
+			. esc_html__( 'The same holds for the <script> in the HTML of the documents that the scripts of your pages create as blob: URLs, which inherit the policy of the page: for example the canvas of the block editor, an iframe whose HTML is built by the editor with the scripts and stylesheets of the themes and plugins for the editor. The option fix_setattribute_style always gives the nonce to their <style> and <link>, and loads in them a copy of no-unsafe-inline-fix-style.js, so that the styles added later to the canvas receive the nonce too; their <script> receive it only with this option. Without \'strict-dynamic\' the external scripts of such a document are allowed also by the sources of the policy (for example \'self\').', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
 			. esc_html__( 'Until 1.3.x the option fix_setattribute_style gave the nonce to all these scripts, with or without \'strict-dynamic\'. On the update the two options are enabled where they keep the behaviour of the site: the emulation only with \'strict-dynamic\'.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<hr>'
@@ -947,7 +950,7 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'By enabling this option, scripts will be injected into your pages to get around some uses of the methods: Element.setAttribute(), Element.insertAdjacentHTML(), Element.innerHTML setter, Node.appendChild(), Node.insertBefore() in the scripts of your pages.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
-			. esc_html__( 'The script of this option applies the inline styles set by the scripts of your pages through CSSOM, and gives the nonce to the <style> and <link> that they add. Since 1.4.0 it gives no nonce to the <script> that they add (see the options emulate_strict-dynamic and nonce_document_write).', 'no-unsafe-inline' )
+			. esc_html__( 'The script of this option applies the inline styles set by the scripts of your pages through CSSOM, and gives the nonce to the <style> and <link> that they add. Since 1.4.0 it gives no nonce to the <script> that they add (see the options emulate_strict-dynamic and nonce_document_write), and it also works in the HTML documents that the scripts create as blob: URLs, as the canvas of the block editor.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'With the inline styles allowed by hash, the <style> elements added by the scripts of your pages cannot receive the nonce and their hash is not in the policy: the script of this option inserts them empty and adds their rules through CSSOM, which the policy does not govern, and the plugin adds the hash of the empty <style> to style-src. The styles added by the scripts allowed by the policy are applied, as in nonce mode, where they receive the nonce; the <style> elements of the page are still allowed only by their hash. Not covered: the <style> elements added in a shadow root.', 'no-unsafe-inline' )

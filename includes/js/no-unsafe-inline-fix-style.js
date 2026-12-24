@@ -9,7 +9,8 @@
  * (setAttribute('style'), style attributes in inserted HTML, jQuery htmlPrefilter) through
  * CSSOM, and the <style>/<link> added by scripts (nonce, or CSSOM with the hashes). For the
  * scripts it only sets the integrity of the whitelisted ones in hash mode and, with the option
- * nonce_document_write, gives the nonce to the <script> written with document.write(). The
+ * nonce_document_write, gives the nonce to the <script> written with document.write() and to
+ * those of the HTML documents created as blob: (where a copy of this script runs). The
  * nonce to the <script> added with appendChild()/insertBefore() is in
  * no-unsafe-inline-strict-dynamic.js (option emulate_strict-dynamic).
  *
@@ -25,6 +26,7 @@
  *  - Element.insertBefore
  *  - Element.setAttribute
  *  - Element.appendChild
+ *  - the constructor Blob, for the HTML documents created as blob: (since 1.4.0)
  */
 
 /**
@@ -1060,4 +1062,106 @@ function nunilHtmlReplace(replaced) {
   replaced = nunilMaybeSetLinkNonce(replaced);
 
   return replaced;
+}
+
+/**
+ * HTML documents created by scripts as blob: URLs (since 1.4.0)
+ *
+ * A document loaded from a blob: URL (for example the canvas of the block editor, an iframe
+ * whose HTML is built by @wordpress/block-editor with new Blob([html], {type: "text/html"}))
+ * inherits the policy of the page that created it, but its HTML does not pass through the
+ * plugin, and the methods replaced here belong to the window of the page, not to the window
+ * of the iframe. So the <style>, <link> and <script> of its HTML had no nonce, and the <style>
+ * added later to the iframe by the scripts of the page (the components, React) were blocked.
+ *
+ * The constructor Blob is wrapped: in a text/html Blob made only of strings, the <style> and
+ * <link> receive the nonce as in the HTML of document.write(), the <script> only with the
+ * option nonce_document_write (they are written by a script in a new document, as with
+ * document.write(); 'strict-dynamic' does not allow them), and a copy of this script (and of
+ * no-unsafe-inline-strict-dynamic.js, if loaded) is put at the start of <head>, with the
+ * attributes of their tags in the page: it runs first in the new document and replaces its
+ * methods. URL.createObjectURL() cannot be used: the content of a Blob cannot be read
+ * synchronously.
+ *
+ * Not converted: the <style> of the HTML with the inline styles by hash, and the style
+ * attributes of the HTML.
+ */
+
+/**
+ * The <script> of this file, for the documents created as blob: (attributes and nonce now:
+ * the browser hides the nonce attribute after the start).
+ *
+ * @type {string}
+ */
+const nunilSelfTag = nunilScriptTag(document.currentScript);
+
+/**
+ * A <script> tag with the attributes of a script of the page and its nonce.
+ *
+ * @param {(HTMLScriptElement|null)} script
+ * @returns {string} "" without the script.
+ */
+function nunilScriptTag(script) {
+  if (!script || !script.src) {
+    return "";
+  }
+  const escape = function(value) {
+    return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  };
+  let tag = "<script src=\"" + escape(script.src) + "\"";
+  Array.from(script.attributes).forEach(function(attribute) {
+    const name = attribute.name.toLowerCase();
+    if ("src" !== name && "nonce" !== name) {
+      tag += " " + attribute.name + "=\"" + escape(attribute.value) + "\"";
+    }
+  });
+  const nonce = script.nonce || script.getAttribute("nonce");
+  if (nonce) {
+    tag += " nonce=\"" + escape(nonce) + "\"";
+  }
+  return tag + "></script>";
+}
+
+/**
+ * The HTML of a document created as blob:, with the nonces and the scripts of the plugin.
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+function nunilBlobHtml(html) {
+  html = nunilMaybeSetStyleNonce(html);
+  html = nunilMaybeSetLinkNonce(html);
+  html = nunilWriteScriptNonce(html);
+  if ("" === nunilSelfTag) {
+    return html;
+  }
+  const emulation = nunilScriptTag(document.getElementById("no-unsafe-inline_strict_dynamic-js"));
+  const scripts = nunilSelfTag + emulation;
+  // After <meta charset>, which must stay in the first 1024 bytes; otherwise after <head>,
+  // after <html> or at the start (after the doctype).
+  const places = [/<meta\s[^>]*charset[^>]*>/i, /<head(?:\s[^>]*)?>/i, /<html(?:\s[^>]*)?>/i, /<!doctype[^>]*>/i];
+  for (let i = 0; i < places.length; i++) {
+    const match = places[i].exec(html);
+    if (match) {
+      const end = match.index + match[0].length;
+      return html.slice(0, end) + scripts + html.slice(end);
+    }
+  }
+  return scripts + html;
+}
+
+if (typeof window.Blob === "function" && typeof Proxy === "function" && typeof Reflect === "object") {
+  window.Blob = new Proxy(window.Blob, {
+    construct: function(target, args, newTarget) {
+      const parts = args[0];
+      const options = args[1];
+      const type = (options && typeof options === "object" && typeof options.type === "string") ? options.type.toLowerCase() : "";
+      if (/^text\/html(?:\s*;|$)/.test(type) && Array.isArray(parts) && parts.length > 0 && parts.every(function(part) {
+        return typeof part === "string";
+      })) {
+        args = [[nunilBlobHtml(parts.join(""))]].concat(Array.prototype.slice.call(args, 1));
+      }
+      return Reflect.construct(target, args, newTarget);
+    }
+  });
 }

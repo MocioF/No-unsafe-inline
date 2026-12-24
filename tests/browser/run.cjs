@@ -503,6 +503,84 @@ async function scriptsAddedByScripts(browser, base, name) {
 	}
 }
 
+/**
+ * HTML documents created as blob: by the scripts of the page, as the canvas of the block editor
+ * (@wordpress/block-editor builds its HTML and loads it with URL.createObjectURL()).
+ */
+async function blobDocuments(browser, base, name) {
+	console.log('\n' + name + ' (documents created as blob:)');
+	// With the inline styles by hash only the styles added later are checked: the <style> of the
+	// HTML cannot receive the nonce and is not converted.
+	const hash = name.includes('sha256');
+	for (const writeNonce of (hash ? [false] : [false, true])) {
+		const page = await browser.newPage();
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		await page.route('**/' + name + '.html', async (route) => {
+			const response = await route.fetch();
+			let body = await response.text();
+			if (writeNonce) {
+				body = body.replace('data-nunil-write-nonce="0"', 'data-nunil-write-nonce="1"');
+			}
+			// As on a site with 'strict-dynamic' and blob: frames (the policy of the editor of the user).
+			const headers = response.headers();
+			headers['content-security-policy'] = headers['content-security-policy'].replace("script-src 'self'", "script-src 'self' 'strict-dynamic'").replace("frame-src 'self'", "frame-src 'self' blob:");
+			await route.fulfill({ response, body, headers });
+		});
+		await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+		const label = name + ': blob: document, nonce_document_write ' + (writeNonce ? '1' : '0') + ': ';
+		const state = await page.evaluate(async () => {
+			const html = '<!doctype html>\n<html>\n\t<head>\n\t\t<meta charset="utf-8">\n\t\t<base href="' + location.href + '">\n'
+				+ '\t\t<style>body { background-color: rgb(1, 2, 3); }</style>\n'
+				+ '\t\t<link rel="stylesheet" href="/static/style.css">\n'
+				+ '\t\t<script src="/static/lib.js"></script>\n'
+				+ '\t</head>\n\t<body><script>window.inlineRan = true;</script><p id="p">àè</p></body>\n</html>';
+			const iframe = document.createElement('iframe');
+			const loaded = new Promise((resolve) => { iframe.onload = resolve; });
+			iframe.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+			document.body.appendChild(iframe);
+			await loaded;
+			const w = iframe.contentWindow;
+			const d = iframe.contentDocument;
+			// As the components of WordPress (registerDocument/injectStyle) and React do from the page.
+			const style = d.createElement('style');
+			style.appendChild(d.createTextNode('#p { color: rgb(4, 5, 6); }'));
+			d.head.appendChild(style);
+			return {
+				copy: typeof w.nativeAppendChild === 'function' && w.Element.prototype.appendChild !== w.nativeAppendChild,
+				background: w.getComputedStyle(d.body).backgroundColor,
+				color: w.getComputedStyle(d.getElementById('p')).color,
+				text: d.getElementById('p').textContent,
+				lib: true === w.libLoaded,
+				inline: true === w.inlineRan,
+			};
+		});
+		check(label + 'a copy of fix-style.js runs in the new document', state.copy, JSON.stringify(state));
+		if (!hash) {
+			check(label + '<style> of the HTML applied (nonce)', 'rgb(1, 2, 3)' === state.background, state.background);
+		}
+		check(label + '<style> added to the new document by a script of the page applied' + (hash ? ' (CSSOM)' : ''), 'rgb(4, 5, 6)' === state.color, state.color);
+		check(label + 'charset kept', 'àè' === state.text, state.text);
+		check(label + '<script> of the HTML ' + (writeNonce ? 'run (nonce)' : 'blocked (strict-dynamic, no nonce)'), state.lib === writeNonce && state.inline === writeNonce, JSON.stringify(state));
+		const blobs = await page.evaluate(async () => {
+			const plain = await new Blob(['<script>x</script>'], { type: 'text/plain' }).text();
+			const bytes = await new Blob([new TextEncoder().encode('<style>a{}</style>')], { type: 'text/html' }).text();
+			class Sub extends Blob {}
+			const sub = new Sub(['a'], { type: 'text/html' });
+			let call = false;
+			try {
+				Blob(['a']);
+			} catch (e) {
+				call = e instanceof TypeError;
+			}
+			return { plain, bytes, sub: sub instanceof Sub && sub instanceof Blob && 'function' === typeof sub.text, blob: new Blob(['a']) instanceof Blob, call };
+		});
+		check(label + 'other Blobs unchanged, Blob still a constructor', '<script>x</script>' === blobs.plain && '<style>a{}</style>' === blobs.bytes && blobs.sub && blobs.blob && blobs.call, JSON.stringify(blobs));
+		check(label + 'no errors', 0 === errors.length, JSON.stringify(errors));
+		await page.close();
+	}
+}
+
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
@@ -517,6 +595,8 @@ async function scriptsAddedByScripts(browser, base, name) {
 		await scriptsAddedByScripts(browser, base, 'fix-style');
 		await otherInsertionMethods(browser, base, 'fix-style');
 		await otherInsertionMethods(browser, base, 'fix-style-sha256');
+		await blobDocuments(browser, base, 'fix-style');
+		await blobDocuments(browser, base, 'fix-style-sha256');
 	} finally {
 		await browser.close();
 		server.close();

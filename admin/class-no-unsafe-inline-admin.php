@@ -815,13 +815,13 @@ class No_Unsafe_Inline_Admin {
 
 		add_settings_field(
 			'nonce_document_write',
-			esc_html__( 'Allow the scripts written with document.write()', 'no-unsafe-inline' ),
+			esc_html__( 'Allow the scripts written with document.write() and in the documents created by scripts', 'no-unsafe-inline' ),
 			array( $this, 'print_toggle_option' ),
 			'no-unsafe-inline-options',
 			'no-unsafe-inline_misc',
 			array(
 				'option_name' => 'nonce_document_write',
-				'label'       => __( 'Give the nonce to the &lt;script&gt; written with document.write() and document.writeln() by the scripts of your pages (option "Fix the use of setAttribute(\'style\')…" needed; only with nonces for the scripts). For old code, as some advertising code: \'strict-dynamic\' does not allow these scripts, and with this option also a &lt;script&gt; that an attacker managed to pass to document.write() runs.', 'no-unsafe-inline' ),
+				'label'       => __( 'Give the nonce to the &lt;script&gt; written with document.write() and document.writeln() by the scripts of your pages, and to those in the HTML of the documents that they create as blob: (for example the canvas of the block editor) (option "Fix the use of setAttribute(\'style\')…" needed; only with nonces for the scripts). For old code, as some advertising code, and for the scripts of the block editor canvas: \'strict-dynamic\' does not allow these scripts, and with this option also a &lt;script&gt; that an attacker managed to pass to document.write() or to such a document runs.', 'no-unsafe-inline' ),
 			)
 		);
 
