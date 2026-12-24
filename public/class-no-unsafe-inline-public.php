@@ -692,7 +692,8 @@ class No_Unsafe_Inline_Public {
 	 * Web servers limit the size of the response headers (Apache: 8190 bytes by default).
 	 * When the CSP is too long, in order:
 	 * 1. optional ASCII white spaces are removed;
-	 * 2. img-src is reduced to * (every image allowed);
+	 * 2. img-src is reduced to * and the scheme sources it had (data:, blob:…), see
+	 *    reduced_img_src();
 	 * 3. a simplified policy is deployed via <meta http-equiv>, without the directives
 	 *    that are not supported there (report-uri, report-to, frame-ancestors, sandbox).
 	 * A report-only policy cannot be deployed via <meta>: if it is still too long after
@@ -730,12 +731,22 @@ class No_Unsafe_Inline_Public {
 			);
 		}
 
-		// 2. We reduce img-src to *.
-		$reduced = preg_replace( '/img-src(.*?);/m', 'img-src *;', $header_csp );
-		if ( is_string( $reduced ) ) {
+		// 2. We reduce img-src to * and its scheme sources.
+		$img_src = null;
+		$reduced = preg_replace_callback(
+			'/(?<=[:;])(\s*)img-src((?:\s[^;]*)?)(?=;|$)/',
+			function ( $m ) use ( &$img_src ) {
+				$img_src = self::reduced_img_src( $m[2] );
+				return null === $img_src ? $m[0] : $m[1] . 'img-src ' . $img_src;
+			},
+			$header_csp,
+			1
+		);
+		if ( is_string( $reduced ) && null !== $img_src ) {
 			$header_csp = $reduced;
+			// translators: %s is the new value of img-src, as * data: blob:.
+			Log::warning( sprintf( esc_html__( 'CSP header is too long: img-src was reduced to %s (every image from the network allowed)', 'no-unsafe-inline' ), esc_html( $img_src ) ) );
 		}
-		Log::warning( esc_html__( 'CSP header is too long: img-src was reduced to * (every image allowed)', 'no-unsafe-inline' ) );
 		if ( strlen( $header_csp ) <= $max_size ) {
 			return array(
 				'header' => $header_csp,
@@ -758,6 +769,37 @@ class No_Unsafe_Inline_Public {
 			'header' => null,
 			'meta'   => self::csp_meta_from_header( $header_csp ),
 		);
+	}
+
+	/**
+	 * The value of img-src reduced to shorten a policy too long for the header
+	 *
+	 * * allows the images of the network schemes (http, https, ws, wss) and of the scheme of
+	 * the page, not data:, blob: and the other schemes, which must be listed. Until 1.4.0
+	 * img-src was reduced to * alone: the images data: and blob: allowed by the base rule (for
+	 * example the check mark of the checkboxes of the WordPress administration) were blocked.
+	 * Now the scheme sources of the directive are kept; no scheme is added. A directive with
+	 * 'none' is not reduced: it is already short, and * would allow every image.
+	 *
+	 * @since 1.4.0
+	 * @access public
+	 * @param string $sources The source list of img-src.
+	 * @return string|null The reduced value, or null if img-src is not to be reduced.
+	 */
+	public static function reduced_img_src( $sources ) {
+		$tokens = preg_split( '/\s+/', trim( $sources ), -1, PREG_SPLIT_NO_EMPTY );
+		$tokens = is_array( $tokens ) ? $tokens : array();
+		$kept   = array( '*' );
+		foreach ( $tokens as $token ) {
+			$token = strtolower( $token );
+			if ( "'none'" === $token ) {
+				return null;
+			}
+			if ( 1 === preg_match( '/^[a-z][a-z0-9+.\-]*:$/', $token ) && ! in_array( $token, $kept, true ) ) {
+				$kept[] = $token;
+			}
+		}
+		return implode( ' ', $kept );
 	}
 
 	/**

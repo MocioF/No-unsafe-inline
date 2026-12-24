@@ -54,6 +54,50 @@ final class Nunil_Csp_Meta_FallbackTest extends \WP_UnitTestCase {
 		$this->assertSame( '', $fitted['meta'] );
 	}
 
+	/**
+	 * Source lists of img-src and their reduced value.
+	 *
+	 * @return array<string, array{string, string|null}>
+	 */
+	public function img_src_lists(): array {
+		return array(
+			'hosts only'           => array( "'self' https://img.example.org", '*' ),
+			'data: and blob: kept' => array( "'self' data: blob: https://img.example.org", '* data: blob:' ),
+			'schemes once, lower'  => array( 'DATA: data: https: mediastream:', '* data: https: mediastream:' ),
+			'empty'                => array( '', '*' ),
+			'none: not reduced'    => array( "'none'", null ),
+		);
+	}
+
+	/**
+	 * Reduced img-src: * and the scheme sources of the directive, none added.
+	 *
+	 * @dataProvider img_src_lists
+	 * @param string      $sources  The source list.
+	 * @param string|null $expected The reduced value.
+	 * @return void
+	 */
+	public function test_reduced_img_src( string $sources, ?string $expected ): void {
+		$this->assertSame( $expected, call_user_func( array( self::PUBLIC_CLASS, 'reduced_img_src' ), $sources ) );
+	}
+
+	public function test_the_scheme_sources_of_img_src_are_kept(): void {
+		$policy = str_replace( "img-src 'self' https://img.example.org", "img-src 'self' data: blob: https://img.example.org", $this->policy( 'Content-Security-Policy' ) );
+		$fitted = call_user_func( array( self::PUBLIC_CLASS, 'fit_csp_in_size' ), $policy, strlen( $policy ) - 40, false, 'nonce' );
+		$this->assertIsString( $fitted['header'] );
+		$this->assertStringContainsString( ';img-src * data: blob:;', $fitted['header'] );
+		$this->assertStringContainsString( "default-src 'self';", $fitted['header'], 'Only img-src changes' );
+	}
+
+	public function test_img_src_none_is_not_reduced(): void {
+		$policy = str_replace( "img-src 'self' https://img.example.org https://cdn.example.org", "img-src 'none'", $this->policy( 'Content-Security-Policy' ) );
+		// Too long also after removing the white spaces: img-src is not reduced, the policy goes to the <meta>.
+		$fitted = call_user_func( array( self::PUBLIC_CLASS, 'fit_csp_in_size' ), $policy, strlen( $policy ) - 40, false, 'nonce' );
+		$this->assertNull( $fitted['header'] );
+		$this->assertStringContainsString( "img-src 'none'", html_entity_decode( $fitted['meta'], ENT_QUOTES ) );
+		$this->assertStringNotContainsString( 'img-src *', $fitted['meta'] );
+	}
+
 	public function test_enforced_policy_too_long_goes_to_meta(): void {
 		$policy = $this->policy( 'Content-Security-Policy' );
 		$fitted = call_user_func( array( self::PUBLIC_CLASS, 'fit_csp_in_size' ), $policy, 100, false, 'nonce' );
