@@ -5,6 +5,14 @@
  * https://csplite.com/csp/test343/
  *
  *
+ * Since 1.4.0 this script does the original jobs: the inline styles set by scripts
+ * (setAttribute('style'), style attributes in inserted HTML, jQuery htmlPrefilter) through
+ * CSSOM, and the <style>/<link> added by scripts (nonce, or CSSOM with the hashes). For the
+ * scripts it only sets the integrity of the whitelisted ones in hash mode and, with the option
+ * nonce_document_write, gives the nonce to the <script> written with document.write(). The
+ * nonce to the <script> added with appendChild()/insertBefore() is in
+ * no-unsafe-inline-strict-dynamic.js (option emulate_strict-dynamic).
+ *
  * Overriden methods ("direct" injection sinks)
  *  - Document.parseHTMLUnsafe()
  *  - Document.write()
@@ -448,15 +456,11 @@ if (nunilConvertStyles) {
  * and Node: insertBefore() method
  */
 function nunilNodeFunction() {
-  // These should be non-"parser-inserted" script elements and should work without a nonce
-  // when strict-dynamic is set in script-src (or default-src)
+  // Since 1.4.0 the <script> added by scripts receive no nonce here: with 'strict-dynamic'
+  // the browser allows them, and for the browsers that do not support it the option
+  // emulate_strict-dynamic loads no-unsafe-inline-strict-dynamic.js. Here only their
+  // integrity, in hash mode without 'strict-dynamic' (data-nunil-integrity).
   const handleScriptElement = (element) => {
-    if (nunilUseExternalScriptNonce && nunilScriptNonce && element.hasAttribute("src")) {
-      element.setAttribute("nonce", nunilScriptNonce);
-    }
-    if (nunilCheckInlineScriptNonce() && nunilScriptNonce && !(element.hasAttribute("src"))) {
-      element.setAttribute("nonce", nunilScriptNonce);
-    }
     nunilSetScriptIntegrity(element);
     return element;
   }
@@ -472,14 +476,7 @@ function nunilNodeFunction() {
     });
 
     nodeList = fragment.querySelectorAll("script");
-    nodeList.forEach((currentValue) => {
-      if (nunilUseExternalScriptNonce && nunilScriptNonce && currentValue.hasAttribute("src")) {
-        currentValue.setAttribute("nonce", nunilScriptNonce);
-      }
-      if (nunilCheckInlineScriptNonce() && nunilScriptNonce && !(currentValue.hasAttribute("src"))) {
-        currentValue.setAttribute("nonce", nunilScriptNonce);
-      }
-    });
+    nodeList.forEach(nunilSetScriptIntegrity);
 
     if (nunilCheckStyleNonce() && nunilStyleNonce) {
       nodeList = fragment.querySelectorAll("style");
@@ -626,7 +623,7 @@ Document.prototype.write = function() {
     if (!
       (typeof TrustedHTML !== 'undefined' && item instanceof TrustedHTML)
     ) {
-      replaced = nunilHtmlReplace(item);
+      replaced = nunilWriteScriptNonce(nunilHtmlReplace(item));
       replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-wln=");
       output.push(replaced);
     } else {
@@ -656,7 +653,7 @@ Document.prototype.writeln = function() {
     if (!
       (typeof TrustedHTML !== 'undefined' && item instanceof TrustedHTML)
     ) {
-      replaced = nunilHtmlReplace(item);
+      replaced = nunilWriteScriptNonce(nunilHtmlReplace(item));
       replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-w=");
       output.push(replaced);
     } else {
@@ -951,6 +948,27 @@ function nunilMaybeSetScriptNonce(html) {
 }
 
 /**
+ * The nonce to the <script> written with document.write() and writeln(), with the option
+ * nonce_document_write (data-nunil-write-nonce="1"; since 1.4.0)
+ *
+ * These scripts are inserted by the parser: 'strict-dynamic' does not allow them, so they
+ * run only with a nonce. Until 1.4.0 they always received it, as the <script> in the HTML of
+ * innerHTML, outerHTML and insertAdjacentHTML(), which the browser never runs (jQuery runs
+ * them again by creating new elements with appendChild(): with 'strict-dynamic' the browser
+ * allows them, and no-unsafe-inline-strict-dynamic.js gives them the nonce for the browsers
+ * that do not support it).
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+function nunilWriteScriptNonce(html) {
+  if ("1" !== nunilModes.nunilWriteNonce) {
+    return html;
+  }
+  return nunilMaybeSetScriptNonce(html);
+}
+
+/**
  * Function used in injection sinks overriders.
  *
  * No integrity attribute is added to the <script> and <link> added by the scripts. Until
@@ -969,7 +987,6 @@ function nunilHtmlReplace(replaced) {
   replaced = nunilMarkHtmlStyles(String(replaced));
   replaced = nunilMaybeSetStyleNonce(replaced);
   replaced = nunilMaybeSetLinkNonce(replaced);
-  replaced = nunilMaybeSetScriptNonce(replaced);
 
   return replaced;
 }

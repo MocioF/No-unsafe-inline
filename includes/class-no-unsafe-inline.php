@@ -342,9 +342,20 @@ class No_Unsafe_Inline {
 				);
 				// Moving the script before every other queued script is included.
 				Utils::move_array_element( $wp_scripts->queue, $this->plugin_name . '_fix_setattribute_style', 0 );
-				if ( false === has_filter( 'script_loader_tag', array( self::class, 'add_fix_style_modes' ) ) ) {
-					add_filter( 'script_loader_tag', array( self::class, 'add_fix_style_modes' ), 10, 2 );
-				}
+			}
+			if ( self::emulates_strict_dynamic( $options ) ) {
+				wp_enqueue_script(
+					$this->plugin_name . '_strict_dynamic',
+					plugin_dir_url( NO_UNSAFE_INLINE_PLUGIN_BASENAME ) . "includes/js/no-unsafe-inline-strict-dynamic$suffix.js",
+					array(),
+					$this->version,
+					false
+				);
+				// Just after no-unsafe-inline-fix-style.js (it wraps the same methods), before every other script.
+				Utils::move_array_element( $wp_scripts->queue, $this->plugin_name . '_strict_dynamic', 1 === $options['fix_setattribute_style'] ? 1 : 0 );
+			}
+			if ( false === has_filter( 'script_loader_tag', array( self::class, 'add_fix_style_modes' ) ) ) {
+				add_filter( 'script_loader_tag', array( self::class, 'add_fix_style_modes' ), 10, 2 );
 			}
 
 			/*
@@ -370,9 +381,11 @@ class No_Unsafe_Inline {
 	public static function fix_style_modes( $options = null ) {
 		$options    = is_array( $options ) ? $options : (array) get_option( 'no-unsafe-inline' );
 		$modes      = array(
-			'data-nunil-inline'     => $options['inline_scripts_mode'] ?? 'nonce',
-			'data-nunil-style-src'  => $options['style-src_mode'] ?? 'nonce',
-			'data-nunil-script-src' => $options['script-src_mode'] ?? 'nonce',
+			'data-nunil-inline'      => $options['inline_scripts_mode'] ?? 'nonce',
+			'data-nunil-style-src'   => $options['style-src_mode'] ?? 'nonce',
+			'data-nunil-script-src'  => $options['script-src_mode'] ?? 'nonce',
+			// Since 1.4.0: the nonce to the <script> written with document.write() is an option.
+			'data-nunil-write-nonce' => ( isset( $options['nonce_document_write'] ) && 1 === $options['nonce_document_write'] ) ? '1' : '0',
 		);
 		$attributes = '';
 		foreach ( $modes as $name => $mode ) {
@@ -390,10 +403,28 @@ class No_Unsafe_Inline {
 	 * @return string
 	 */
 	public static function add_fix_style_modes( $tag, $handle ) {
-		if ( 'no-unsafe-inline_fix_setattribute_style' !== $handle ) {
+		if ( 'no-unsafe-inline_fix_setattribute_style' !== $handle && 'no-unsafe-inline_strict_dynamic' !== $handle ) {
 			return $tag;
 		}
 		return (string) preg_replace( '/<script(?=[\s>])/', '<script' . self::fix_style_modes(), $tag, 1 );
+	}
+
+	/**
+	 * True if no-unsafe-inline-strict-dynamic.js is loaded
+	 *
+	 * With the option emulate_strict-dynamic, with 'strict-dynamic' and with nonces for the
+	 * scripts: in the browsers that support only CSP2 a script added by a script is allowed
+	 * only by a nonce (they have no hashes for external scripts).
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return bool
+	 */
+	public static function emulates_strict_dynamic( array $options ): bool {
+		return isset( $options['emulate_strict-dynamic'], $options['use_strict-dynamic'] )
+			&& 1 === $options['emulate_strict-dynamic']
+			&& 1 === $options['use_strict-dynamic']
+			&& Utils::script_nonces_in_use( $options );
 	}
 
 	/**

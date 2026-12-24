@@ -362,10 +362,53 @@ class No_Unsafe_Inline_Admin {
 			foreach ( \NUNIL\includes\No_Unsafe_Inline::REMOVED_DIRECTIVES as $removed ) {
 				unset( $options[ $removed . '_enabled' ], $base_rule[ $removed . '_base_rule' ] );
 			}
+			$options = self::dynamic_scripts_options_on_upgrade( $options );
 			update_option( 'no-unsafe-inline', $options );
 			update_option( 'no-unsafe-inline-base-rule', $base_rule );
 		}
 	}
+
+	/**
+	 * Options of the scripts added by scripts, for a site updated from 1.3.x
+	 *
+	 * Until 1.3.x no-unsafe-inline-fix-style.js (option fix_setattribute_style) gave the nonce
+	 * to every <script> added with appendChild()/insertBefore() and to the <script> written
+	 * with document.write(), with or without 'strict-dynamic'. Since 1.4.0 the first is
+	 * no-unsafe-inline-strict-dynamic.js (option emulate_strict-dynamic, only with
+	 * 'strict-dynamic', for the browsers that do not support it), the second the option
+	 * nonce_document_write. The behaviour is kept where the new options allow it: both enabled
+	 * with fix_setattribute_style and nonces for the scripts, the emulation only with
+	 * 'strict-dynamic'. Without 'strict-dynamic' the scripts added with appendChild() no longer
+	 * receive the nonce: a notice in the page of the plugin explains it
+	 * (dynamic_scripts_notice()). The options already set are not changed.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return array<mixed>
+	 */
+	public static function dynamic_scripts_options_on_upgrade( array $options ): array {
+		$had_nonces = isset( $options['fix_setattribute_style'] ) && 1 === Utils::safe_intval( $options['fix_setattribute_style'] ) && Utils::script_nonces_in_use( $options );
+		if ( ! array_key_exists( 'nonce_document_write', $options ) ) {
+			$options['nonce_document_write'] = $had_nonces ? 1 : 0;
+		}
+		if ( ! array_key_exists( 'emulate_strict-dynamic', $options ) ) {
+			$strict_dynamic                    = isset( $options['use_strict-dynamic'] ) && 1 === Utils::safe_intval( $options['use_strict-dynamic'] );
+			$options['emulate_strict-dynamic'] = ( $had_nonces && $strict_dynamic ) ? 1 : 0;
+			if ( $had_nonces && ! $strict_dynamic ) {
+				update_option( self::DYNAMIC_SCRIPTS_NOTICE_OPTION, 1, false );
+			}
+		}
+		return $options;
+	}
+
+	/**
+	 * Option that shows the notice about the scripts added by scripts, set by the update
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const DYNAMIC_SCRIPTS_NOTICE_OPTION = 'no-unsafe-inline_dynamic_scripts_notice';
+
 
 	/**
 	 * Cleanup occurences for unhashed external assets.
@@ -759,6 +802,26 @@ class No_Unsafe_Inline_Admin {
 					'<a href="https://bugzilla.mozilla.org/show_bug.cgi?id=1409200#c6" target="_blank" rel="noopener noreferrer">https://bugzilla.mozilla.org/show_bug.cgi?id=1409200#c6</a>',
 					'<a href="https://webcompat.com/issues/85780" target="_blank" rel="noopener noreferrer">https://webcompat.com/issues/85780</a>'
 				),
+			)
+		);
+
+		add_settings_field(
+			'emulate_strict-dynamic',
+			esc_html__( 'Emulate strict-dynamic in the browsers that do not support it', 'no-unsafe-inline' ),
+			array( $this, 'print_emulate_strict_dynamic' ),
+			'no-unsafe-inline-options',
+			'no-unsafe-inline_misc'
+		);
+
+		add_settings_field(
+			'nonce_document_write',
+			esc_html__( 'Allow the scripts written with document.write()', 'no-unsafe-inline' ),
+			array( $this, 'print_toggle_option' ),
+			'no-unsafe-inline-options',
+			'no-unsafe-inline_misc',
+			array(
+				'option_name' => 'nonce_document_write',
+				'label'       => __( 'Give the nonce to the &lt;script&gt; written with document.write() and document.writeln() by the scripts of your pages (option "Fix the use of setAttribute(\'style\')…" needed; only with nonces for the scripts). For old code, as some advertising code: \'strict-dynamic\' does not allow these scripts, and with this option also a &lt;script&gt; that an attacker managed to pass to document.write() runs.', 'no-unsafe-inline' ),
 			)
 		);
 
@@ -1211,6 +1274,8 @@ class No_Unsafe_Inline_Admin {
 			'sri_script',
 			'sri_link',
 			'use_strict-dynamic',
+			'emulate_strict-dynamic',
+			'nonce_document_write',
 			'no-unsafe-inline_upgrade_insecure',
 			'protect_admin',
 			'capture_admin',
@@ -1238,6 +1303,12 @@ class No_Unsafe_Inline_Admin {
 			} else {
 				$new_input[ $option_name ] = $input[ $option_name ];
 			}
+		}
+
+		// The emulation of 'strict-dynamic' only with 'strict-dynamic'.
+		if ( 1 === $new_input['emulate_strict-dynamic'] && 1 !== $new_input['use_strict-dynamic'] ) {
+			$new_input['emulate_strict-dynamic'] = 0;
+			self::settings_message( 'no-unsafe-inline', 'nunil_emulate_strict_dynamic', esc_html__( 'The emulation of \'strict-dynamic\' needs \'strict-dynamic\': it has been disabled.', 'no-unsafe-inline' ), 'warning' );
 		}
 
 		// One hash has to be selected, if we are using SRI or hashes for CSP.
@@ -1960,6 +2031,30 @@ class No_Unsafe_Inline_Admin {
 			esc_html( $enabled ),
 			esc_html__( 'Globally replace Element.setAttribute() with Element.style.property = val, Element.insertAdjacentHTML(), Element.innerHTML setter, Node.appendChild(), Node.insertBefore() and override jQuery htmlPrefilter() for CSP-safe applying of inline styles.', 'no-unsafe-inline' ),
 			esc_html__( 'This cannot avoid CSP errors triggered by react-dom.js using innerHTML because it\'s overrided by react itself.', 'no-unsafe-inline' )
+		);
+	}
+
+	/**
+	 * Print emulate_strict-dynamic option
+	 *
+	 * Proposed only with 'strict-dynamic': the checkbox is disabled without it.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function print_emulate_strict_dynamic(): void {
+		$options        = (array) get_option( 'no-unsafe-inline' );
+		$strict_dynamic = isset( $options['use_strict-dynamic'] ) && 1 === Utils::safe_intval( $options['use_strict-dynamic'] );
+		$value          = $strict_dynamic && isset( $options['emulate_strict-dynamic'] ) && 1 === Utils::safe_intval( $options['emulate_strict-dynamic'] );
+
+		printf(
+			'<input class="nunil-ui-toggle" type="checkbox" id="no-unsafe-inline[emulate_strict-dynamic]"' .
+			' name="no-unsafe-inline[emulate_strict-dynamic]" %s %s />
+			<label for="no-unsafe-inline[emulate_strict-dynamic]">%s<br>%s</label>',
+			$value ? 'checked' : '',
+			$strict_dynamic ? '' : 'disabled',
+			esc_html__( 'Gives the nonce to the <script> added by other scripts with appendChild() and insertBefore(), for the browsers that support only CSP2 and ignore \'strict-dynamic\' (as Safari before 15.4). In the other browsers it changes nothing. Only with nonces for the scripts.', 'no-unsafe-inline' ),
+			$strict_dynamic ? '' : esc_html__( 'Available only with \'strict-dynamic\' (Use strict-dynamic for <script>): save the settings after enabling it.', 'no-unsafe-inline' )
 		);
 	}
 
@@ -2790,7 +2885,7 @@ class No_Unsafe_Inline_Admin {
 				. ' ' . esc_html__( 'Run the check again from the Tools tab after changing the settings.', 'no-unsafe-inline' )
 				. '</p></div>';
 		}
-		return $this->hashes_enabled_notice() . $notice . $this->page_cache_nonce_notice() . $this->script_delay_notice();
+		return $this->hashes_enabled_notice() . $notice . $this->page_cache_nonce_notice() . $this->script_delay_notice() . $this->dynamic_scripts_notice();
 	}
 
 	/**
@@ -2821,6 +2916,32 @@ class No_Unsafe_Inline_Admin {
 			)
 			. ' ' . esc_html__( 'Their loader runs the delayed inline scripts as blob: URLs, which the policy blocks, and the delayed external scripts lose their integrity attribute.', 'no-unsafe-inline' )
 			. ' ' . esc_html__( 'In LiteSpeed Cache, set "Load JS Deferred" (Page Optimization, JS Settings) to "Deferred" or "OFF". Do not add blob: or \'strict-dynamic\' to script-src: the loader runs any delayed script found in the page, also an injected one.', 'no-unsafe-inline' )
+			. '</p></div>';
+	}
+
+	/**
+	 * The notice about the scripts added by scripts, after the update from 1.3.x, if needed
+	 *
+	 * Shown when the update found nonces for the scripts, fix_setattribute_style and no
+	 * 'strict-dynamic' (see dynamic_scripts_options_on_upgrade()), while these settings stay.
+	 *
+	 * @since 1.4.0
+	 * @return string The escaped HTML of the notice, or an empty string.
+	 */
+	private function dynamic_scripts_notice(): string {
+		if ( 1 !== Utils::safe_intval( get_option( self::DYNAMIC_SCRIPTS_NOTICE_OPTION, 0 ) ) ) {
+			return '';
+		}
+		$options = (array) get_option( 'no-unsafe-inline' );
+		if ( ( isset( $options['use_strict-dynamic'] ) && 1 === Utils::safe_intval( $options['use_strict-dynamic'] ) ) || ! Utils::script_nonces_in_use( $options ) ) {
+			return '';
+		}
+		if ( $this->is_notice_dismissed( 'dynamic-scripts', 'update-1.4.0' ) ) {
+			return '';
+		}
+		return '<div class="notice notice-warning is-dismissible nunil-dynamic-scripts-notice"' . $this->dismiss_attributes( 'dynamic-scripts', 'update-1.4.0' ) . '><p><strong>No unsafe-inline</strong>: '
+			. esc_html__( 'Since version 1.4.0 the scripts added by the scripts of your pages no longer receive the nonce without \'strict-dynamic\': the external ones are allowed only by the base rules of script-src, the inline ones are blocked.', 'no-unsafe-inline' )
+			. ' ' . esc_html__( 'Enable "Use strict-dynamic for <script>" in the settings (and, for the browsers that do not support it, "Emulate strict-dynamic…"), or enable the test policy while capturing, visit your pages and add the hosts suggested in the Base rules tab.', 'no-unsafe-inline' )
 			. '</p></div>';
 	}
 
@@ -2966,7 +3087,7 @@ class No_Unsafe_Inline_Admin {
 	 * @since 1.4.0
 	 * @var array<string>
 	 */
-	const DISMISSIBLE_NOTICES = array( 'page-cache', 'page-cache-check', 'script-delay' );
+	const DISMISSIBLE_NOTICES = array( 'page-cache', 'page-cache-check', 'script-delay', 'dynamic-scripts' );
 
 	/**
 	 * The signature of the situation shown by the notice about nonces and page caches

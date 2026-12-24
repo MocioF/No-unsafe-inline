@@ -219,13 +219,16 @@ class No_Unsafe_Inline_Activator {
 			 * $plugin_options['img-src_mode']                      = 'none';
 			 */
 
-			$plugin_options['sri_sha256']                        = 1;
-			$plugin_options['sri_sha384']                        = 0;
-			$plugin_options['sri_sha512']                        = 0;
-			$plugin_options['sri_script']                        = 1;
-			$plugin_options['sri_link']                          = 1;
-			$plugin_options['inline_scripts_mode']               = 'nonce';
-			$plugin_options['use_strict-dynamic']                = 0;
+			$plugin_options['sri_sha256']          = 1;
+			$plugin_options['sri_sha384']          = 0;
+			$plugin_options['sri_sha512']          = 0;
+			$plugin_options['sri_script']          = 1;
+			$plugin_options['sri_link']            = 1;
+			$plugin_options['inline_scripts_mode'] = 'nonce';
+			// Since 1.4.0 'strict-dynamic' by default: the scripts added by allowed scripts are allowed by the browser.
+			$plugin_options['use_strict-dynamic']                = 1;
+			$plugin_options['emulate_strict-dynamic']            = 0;
+			$plugin_options['nonce_document_write']              = 0;
 			$plugin_options['no-unsafe-inline_upgrade_insecure'] = 1;
 			$plugin_options['protect_admin']                     = 1;
 			$plugin_options['capture_admin']                     = 1;

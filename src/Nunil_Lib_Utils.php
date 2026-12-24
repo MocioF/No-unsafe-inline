@@ -218,6 +218,18 @@ class Nunil_Lib_Utils {
 	}
 
 	/**
+	 * True if the policy uses nonces for the scripts (external or inline)
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return bool
+	 */
+	public static function script_nonces_in_use( array $options ): bool {
+		return ( isset( $options['script-src_mode'] ) && 'nonce' === $options['script-src_mode'] )
+			|| ( isset( $options['inline_scripts_mode'] ) && 'nonce' === $options['inline_scripts_mode'] );
+	}
+
+	/**
 	 * Returns true if sha hashes are needed for a resource
 	 *
 	 * We need to hash only

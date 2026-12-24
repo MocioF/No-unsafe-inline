@@ -52,7 +52,9 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 		$plugin_options['sri_script']                        = 1;
 		$plugin_options['sri_link']                          = 1;
 		$plugin_options['inline_scripts_mode']               = 'nonce';
-		$plugin_options['use_strict-dynamic']                = 0;
+		$plugin_options['use_strict-dynamic']                = 1;
+		$plugin_options['emulate_strict-dynamic']            = 0;
+		$plugin_options['nonce_document_write']              = 0;
 		$plugin_options['no-unsafe-inline_upgrade_insecure'] = 1;
 		$plugin_options['protect_admin']                     = 1;
 		$plugin_options['capture_admin']                     = 1;

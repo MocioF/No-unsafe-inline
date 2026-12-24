@@ -378,6 +378,45 @@ async function fixStyleHash(browser, base, name) {
 	}
 }
 
+async function scriptsAddedByScripts(browser, base, name) {
+	console.log('\n' + name + ' (scripts added by scripts)');
+	for (const emulation of [false, true]) {
+		const page = await browser.newPage();
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		await page.route('**/' + name + '.html', async (route) => {
+			const response = await route.fetch();
+			let body = await response.text();
+			if (emulation) {
+				// As WordPress prints it with emulate_strict-dynamic and nonce_document_write: just after fix-style.js.
+				body = body.replace(/<script ([^>]*)data-nunil-write-nonce="0"([^>]*)src="\/js\/no-unsafe-inline-fix-style\.js"([^>]*)><\/script>/, (m, a, b, c) => '<script ' + a + 'data-nunil-write-nonce="1"' + b + 'src="/js/no-unsafe-inline-fix-style.js"' + c + '></script><script ' + a + 'data-nunil-write-nonce="1"' + b + 'src="/js/no-unsafe-inline-strict-dynamic.js"' + c + '></script>');
+			}
+			await route.fulfill({ response, body });
+		});
+		await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+		const label = emulation ? 'with the emulation of strict-dynamic: ' : 'without the emulation of strict-dynamic: ';
+		const loaded = await page.evaluate(() => null !== document.querySelector('script[src*="strict-dynamic"]'));
+		check(label + 'emulation script loaded as expected', loaded === emulation && 0 === errors.length, loaded + ' ' + JSON.stringify(errors));
+		await page.evaluate(() => {
+			window.inlineRan = false;
+			window.fragmentRan = false;
+			const s = document.createElement('script');
+			s.textContent = 'window.inlineRan = true;';
+			document.head.appendChild(s);
+			const f = document.createDocumentFragment();
+			const t = document.createElement('script');
+			t.textContent = 'window.fragmentRan = true;';
+			f.appendChild(t);
+			document.body.insertBefore(f, document.body.firstChild);
+		});
+		const ran = await page.evaluate(() => [window.inlineRan, window.fragmentRan]);
+		check(label + 'inline <script> added with appendChild() and in a fragment ' + (emulation ? 'run (nonce)' : 'blocked (no nonce, no strict-dynamic in the policy)'), ran[0] === emulation && ran[1] === emulation, JSON.stringify(ran));
+		const written = await page.evaluate(() => window.nunilWriteScriptNonce('<script>var x = 1;</script>'));
+		check(label + '<script> written with document.write() ' + (emulation ? 'with' : 'without') + ' the nonce (nonce_document_write ' + (emulation ? '1' : '0') + ')', emulation === / nonce="/.test(written), written);
+		await page.close();
+	}
+}
+
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
@@ -389,6 +428,7 @@ async function fixStyleHash(browser, base, name) {
 		await inlineStyles(browser, base, 'inline-styles-sha256');
 		await fixStyle(browser, base, 'fix-style');
 		await fixStyleHash(browser, base, 'fix-style-sha256');
+		await scriptsAddedByScripts(browser, base, 'fix-style');
 	} finally {
 		await browser.close();
 		server.close();
