@@ -5,7 +5,9 @@
  * for the scripts. The browsers that support 'strict-dynamic' (CSP3) allow the <script> added
  * by allowed scripts without a nonce; the browsers that support only CSP2 (as Safari before
  * 15.4) ignore 'strict-dynamic' and need the nonce: this script gives it to the <script>
- * added with appendChild() and insertBefore() (alone, in a fragment or in an element), the
+ * added with appendChild(), insertBefore(), append(), prepend(), before(), after(),
+ * replaceWith(), replaceChildren(), replaceChild() and insertAdjacentElement() (alone, in a
+ * fragment or in an element), the
  * external ones with nonces for external scripts (data-nunil-script-src="nonce"), the inline
  * ones with nonces for inline scripts (data-nunil-inline="nonce"). In the other browsers it
  * changes nothing. Not to the <script> written with document.write(), which 'strict-dynamic'
@@ -72,4 +74,39 @@
     handle(arguments[0]);
     return nativeInsertBefore.apply(this, arguments);
   };
+
+  /**
+   * The other methods that insert nodes: the nodes among their arguments.
+   *
+   * @param {Object} proto
+   * @param {string} name
+   * @param {function(Array): Array} inserted
+   */
+  function wrap(proto, name, inserted) {
+    const native = proto && proto[name];
+    if (typeof native !== "function") {
+      return;
+    }
+    proto[name] = function() {
+      inserted(Array.from(arguments)).forEach(handle);
+      return native.apply(this, arguments);
+    };
+  }
+  const all = function(args) {
+    return args;
+  };
+  ["append", "prepend", "replaceChildren", "before", "after", "replaceWith"].forEach(function(name) {
+    wrap(Element.prototype, name, all);
+  });
+  ["before", "after", "replaceWith"].forEach(function(name) {
+    if (typeof CharacterData !== "undefined") {
+      wrap(CharacterData.prototype, name, all);
+    }
+  });
+  wrap(Node.prototype, "replaceChild", function(args) {
+    return args.slice(0, 1);
+  });
+  wrap(Element.prototype, "insertAdjacentElement", function(args) {
+    return args.slice(1, 2);
+  });
 })();

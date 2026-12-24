@@ -378,6 +378,88 @@ async function fixStyleHash(browser, base, name) {
 	}
 }
 
+/**
+ * Inserts with each method a <style> (and an element with a style attribute) and returns the
+ * colors: the methods other than appendChild() and insertBefore().
+ */
+async function insertionMethods(page) {
+	return page.evaluate(() => {
+		const methods = {
+			append: (st, el) => { document.head.append(st); document.body.append(el); },
+			prepend: (st, el) => { document.head.prepend(st); document.body.prepend(el); },
+			before: (st, el) => { document.head.firstElementChild.before(st); document.body.firstElementChild.before(el); },
+			after: (st, el) => { document.head.lastElementChild.after(st); document.body.lastElementChild.after(el); },
+			replaceWith: (st, el) => {
+				const a = document.createElement('i');
+				document.head.appendChild(a);
+				a.replaceWith(st);
+				const b = document.createElement('i');
+				document.body.appendChild(b);
+				b.replaceWith(el);
+			},
+			replaceChildren: (st, el) => {
+				const box = document.createElement('div');
+				document.body.appendChild(box);
+				box.replaceChildren(st, el);
+			},
+			replaceChild: (st, el) => {
+				const a = document.createElement('i');
+				document.head.appendChild(a);
+				document.head.replaceChild(st, a);
+				const b = document.createElement('i');
+				document.body.appendChild(b);
+				document.body.replaceChild(el, b);
+			},
+			insertAdjacentElement: (st, el) => { document.head.insertAdjacentElement('beforeend', st); document.body.insertAdjacentElement('beforeend', el); },
+			textBefore: (st, el) => {
+				const t = document.createTextNode('');
+				document.body.appendChild(t);
+				t.before(st, el);
+			},
+		};
+		const result = {};
+		let n = 0;
+		for (const [name, insert] of Object.entries(methods)) {
+			n++;
+			const st = document.createElement('style');
+			st.textContent = '#m' + n + ' { color: rgb(' + n + ', 50, 60); }';
+			const el = document.createElement('p');
+			el.id = 'm' + n;
+			const at = document.createElement('p');
+			at.id = 'a' + n;
+			at.setAttribute('style', 'color: rgb(' + n + ', 70, 80)');
+			const wrapper = document.createElement('div');
+			wrapper.appendChild(el);
+			wrapper.appendChild(at);
+			insert(st, wrapper);
+			result[name] = [getComputedStyle(el).color === 'rgb(' + n + ', 50, 60)', getComputedStyle(at).color === 'rgb(' + n + ', 70, 80)'];
+		}
+		const css = document.createElement('style');
+		document.head.appendChild(css);
+		css.append('#m1 { background-color: rgb(9, 9, 9); }');
+		result['append() of text to a <style>'] = [getComputedStyle(document.getElementById('m1')).backgroundColor === 'rgb(9, 9, 9)', true];
+		return result;
+	});
+}
+
+async function otherInsertionMethods(browser, base, name) {
+	console.log('\n' + name + ' (other insertion methods)');
+	const page = await browser.newPage();
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await page.addInitScript(init);
+	await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	const before = await page.evaluate(() => window.V.length);
+	const result = await insertionMethods(page);
+	for (const [method, ok] of Object.entries(result)) {
+		check(name + ': ' + method + '(): <style> applied, style attribute applied', ok[0] && ok[1], JSON.stringify(ok));
+	}
+	const V = await page.evaluate((n) => window.V.slice(n), before);
+	check(name + ': no violations from the other insertion methods', 0 === V.length, JSON.stringify(V));
+	check(name + ': no errors', 0 === errors.length, JSON.stringify(errors));
+	await page.close();
+}
+
 async function scriptsAddedByScripts(browser, base, name) {
 	console.log('\n' + name + ' (scripts added by scripts)');
 	for (const emulation of [false, true]) {
@@ -408,9 +490,13 @@ async function scriptsAddedByScripts(browser, base, name) {
 			t.textContent = 'window.fragmentRan = true;';
 			f.appendChild(t);
 			document.body.insertBefore(f, document.body.firstChild);
+			window.appendRan = false;
+			const a = document.createElement('script');
+			a.textContent = 'window.appendRan = true;';
+			document.head.append(a);
 		});
-		const ran = await page.evaluate(() => [window.inlineRan, window.fragmentRan]);
-		check(label + 'inline <script> added with appendChild() and in a fragment ' + (emulation ? 'run (nonce)' : 'blocked (no nonce, no strict-dynamic in the policy)'), ran[0] === emulation && ran[1] === emulation, JSON.stringify(ran));
+		const ran = await page.evaluate(() => [window.inlineRan, window.fragmentRan, window.appendRan]);
+		check(label + 'inline <script> added with appendChild(), in a fragment and with append() ' + (emulation ? 'run (nonce)' : 'blocked (no nonce, no strict-dynamic in the policy)'), ran.every((r) => r === emulation), JSON.stringify(ran));
 		const written = await page.evaluate(() => window.nunilWriteScriptNonce('<script>var x = 1;</script>'));
 		check(label + '<script> written with document.write() ' + (emulation ? 'with' : 'without') + ' the nonce (nonce_document_write ' + (emulation ? '1' : '0') + ')', emulation === / nonce="/.test(written), written);
 		await page.close();
@@ -429,6 +515,8 @@ async function scriptsAddedByScripts(browser, base, name) {
 		await fixStyle(browser, base, 'fix-style');
 		await fixStyleHash(browser, base, 'fix-style-sha256');
 		await scriptsAddedByScripts(browser, base, 'fix-style');
+		await otherInsertionMethods(browser, base, 'fix-style');
+		await otherInsertionMethods(browser, base, 'fix-style-sha256');
 	} finally {
 		await browser.close();
 		server.close();

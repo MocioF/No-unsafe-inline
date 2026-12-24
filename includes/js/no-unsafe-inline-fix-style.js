@@ -14,6 +14,8 @@
  * no-unsafe-inline-strict-dynamic.js (option emulate_strict-dynamic).
  *
  * Overriden methods ("direct" injection sinks)
+ *  - Element.append(), prepend(), before(), after(), replaceWith(), replaceChildren(),
+ *    insertAdjacentElement(); CharacterData before(), after(), replaceWith(); Node.replaceChild()
  *  - Document.parseHTMLUnsafe()
  *  - Document.write()
  *  - Document.writeln()
@@ -208,13 +210,14 @@ const nunilStyleNonce = nunilGetStyleNonce();
  * document. This gives the styles added by the scripts the same trust as in nonce mode, where
  * they receive the nonce.
  *
- * Converted: the <style> not yet in the document when inserted with appendChild() or
- * insertBefore() (alone or in a fragment or element), those in the HTML given to innerHTML,
- * outerHTML, insertAdjacentHTML(), document.write() and parseHTMLUnsafe(), and the text set
- * by scripts with textContent, innerText, innerHTML or appendChild() of a text node on a
- * <style>. Never a <style> of the page moved by a script: it is allowed by its hash or not.
- * Not covered: append(), prepend(), before(), after(), replaceWith(), replaceChildren(), and
- * @import rules in browsers without constructed stylesheets.
+ * Converted: the <style> not yet in the document when inserted with appendChild(),
+ * insertBefore() or the other methods of nunilWrapInsertion() (alone or in a fragment or
+ * element), those in the HTML given to innerHTML, outerHTML, insertAdjacentHTML(),
+ * document.write() and parseHTMLUnsafe(), and the text set by scripts with textContent,
+ * innerText, innerHTML, append()/prepend()/replaceChildren() or appendChild() of a text node
+ * on a <style>. Never a <style> of the page moved by a script: it is allowed by its hash or
+ * not. Not covered: the <style> added in a shadow root, and @import rules in browsers without
+ * constructed stylesheets.
  */
 
 /**
@@ -576,6 +579,74 @@ Element.prototype.insertBefore = function() {
   nunilParseArgToStyle("data-style-nunil-ac");
   return child;
 };
+
+/**
+ * The other methods that insert nodes (since 1.4.0)
+ *
+ * append(), prepend(), before(), after(), replaceWith(), replaceChildren() (Element, and
+ * before(), after(), replaceWith() of the text nodes), replaceChild() (Node) and
+ * insertAdjacentElement() (Element) insert nodes as appendChild() and insertBefore(): until
+ * 1.4.0 the <style>, <link>, style attributes and <script> inserted with them were not
+ * handled (blocked, or the style not applied). The strings passed to append() & co. become
+ * text nodes: on a <style> converted through CSSOM they are its CSS.
+ *
+ * @param {Object} proto The prototype.
+ * @param {string} name The method.
+ * @param {function(Array): Array} inserted The nodes inserted, from the arguments.
+ * @param {string} [text] How the text given to a <style> is added: "append", "prepend" or "replace".
+ */
+function nunilWrapInsertion(proto, name, inserted, text) {
+  const native = proto && proto[name];
+  if (typeof native !== "function") {
+    return;
+  }
+  proto[name] = function() {
+    const args = Array.from(arguments);
+    if (text && nunilIsConvertibleStyle(this) && args.length > 0 && args.every(function(arg) {
+        return typeof arg === "string" || arg instanceof Text;
+      })) {
+      const added = args.map(function(arg) {
+        return typeof arg === "string" ? arg : arg.data;
+      }).join("");
+      const current = nunilStyleCss.has(this) ? nunilStyleCss.get(this) : nunilNativeTextContent.get.call(this);
+      nunilSetStyleText(this, "replace" === text ? added : ("prepend" === text ? added + current : current + added));
+      return undefined;
+    }
+    const nodes = inserted(args).filter(function(node) {
+      return node instanceof Node;
+    });
+    nodes.forEach(function(node) {
+      nunilNodeFunction.call(this, node);
+      nunilApplyDataStyle(node);
+      nunilCollectStyles(node);
+    }, this);
+    const result = native.apply(this, args);
+    nodes.forEach(nunilRenderStyles);
+    nunilParseArgToStyle("data-style-nunil-ac");
+    return result;
+  };
+}
+
+(function() {
+  const all = function(args) {
+    return args;
+  };
+  ["append", "prepend", "replaceChildren"].forEach(function(name) {
+    nunilWrapInsertion(Element.prototype, name, all, "replaceChildren" === name ? "replace" : name);
+  });
+  ["before", "after", "replaceWith"].forEach(function(name) {
+    nunilWrapInsertion(Element.prototype, name, all);
+    if (typeof CharacterData !== "undefined") {
+      nunilWrapInsertion(CharacterData.prototype, name, all);
+    }
+  });
+  nunilWrapInsertion(Node.prototype, "replaceChild", function(args) {
+    return args.slice(0, 1);
+  });
+  nunilWrapInsertion(Element.prototype, "insertAdjacentElement", function(args) {
+    return args.slice(1, 2);
+  });
+})();
 
 /**
  * Store a reference to the native parseHTMLUnsafe method
