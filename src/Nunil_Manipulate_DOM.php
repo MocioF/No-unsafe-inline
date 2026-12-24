@@ -303,7 +303,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $learn_in_page = null;
 
 	/**
-	 * Key of the first row of external_rows, by directive and src_attrib
+	 * Key of the row of external_rows used for each directive and src_attrib
+	 *
+	 * See external_row_rank().
 	 *
 	 * @since 1.4.0
 	 * @access private
@@ -1001,6 +1003,30 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
+	 * Rank of a whitelisted row of the external sources with the same directive and URL
+	 *
+	 * The same URL can have a row captured in the pages (tag script, link…) and one added by
+	 * the violation reports (tag v-capt, without hashes). Until 1.4.0 the index kept the first
+	 * row read from the database, in no given order: with the v-capt row the <script> of the
+	 * page got no integrity and, in hash mode, its hashes were not in the policy. A row
+	 * captured in the pages comes before a v-capt row, a row with hashes before one without;
+	 * with the same rank the first row is kept.
+	 *
+	 * @since 1.4.0
+	 * @param object $row A row of external_rows.
+	 * @return int
+	 */
+	private static function external_row_rank( $row ): int {
+		$rank = ( isset( $row->tagname ) && 'v-capt' === $row->tagname ) ? 0 : 2;
+		foreach ( array( 'sha256', 'sha384', 'sha512' ) as $algo ) {
+			if ( isset( $row->$algo ) && is_string( $row->$algo ) && '' !== $row->$algo ) {
+				return $rank + 1;
+			}
+		}
+		return $rank;
+	}
+
+	/**
 	 * Check if a resource is in external whitelist for a directive
 	 *
 	 * @since 1.0.0
@@ -1036,7 +1062,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 						continue;
 					}
 					$key = $obj->directive . "\0" . $obj->src_attrib;
-					if ( ! isset( $this->external_index[ $key ] ) ) {
+					if ( ! isset( $this->external_index[ $key ] ) || self::external_row_rank( $obj ) > self::external_row_rank( $ext_wlist[ $this->external_index[ $key ] ] ) ) {
 						$this->external_index[ $key ] = $index;
 					}
 				}

@@ -65,7 +65,6 @@ const nunilLinkReg = /<link((?:[\s/][^<>]*)?)>/gim;
 const nunilStyleAttrReg = /(\s)style\s*=/gim;
 const nunilNonceReg = /\s*nonce\s*=\s*((?:'|")(.+?)(?:'|"))/sim;
 const nunilSrcReg = /\s*src\s*=\s*((?:'|")(.+?)(?:'|"))/sim;
-const nunilStylesheetReg = /stylesheet/sim;
 
 /**
  * Store a reference to the native setAttribute method
@@ -124,19 +123,6 @@ const nunilScriptNonce = nunilGetScriptNonce();
  */
 const nunilStyleNonce = nunilGetStyleNonce();
 
-/**
- * True if integrity is used for <link> tags.
- *
- * @type {boolean}
- */
-const nunilUseLinkIntegrity = nunilCheckLinkIntegrity();
-
-/**
- * True if integrity is used for <script> tags.
- *
- * @type {boolean}
- */
-const nunilUseScriptIntegrity = nunilCheckScriptIntegrity();
 
 /**
  * Manipulates arguments of Node: appendChild() method
@@ -145,23 +131,13 @@ const nunilUseScriptIntegrity = nunilCheckScriptIntegrity();
 function nunilNodeFunction() {
   // These should be non-"parser-inserted" script elements and should work without a nonce
   // when strict-dynamic is set in script-src (or default-src)
-  const handleScriptElement = async (element) => {
+  const handleScriptElement = (element) => {
     if (nunilUseExternalScriptNonce && nunilScriptNonce && element.hasAttribute("src")) {
       element.setAttribute("nonce", nunilScriptNonce);
     }
     if (nunilCheckInlineScriptNonce() && nunilScriptNonce && !(element.hasAttribute("src"))) {
       element.setAttribute("nonce", nunilScriptNonce);
     }
-    if (element.hasAttribute("src") && nunilUseScriptIntegrity) {
-      try {
-        let scriptChild;
-        scriptChild = await nunilRemoteDigest(element);
-        return scriptChild;
-      } catch (error) {
-        console.log(error);
-      }
-    };
-    // here returns only if not returned in the try/catch block
     return element;
   }
 
@@ -185,20 +161,6 @@ function nunilNodeFunction() {
       }
     });
 
-    if (nunilUseScriptIntegrity) {
-      nodeList.forEach(async (currentValue) => {
-        if (currentValue.hasAttribute("src")) {
-          try {
-            let scriptChild;
-            scriptChild = await nunilRemoteDigest(currentValue);
-            return scriptChild;
-          } catch (error) {
-            console.log(error);
-          }
-        }
-      });
-    }
-
     if (nunilCheckStyleNonce() && nunilStyleNonce) {
       nodeList = fragment.querySelectorAll("style");
       nodeList.forEach((currentValue) => {
@@ -211,23 +173,9 @@ function nunilNodeFunction() {
         currentValue.setAttribute("nonce", nunilStyleNonce);
       });
     }
-    if (nunilUseLinkIntegrity) {
-      nodeList = fragment.querySelectorAll("link");
-      nodeList.forEach(async (currentValue) => {
-        if (currentValue.hasAttribute("href")) {
-          try {
-            let linkChild;
-            linkChild = await nunilRemoteDigest(currentValue);
-            return linkChild;
-          } catch (error) {
-            console.error("Error processing link integrity:", error);
-          }
-        }
-      });
-    }
   };
 
-  const handleElement = async (element) => {
+  const handleElement = (element) => {
     if (element.getAttribute("style")) {
       let style = element.getAttribute("style");
       element.removeAttribute("style");
@@ -245,15 +193,6 @@ function nunilNodeFunction() {
     if (element.nodeName === "LINK") {
       if (nunilCheckLinkNonce() && nunilStyleNonce && !element.hasAttribute("nonce")) {
         element.setAttribute("nonce", nunilStyleNonce);
-      }
-      if (nunilUseLinkIntegrity) {
-        try {
-          let scriptChild;
-          scriptChild = await nunilRemoteDigest(element);
-          return scriptChild;
-        } catch (error) {
-          console.log(error);
-        }
       }
       return element;
     }
@@ -516,36 +455,6 @@ function nunilGetStyleNonce() {
 }
 
 /**
- * Check if integrity is used for <link> tags
- *
- * @returns {boolean}
- */
-function nunilCheckLinkIntegrity() {
-  var nunilCss;
-  if (document.getElementById("no-unsafe-inline-css")) { // only in admin pages
-    nunilCss = document.getElementById("no-unsafe-inline-css");
-  } else {
-    nunilCss = document.querySelector("link");
-  }
-  if (nunilCss && nunilCss.hasAttribute("integrity")) {
-    return true;
-  }
-  return false;
-}
-
-/**
- * Check if integrity is used for <script> tags
- *
- * @returns {boolean}
- */
-function nunilCheckScriptIntegrity() {
-  if (document.currentScript.hasAttribute("integrity")) {
-    return true;
-  }
-  return false;
-}
-
-/**
  * Check if nonce is used for external <script>
  *
  * @returns {boolean}
@@ -699,95 +608,16 @@ function nunilMaybeSetScriptNonce(html) {
 }
 
 /**
- * Calculates a base64 sha256 hash of message
- *
- * @async
- * @param {String} message
- * @returns {Promise}
- */
-async function nunilDigestMessage(message) {
-  const encoder = new TextEncoder();
-  const msgUint8 = encoder.encode(message); // encode as (utf-8) Uint8Array
-  const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgUint8);
-  const hashB64 = btoa(String.fromCharCode(...new Uint8Array(hashBuffer)));
-  return hashB64;
-}
-
-/**
- * Fetch a remote resource
- *
- * @async
- * @param {String} url
- * @returns {Promise} resolves to string
- */
-async function nunilRemoteFetch(url) {
-  let response = await fetch(url);
-  let text = await response.text(); // read response body as text
-  return text;
-}
-
-/**
- * Adds integrity hash to appended Child Node
- *
- * @async
- * @param {Node} node
- * @returns {Promise} Resolves to node.
- */
-async function nunilRemoteDigest(node) {
-  if (node.tagName === "SCRIPT") {
-    if (node.src) {
-      let url = node.src;
-      try {
-        let responseText = await nunilRemoteFetch(url);
-        //console.log(responseText );
-        let sha256 = await nunilDigestMessage(responseText);
-        //console.log(sha256);
-        node.setAttribute("integrity", "sha256-" + sha256);
-        node.setAttribute("crossorigin", "anonymous");
-        return node;
-      } catch (e) {
-        console.log(e);
-        throw e;
-      }
-    } else {
-      try {
-        let sha256 = await nunilDigestMessage(node.innerText);
-        node.setAttribute("integrity", "sha256-" + sha256);
-        node.setAttribute("crossorigin", "anonymous");
-        return node;
-      } catch (e) {
-        console.log(e);
-        throw e;
-      }
-    }
-  } else {
-    if (node.tagName === "LINK") {
-      if (node.href && node.rel && nunilStylesheetReg.test(node.rel)) {
-        let url = node.href;
-        try {
-          let responseText = await nunilRemoteFetch(url);
-          let sha256 = await nunilDigestMessage(responseText);
-          node.setAttribute("integrity", "sha256-" + sha256);
-          node.setAttribute("crossorigin", "anonymous");
-          return node;
-        } catch (e) {
-          console.log(e);
-          throw e;
-        }
-      }
-    }
-  }
-}
-
-/**
  * Function used in injection sinks overriders.
  *
- * No integrity attribute is added to the <script> and <link> in the HTML: it would need
- * to fetch the resource, while the HTML has to be returned at once. Until 1.3.x
- * nunilMaybeSetScriptIntegrity() and nunilMaybeSetLinkIntegrity() passed an async
+ * No integrity attribute is added to the <script> and <link> added by the scripts. Until
+ * 1.3.x nunilMaybeSetScriptIntegrity() and nunilMaybeSetLinkIntegrity() passed an async
  * function to String.replace(), which wrote "[object Promise]" in place of every <script>
- * and stylesheet <link> of the HTML. Elements inserted with appendChild() and
- * insertBefore() still receive it (nunilRemoteDigest()).
+ * and stylesheet <link> of the HTML. Until 1.4.0 nunilRemoteDigest() downloaded again the
+ * scripts and stylesheets inserted with appendChild() and insertBefore() and set the hash
+ * of what it received as their integrity, after the insertion: the browser had already
+ * started the request, so the attribute had no effect (with a hash in the policy the script
+ * was blocked anyway), and a hash computed in the page on the downloaded file checks nothing.
  *
  * @param {string} replaced
  * @returns string

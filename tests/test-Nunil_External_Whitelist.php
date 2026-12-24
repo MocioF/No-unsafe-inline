@@ -255,4 +255,45 @@ final class Nunil_External_WhitelistTest extends \WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'integrity', $tag, 'API that does not support SRI' );
 		$this->assertStringNotContainsString( self::SHA256, $this->csp );
 	}
+
+	/**
+	 * The same URL with a row of the reports (v-capt, without hashes) and a row of the pages.
+	 *
+	 * @return array<string, array{bool}>
+	 */
+	public function report_row_first(): array {
+		return array(
+			'report row read first' => array( true ),
+			'page row read first'   => array( false ),
+		);
+	}
+
+	/**
+	 * The row of the page, with its hashes, is used whatever the order of the rows.
+	 *
+	 * @dataProvider report_row_first
+	 * @param bool $report_first True to insert the v-capt row first.
+	 * @return void
+	 */
+	public function test_the_row_of_the_page_is_preferred_to_the_report_row( bool $report_first ): void {
+		self::hash_mode();
+		if ( $report_first ) {
+			self::external( 'script-src', 'v-capt', 'https://cdn.example.com/x.js', false );
+			self::external( 'script-src', 'script', 'https://cdn.example.com/x.js' );
+		} else {
+			self::external( 'script-src', 'script', 'https://cdn.example.com/x.js' );
+			self::external( 'script-src', 'v-capt', 'https://cdn.example.com/x.js', false );
+		}
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
+		$this->assertStringContainsString( 'integrity="sha256-' . self::SHA256 . '"', $tag );
+		$this->assertStringContainsString( "'sha256-" . self::SHA256 . "'", $this->csp );
+	}
+
+	public function test_a_row_with_hashes_is_preferred(): void {
+		self::hash_mode();
+		self::external( 'script-src', 'script', 'https://cdn.example.com/x.js', false );
+		self::external( 'script-src', 'script', 'https://cdn.example.com/x.js' );
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
+		$this->assertStringContainsString( 'integrity="sha256-' . self::SHA256 . '"', $tag );
+	}
 }

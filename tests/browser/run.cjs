@@ -12,6 +12,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { chromium } = require('playwright');
 
 const OUT = path.join(__dirname, 'out');
@@ -240,6 +241,32 @@ async function fixStyle(browser, base, name) {
 	const V = await page.evaluate(() => window.V.slice());
 	check('only the <style> not whitelisted is blocked', V.length === 1 && V[0].startsWith('style-src'), JSON.stringify(V));
 	await page.close();
+
+	// With SRI (integrity on the <script> of fix-style.js), a script added with appendChild() is
+	// requested once and receives no integrity. Until 1.4.0 nunilRemoteDigest() downloaded it again
+	// and set the hash after the insertion, when the browser had already started the request.
+	const sri = await browser.newPage();
+	const js = fs.readFileSync(path.join(JS, 'no-unsafe-inline-fix-style.js'));
+	const integrity = 'sha256-' + crypto.createHash('sha256').update(js).digest('base64');
+	await sri.route('**/' + name + '.html', async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace(' src="/js/no-unsafe-inline-fix-style.js"', ' integrity="' + integrity + '" src="/js/no-unsafe-inline-fix-style.js"');
+		await route.fulfill({ response, body });
+	});
+	let libRequests = 0;
+	sri.on('request', (request) => { if (request.url().includes('/static/lib.js')) { libRequests++; } });
+	await sri.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	const sriActive = await sri.evaluate(() => null !== document.querySelector('script[integrity][src*="fix-style"]') && typeof nativeAppendChild === 'function');
+	await sri.evaluate(() => {
+		const s = document.createElement('script');
+		s.id = 'added-lib';
+		s.src = '/static/lib.js';
+		document.head.appendChild(s);
+	});
+	await sri.waitForTimeout(300);
+	const added = await sri.evaluate(() => document.getElementById('added-lib').getAttribute('integrity'));
+	check('SRI: script added with appendChild() requested once, no integrity set afterwards', sriActive && 1 === libRequests && null === added, 'fix-style.js with integrity: ' + sriActive + ', requests: ' + libRequests + ', integrity: ' + added);
+	await sri.close();
 }
 
 (async () => {
