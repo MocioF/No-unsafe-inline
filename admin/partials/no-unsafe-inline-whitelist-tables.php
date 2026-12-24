@@ -113,6 +113,9 @@ printf( '<input type="hidden" name="order" value="%s" />', esc_html( strval( $nu
  */
 $no_unsafe_inline_sources_obj = $this->show_table;
 $no_unsafe_inline_sources_obj->prepare_items();
+if ( method_exists( $no_unsafe_inline_sources_obj, 'print_notices' ) ) {
+	$no_unsafe_inline_sources_obj->print_notices();
+}
 
 switch ( $nunil_tab ) {
 	case 'external':

@@ -188,14 +188,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 					wp_die( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
 				}
 				if ( isset( $_GET['script_id'] ) ) {
-					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
-					try {
-						$sri = new Nunil_SRI();
-						$sri->put_hashes_in_db( $script_id, false );
-						$changed = true;
-					} catch ( Nunil_Exception $ex ) {
-						$ex->logexception();
-					}
+					$changed = $this->hash_rows( Utils::sanitize_text( $_GET['script_id'], false ), false );
 				}
 				break;
 
@@ -203,13 +196,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 				if ( isset( $_POST['ext-select'] ) ) {
 					$selected = map_deep( wp_unslash( $_POST['ext-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
-						try {
-							$sri = new Nunil_SRI();
-							$sri->put_hashes_in_db( $selected, false );
-							$changed = true;
-						} catch ( Nunil_Exception $ex ) {
-							$ex->logexception();
-						}
+						$changed = $this->hash_rows( $selected, false );
 					}
 				}
 				break;
@@ -219,14 +206,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 					wp_die( esc_html__( 'Nope! Security check failed!', 'no-unsafe-inline' ) );
 				}
 				if ( isset( $_GET['script_id'] ) ) {
-					$script_id = Utils::sanitize_text( $_GET['script_id'], false );
-					try {
-						$sri = new Nunil_SRI();
-						$sri->put_hashes_in_db( $script_id, true );
-						$changed = true;
-					} catch ( Nunil_Exception $ex ) {
-						$ex->logexception();
-					}
+					$changed = $this->hash_rows( Utils::sanitize_text( $_GET['script_id'], false ), true );
 				}
 				break;
 
@@ -234,13 +214,7 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 				if ( isset( $_POST['ext-select'] ) ) {
 					$selected = map_deep( wp_unslash( $_POST['ext-select'] ), 'sanitize_text_field' );
 					if ( is_array( $selected ) && Utils::is_array_of_integer_strings( $selected ) ) {
-						try {
-							$sri = new Nunil_SRI();
-							$sri->put_hashes_in_db( $selected, true );
-							$changed = true;
-						} catch ( Nunil_Exception $ex ) {
-							$ex->logexception();
-						}
+						$changed = $this->hash_rows( $selected, true );
 					}
 				}
 				break;
@@ -253,6 +227,75 @@ class No_Unsafe_Inline_External_List extends \WP_List_Table {
 		}
 	}
 
+
+	/**
+	 * Notices of the actions of the table, printed above it
+	 *
+	 * @since 1.4.0
+	 * @var array<string>
+	 */
+	private $notices = array();
+
+	/**
+	 * Hash/Rehash of rows, with a notice of the outcome
+	 *
+	 * Until 1.4.0 the outcome was only in the log: a row that could not be fetched stopped the
+	 * next ones without any message.
+	 *
+	 * @since 1.4.0
+	 * @param string|array<string> $ids       The IDs.
+	 * @param bool                 $overwrite True for Rehash.
+	 * @return bool True if some row was hashed.
+	 */
+	private function hash_rows( $ids, bool $overwrite ): bool {
+		$sri = new Nunil_SRI();
+		try {
+			$sri->put_hashes_in_db( $ids, $overwrite );
+		} catch ( Nunil_Exception $ex ) {
+			$ex->logexception();
+		}
+		$result  = $sri->last_result();
+		$message = sprintf(
+			// translators: %d is a number of resources.
+			esc_html( _n( 'Hashes computed for %d resource.', 'Hashes computed for %d resources.', $result['done'], 'no-unsafe-inline' ) ),
+			$result['done']
+		);
+		if ( $result['skipped'] > 0 ) {
+			$message .= ' ' . sprintf(
+				// translators: %d is a number of resources.
+				esc_html( _n( '%d resource skipped: its hashes are not used.', '%d resources skipped: their hashes are not used.', $result['skipped'], 'no-unsafe-inline' ) ),
+				$result['skipped']
+			);
+		}
+		$type = 'success';
+		if ( array() !== $result['failed'] ) {
+			$type     = 'error';
+			$message .= ' ' . sprintf(
+				// translators: %d is a number of resources.
+				esc_html( _n( 'Not computed for %d resource:', 'Not computed for %d resources:', count( $result['failed'] ), 'no-unsafe-inline' ) ),
+				count( $result['failed'] )
+			) . '</p><ul>';
+			foreach ( $result['failed'] as $id => $error ) {
+				// The messages of Nunil_SRI are already escaped.
+				$message .= '<li>ID ' . intval( $id ) . ': ' . wp_kses( $error, array() ) . '</li>';
+			}
+			$message .= '</ul><p>';
+		}
+		$this->notices[] = '<div class="notice notice-' . $type . ' is-dismissible"><p>' . $message . '</p></div>';
+		return $result['done'] > 0;
+	}
+
+	/**
+	 * Prints the notices of the actions of the table
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function print_notices(): void {
+		foreach ( $this->notices as $notice ) {
+			echo $notice; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hash_rows().
+		}
+	}
 
 	/**
 	 * Render the src_attrib column

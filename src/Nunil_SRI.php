@@ -108,7 +108,34 @@ class Nunil_SRI {
 	}
 
 	/**
+	 * The outcome of the last call of put_hashes_in_db()
+	 *
+	 * @since 1.4.0
+	 * @var array{done: int, skipped: int, failed: array<int, string>}
+	 */
+	private $last_result = array(
+		'done'    => 0,
+		'skipped' => 0,
+		'failed'  => array(),
+	);
+
+	/**
+	 * The outcome of the last call of put_hashes_in_db()
+	 *
+	 * @since 1.4.0
+	 * @return array{done: int, skipped: int, failed: array<int, string>} Rows hashed, rows skipped (hashes not used), rows not hashed with the reason, by ID.
+	 */
+	public function last_result(): array {
+		return $this->last_result;
+	}
+
+	/**
 	 * Insert calculated hashes in database
+	 *
+	 * Until 1.4.0 the first row that could not be fetched stopped the others (the bulk actions
+	 * Hash and Rehash seemed to work only on some rows), and the whitelist inherited by a row
+	 * was written also on the next rows of the same call. Now every row is processed on its
+	 * own; at the end an exception reports the rows not hashed (the original one, if only one).
 	 *
 	 * @since 1.0.0
 	 * @param string|int|array<string|int> $id The id of the _external_script record.
@@ -118,80 +145,102 @@ class Nunil_SRI {
 	 * @return bool
 	 */
 	public function put_hashes_in_db( $id, $overwrite = false ): bool {
-		if ( ! is_array( $id ) ) {
-			$my_ids   = array();
-			$my_ids[] = $id;
-		} else {
-			$my_ids = $id;
-		}
-		$returned = true;
-		foreach ( $my_ids as $id ) {
-
+		$my_ids            = is_array( $id ) ? $id : array( $id );
+		$returned          = true;
+		$this->last_result = array(
+			'done'    => 0,
+			'skipped' => 0,
+			'failed'  => array(),
+		);
+		$exceptions        = array();
+		foreach ( $my_ids as $one_id ) {
 			// $wpdb->get_var always return a string.
-			$id = intval( $id );
-
-			$data = DB::get_ext_hashes_from_id( $id );
-
-			/*
-			 * Only the resources whose hashes are used (scripts and stylesheets of the page, workers),
-			 * as the single Hash/Rehash actions of the table: until 1.3.x the bulk actions hashed
-			 * also the other rows (images, v-capt), and the table did not show those hashes.
-			 */
-			if ( ! is_null( $data ) && ! Utils::is_resource_hash_needed( Utils::safe_strval( $data->directive ), Utils::safe_strval( $data->tagname ) ) ) {
+			$one_id = intval( $one_id );
+			try {
+				$outcome = $this->hash_row( $one_id, $overwrite );
+			} catch ( Nunil_Exception $ex ) {
+				$exceptions[]                           = $ex;
+				$this->last_result['failed'][ $one_id ] = $ex->getMessage();
 				continue;
 			}
-			if ( ! is_null( $data ) ) {
-				$response = $this->fetch_resource( Utils::safe_strval( $data->src_attrib ) );
-				$response = self::require_ok_status( $response );
-
-				if ( ! is_wp_error( $response ) ) {
-					$body = wp_remote_retrieve_body( $response );
-					if ( true === $overwrite ) {
-						$new_data = (object) array(
-							'sha256' => strval( Nunil_Capture::calculate_hash( 'sha256', $body, false ) ),
-							'sha384' => strval( Nunil_Capture::calculate_hash( 'sha384', $body, false ) ),
-							'sha512' => strval( Nunil_Capture::calculate_hash( 'sha512', $body, false ) ),
-						);
-					} else {
-						$new_data = (object) array(
-							'sha256' => ( is_null( $data->sha256 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha256', $body, false ) ) : $data->sha256,
-							'sha384' => ( is_null( $data->sha384 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha384', $body, false ) ) : $data->sha384,
-							'sha512' => ( is_null( $data->sha512 ) ) ? strval( Nunil_Capture::calculate_hash( 'sha512', $body, false ) ) : $data->sha512,
-						);
-					}
-
-					$whitelist = DB::get_ext_wl( $new_data, Utils::safe_strval( $data->directive ), $id );
-
-					$format = array( '%s', '%s', '%s' );
-
-					if ( 1 === $whitelist ) {
-						$new_data->whitelist = $whitelist;
-						array_push( $format, '%d' );
-					}
-
-					$new_data = (array) $new_data;
-					// Ensure $data is an array with string keys and string or int values.
-					foreach ( $new_data as $key => $value ) {
-						if ( is_string( $key ) && ( is_string( $value ) || is_int( $value ) ) ) {
-							$filtered_data[ $key ] = $value;
-						} else {
-							// translators: %d is the script ID in external table.
-							throw new Nunil_Exception( sprintf( esc_html__( 'Wrong data retrieved for external script with ID: %d', 'no-unsafe-inline' ), esc_html( strval( $id ) ) ), 2005, 2 );
-						}
-					}
-					if ( isset( $filtered_data ) ) {
-						DB::update_ext_hashes( $filtered_data, $id, $format );
-					} else {
-						$returned = false;
-					}
-				} else {
-					throw new Nunil_Exception( self::fetch_error_message( Utils::safe_strval( $data->src_attrib ), $response ), 2003, 2 );
-				}
+			if ( null === $outcome ) {
+				++$this->last_result['skipped'];
+			} elseif ( true === $outcome ) {
+				++$this->last_result['done'];
 			} else {
-				// translators: %s is the internal ID of the script.
-				throw new Nunil_Exception( sprintf( esc_html__( 'Unable to get hashes of script with ID: %s', 'no-unsafe-inline' ), esc_html( strval( $id ) ) ), 2004, 2 );
+				$returned = false;
 			}
 		}
+		if ( 1 === count( $exceptions ) ) {
+			throw $exceptions[0];
+		}
+		if ( count( $exceptions ) > 1 ) {
+			throw new Nunil_Exception(
+				sprintf(
+					// translators: %1$d is a number of resources, %2$s their errors.
+					esc_html__( 'Unable to hash %1$d resources: %2$s', 'no-unsafe-inline' ),
+					count( $exceptions ),
+					implode(
+						'; ',
+						array_map(
+							function ( $ex ) {
+								return $ex->getMessage();
+							},
+							$exceptions
+						)
+					)
+				),
+				2003,
+				2
+			);
+		}
 		return $returned;
+	}
+
+	/**
+	 * Computes and stores the hashes of one row
+	 *
+	 * @since 1.4.0
+	 * @param int  $id        The ID of the row.
+	 * @param bool $overwrite True to overwrite existing hashes.
+	 * @throws \NUNIL\Nunil_Exception Unable to fetch asset, or Unable to get hashes.
+	 * @return bool|null True if stored, false if not, null if the hashes of the row are not used.
+	 */
+	private function hash_row( int $id, bool $overwrite ): ?bool {
+		$data = DB::get_ext_hashes_from_id( $id );
+		if ( is_null( $data ) ) {
+			// translators: %s is the internal ID of the script.
+			throw new Nunil_Exception( sprintf( esc_html__( 'Unable to get hashes of script with ID: %s', 'no-unsafe-inline' ), esc_html( strval( $id ) ) ), 2004, 2 );
+		}
+
+		/*
+		 * Only the resources whose hashes are used (scripts and stylesheets of the page, workers,
+		 * scripts added by scripts), as the single Hash/Rehash actions of the table: until 1.3.x
+		 * the bulk actions hashed also the other rows (images), and the table did not show those
+		 * hashes.
+		 */
+		if ( ! Utils::is_resource_hash_needed( Utils::safe_strval( $data->directive ), Utils::safe_strval( $data->tagname ) ) ) {
+			return null;
+		}
+
+		$response = self::require_ok_status( $this->fetch_resource( Utils::safe_strval( $data->src_attrib ) ) );
+		if ( is_wp_error( $response ) ) {
+			throw new Nunil_Exception( self::fetch_error_message( Utils::safe_strval( $data->src_attrib ), $response ), 2003, 2 );
+		}
+
+		$body     = wp_remote_retrieve_body( $response );
+		$new_data = array();
+		foreach ( array( 'sha256', 'sha384', 'sha512' ) as $algo ) {
+			$new_data[ $algo ] = ( true === $overwrite || is_null( $data->$algo ) ) ? strval( Nunil_Capture::calculate_hash( $algo, $body, false ) ) : Utils::safe_strval( $data->$algo );
+		}
+		$format = array( '%s', '%s', '%s' );
+
+		// The data and the formats of this row only: until 1.4.0 the inherited whitelist stayed for the next rows.
+		if ( 1 === DB::get_ext_wl( (object) $new_data, Utils::safe_strval( $data->directive ), $id ) ) {
+			$new_data['whitelist'] = 1;
+			$format[]              = '%d';
+		}
+
+		return false !== DB::update_ext_hashes( $new_data, $id, $format );
 	}
 }
