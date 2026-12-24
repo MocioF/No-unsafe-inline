@@ -15,7 +15,7 @@ namespace Rubix\ML\Classifiers;
 
 use Rubix\ML\Classifiers\KNearestNeighbors;
 use Rubix\ML\Persisters\Filesystem;
-use Rubix\ML\Serializers\RBX;
+use Rubix\ML\Serializers\Nunil_RBX;
 use Rubix\ML\Serializers\Serializer;
 use Rubix\ML\Datasets\Labeled;
 use Rubix\ML\Kernels\Distance\Nunil_Hamming_Distance;
@@ -319,7 +319,7 @@ class Nunil_Knn_Trainer {
 	 */
 	public function save_trained() {
 		$this->train_classifier();
-		$this->serializer = new RBX();
+		$this->serializer = new Nunil_RBX();
 		try {
 			try {
 				$encoding = $this->serializer->serialize( $this->classifier );
@@ -392,7 +392,7 @@ class Nunil_Knn_Trainer {
 			} catch ( \Exception $e ) {
 				throw new Nunil_Exception( esc_html__( 'Error loading RBX file: ', 'no-unsafe-inline' ) . $this->persister . ' - ' . $e->getMessage(), 3053, 3 );
 			}
-			$this->serializer = new RBX();
+			$this->serializer = new Nunil_RBX();
 			try {
 				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				$persistable = $this->serializer->deserialize( $encoding );
