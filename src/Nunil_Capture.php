@@ -605,6 +605,10 @@ class Nunil_Capture {
 		if ( is_null( $event_script_id ) ) {// The script is not in the db.
 
 			$event_script_id = Nunil_Lib_Db::insert_evh_in_db( $row );
+			if ( 0 >= $event_script_id ) {
+				// Not inserted (logged by insert_evh_in_db()): no occurrence of a missing row.
+				return;
+			}
 			if ( $hash ) {
 				$this->remember_id( 'event', implode( "\0", array( $row['tagname'], $row['tagid'], $row['event_attribute'], $hash ) ), $event_script_id );
 			}
@@ -1207,6 +1211,10 @@ class Nunil_Capture {
 
 			// Insert row in inline_scripts.
 			$inline_script_id = Nunil_Lib_Db::insert_inl_in_db( $directive, $tagname, $content, $sticky, $utf8 );
+			if ( 0 >= $inline_script_id ) {
+				// Not inserted (logged by insert_inl_in_db()): no occurrence of a missing row.
+				return;
+			}
 			if ( $hash ) {
 				$this->remember_id( 'inline', $tagname . "\0" . $hash, $inline_script_id );
 			}

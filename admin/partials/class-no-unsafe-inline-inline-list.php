@@ -211,9 +211,10 @@ class No_Unsafe_Inline_Inline_List extends \WP_List_Table {
 
 		$hl = new Highlighter();
 		$hl->setAutodetectLanguages( array( 'javascript', 'css', 'json', 'wasm' ) );
-		$highlighted = $hl->highlightAuto( $item['script'] );
+		$preview     = Utils::code_preview( $item['script'] );
+		$highlighted = $hl->highlightAuto( $preview['code'] );
 		$code        = '<div class="nunil-code-wrapper-' . $item['ID'] . '"><details class="nunil-accordion code-accordion-' . $item['ID'] . '"><summary><h4>' . esc_html__( 'View code', 'no-unsafe-inline' ) . '</h4></summary>';
-		$code       .= "<div class=\"nunil-accordion-content hljs\"><pre class=\"nunil-script-code\"><code class=\"hljs {$highlighted->language}\">";
+		$code       .= "<div class=\"nunil-accordion-content hljs\">{$preview['note']}<pre class=\"nunil-script-code\"><code class=\"hljs {$highlighted->language}\">";
 		$code       .= $highlighted->value;
 		$code       .= '</code></pre></div></details></div>';
 

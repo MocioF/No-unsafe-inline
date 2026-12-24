@@ -39,7 +39,7 @@ if ( ! defined( 'WPINC' ) ) {
  * Rename this for your plugin and update it as you release new versions.
  */
 define( 'NO_UNSAFE_INLINE_VERSION', '1.4.0-dev' );
-define( 'NO_UNSAFE_INLINE_DB_VERSION', '1.1' );
+define( 'NO_UNSAFE_INLINE_DB_VERSION', '1.2' );
 define( 'NO_UNSAFE_INLINE_MINIMUM_WP_VERSION', '5.9' );
 define( 'NO_UNSAFE_INLINE_MINIMUM_PHP_VERSION', '7.4' );
 define( 'NO_UNSAFE_INLINE_PLUGIN', __FILE__ );

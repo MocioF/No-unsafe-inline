@@ -490,4 +490,45 @@ class Nunil_Lib_Utils {
 		$valid = (string) preg_replace( '/[^a-z0-9_.*-]+/', '-', $valid );
 		return (string) preg_replace( '/^[^a-z*]+/', '', $valid );
 	}
+
+	/**
+	 * Characters of a script shown in the lists of the administration
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 */
+	const CODE_PREVIEW_LENGTH = 20000;
+
+	/**
+	 * The beginning of a script, for the lists of the administration
+	 *
+	 * Some inline scripts (for example those of the block editor, with preloaded data or
+	 * translations) are hundreds of kilobytes long: highlighted whole they would make the
+	 * list slow and heavy.
+	 *
+	 * @since 1.4.0
+	 * @param string $code The script.
+	 * @return array{code: string, note: string} The code to show and, if it is cut, an escaped
+	 *                                           note with the length of the script.
+	 */
+	public static function code_preview( $code ): array {
+		$length = mb_strlen( $code, 'UTF-8' );
+		if ( $length <= self::CODE_PREVIEW_LENGTH ) {
+			return array(
+				'code' => $code,
+				'note' => '',
+			);
+		}
+		return array(
+			'code' => mb_substr( $code, 0, self::CODE_PREVIEW_LENGTH, 'UTF-8' ),
+			'note' => '<p class="nunil-code-truncated">' . esc_html(
+				sprintf(
+					// translators: %1$s is the number of characters shown; %2$s is the length of the script.
+					__( 'Showing the first %1$s of %2$s characters.', 'no-unsafe-inline' ),
+					number_format_i18n( self::CODE_PREVIEW_LENGTH ),
+					number_format_i18n( $length )
+				)
+			) . '</p>',
+		);
+	}
 }

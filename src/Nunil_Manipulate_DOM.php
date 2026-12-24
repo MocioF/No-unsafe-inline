@@ -1579,6 +1579,10 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			// Style attributes have the tag name of their element and go in style-src, as in the capture.
 			$directive = 'script' === $tagname ? 'script-src' : 'style-src';
 			$script_id = DB::insert_inl_in_db( $directive, $tagname, $content, false, $utf8, $nilsimsa );
+			if ( 0 >= $script_id ) {
+				// Not inserted (logged by insert_inl_in_db()).
+				return;
+			}
 			DB::upd_inl_cl_wl( $script_id, $predicted_label );
 
 			DB::insert_occ_in_db( $script_id, 'inline_scripts' );
@@ -1637,6 +1641,10 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			$row['nilsimsa'] = $nilsimsa;
 
 			$event_id = DB::insert_evh_in_db( $row );
+			if ( 0 >= $event_id ) {
+				// Not inserted (logged by insert_evh_in_db()).
+				return;
+			}
 			DB::upd_evh_cl_wl( $event_id, $predicted_label );
 
 			DB::insert_occ_in_db( $event_id, 'event_handlers' );

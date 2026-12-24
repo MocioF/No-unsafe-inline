@@ -183,7 +183,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 		DB::maybe_upgrade_db();
 		self::forget_wpdb_metadata();
 
-		$this->assertSame( '1.1', get_option( 'no-unsafe-inline_db_version' ) );
+		$this->assertSame( NO_UNSAFE_INLINE_DB_VERSION, get_option( 'no-unsafe-inline_db_version' ) );
 		$this->assertSame( 'text', self::columns()['pageurl'] );
 		$this->assertArrayHasKey( 'page_item_ind', self::indexes() );
 		$this->assertArrayHasKey( 'item_ind', self::indexes() );
@@ -197,7 +197,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 		update_option( 'no-unsafe-inline_db_version', '1.0' );
 		DB::maybe_upgrade_db();
 		$this->assertSame( 3, intval( $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::table() ) ) );
-		$this->assertSame( '1.1', get_option( 'no-unsafe-inline_db_version' ) );
+		$this->assertSame( NO_UNSAFE_INLINE_DB_VERSION, get_option( 'no-unsafe-inline_db_version' ) );
 	}
 
 	public function test_upgrade_waits_for_a_running_one(): void {
@@ -212,7 +212,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 		// A lock older than 10 minutes is ignored.
 		update_option( 'no-unsafe-inline_db_upgrading', time() - 601, false );
 		DB::maybe_upgrade_db();
-		$this->assertSame( '1.1', get_option( 'no-unsafe-inline_db_version' ) );
+		$this->assertSame( NO_UNSAFE_INLINE_DB_VERSION, get_option( 'no-unsafe-inline_db_version' ) );
 		$this->assertArrayHasKey( 'pageurl_hash', self::columns() );
 	}
 
@@ -294,7 +294,7 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 		// After 10 minutes the update is tried again.
 		update_option( 'no-unsafe-inline_db_upgrading', time() - 601, false );
 		DB::maybe_upgrade_db();
-		$this->assertSame( '1.1', get_option( 'no-unsafe-inline_db_version' ) );
+		$this->assertSame( NO_UNSAFE_INLINE_DB_VERSION, get_option( 'no-unsafe-inline_db_version' ) );
 		$this->assertFalse( get_option( 'no-unsafe-inline_db_upgrading' ) );
 		$this->assertSame( array(), DB::check_schema() );
 		self::forget_wpdb_metadata();
@@ -303,13 +303,13 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 
 	public function test_db_version_cell(): void {
 		$cell = \NUNIL\Nunil_Admin_Support_Box::db_version_cell();
-		$this->assertSame( '<td data-th="Version" class="nunil_req_ok">1.1</td>', $cell );
+		$this->assertSame( '<td data-th="Version" class="nunil_req_ok">1.2</td>', $cell );
 
 		$this->downgrade_schema();
 		$cell = \NUNIL\Nunil_Admin_Support_Box::db_version_cell();
-		$this->assertStringContainsString( 'class="nunil_req_fail">1.0<br>expected version 1.1<br>missing column pageurl_hash', $cell );
+		$this->assertStringContainsString( 'class="nunil_req_fail">1.0<br>expected version 1.2<br>missing column pageurl_hash', $cell );
 
 		delete_option( 'no-unsafe-inline_db_version' );
-		$this->assertStringContainsString( '>not registered<br>expected version 1.1', \NUNIL\Nunil_Admin_Support_Box::db_version_cell() );
+		$this->assertStringContainsString( '>not registered<br>expected version 1.2', \NUNIL\Nunil_Admin_Support_Box::db_version_cell() );
 	}
 }

@@ -204,6 +204,11 @@ td.column-script .nunil-accordion-content {
 	margin: 1px 0px 1px 0px;
 }
 
+.nunil-code-truncated {
+	margin: 0.3em 0.5em;
+	font-style: italic;
+}
+
 .nunil-inl-scripts th.column-directive, .nunil-evh-scripts th.column-tagid, .nunil-ext-scripts th.column-directive {
 	width: 7%;
 }

@@ -144,11 +144,17 @@ class Nunil_Lib_Db {
 		$occurences_table       = self::occurences_table();
 		$logs_table             = self::logs_table();
 
+		/*
+		 * Since DB version 1.2 (plugin 1.4.0): the script column of inline_scripts and
+		 * event_handlers is a LONGTEXT. As a TEXT it held up to 65535 bytes, and longer
+		 * contents (some inline scripts of the block editor, with preloaded data or
+		 * translations) could not be inserted.
+		 */
 		$sql = "CREATE TABLE $inline_scripts_table (
 				ID INT(11) NOT NULL AUTO_INCREMENT,
 				directive VARCHAR(20) NOT NULL,
 				tagname VARCHAR(50) NOT NULL,
-				script TEXT NOT NULL,
+				script LONGTEXT NOT NULL,
 				sha256 CHAR(44) COLLATE ascii_bin,
 				sha384 CHAR(64) COLLATE ascii_bin,
 				sha512 CHAR(88) COLLATE ascii_bin,
@@ -182,7 +188,7 @@ class Nunil_Lib_Db {
 				tagname VARCHAR(255),
 				tagid VARCHAR(255),
 				event_attribute VARCHAR(255),
-				script TEXT NOT NULL,
+				script LONGTEXT NOT NULL,
 				sha256 CHAR(44) COLLATE ascii_bin,
 				sha384 CHAR(64) COLLATE ascii_bin,
 				sha512 CHAR(88) COLLATE ascii_bin,
@@ -225,6 +231,8 @@ class Nunil_Lib_Db {
 			/*
 			 * Changes on different DB versions not managed by dbDelta.
 			 *
+			 * 1.2: no change of the data (the type of the script columns is changed by
+			 * dbDelta).
 			 * 1.1: hash of the page URL of the occurrences already recorded. It is computed
 			 * again after the new version is registered, for rows inserted meanwhile by
 			 * requests that still used the previous schema.
@@ -252,8 +260,9 @@ class Nunil_Lib_Db {
 	/**
 	 * Checks that the plugin tables have the structure of the current DB version
 	 *
-	 * Checks that all the tables exist and the changes of DB version 1.1 to the
-	 * occurrences table (pageurl as TEXT, pageurl_hash and its indexes).
+	 * Checks that all the tables exist, the changes of DB version 1.1 to the
+	 * occurrences table (pageurl as TEXT, pageurl_hash and its indexes) and the
+	 * script columns as LONGTEXT (DB version 1.2).
 	 *
 	 * @since 1.4.0
 	 * @param bool $check_rows Also check that no occurrence lacks pageurl_hash.
@@ -290,6 +299,12 @@ class Nunil_Lib_Db {
 				if ( is_array( $row ) ) {
 					$columns[ $table ][ Nunil_Lib_Utils::safe_strval( $row['Field'] ) ] = strtolower( Nunil_Lib_Utils::safe_strval( $row['Type'] ) );
 				}
+			}
+		}
+		foreach ( array( self::inline_scripts_table(), self::event_handlers_table() ) as $table ) {
+			if ( isset( $columns[ $table ]['script'] ) && 'longtext' !== $columns[ $table ]['script'] ) {
+				// translators: %1$s is a column name; %2$s is a table name; %3$s is a column type.
+				$problems[] = sprintf( __( 'column %1$s in %2$s is not %3$s', 'no-unsafe-inline' ), 'script', $table, 'LONGTEXT' );
 			}
 		}
 		$occurences = self::occurences_table();
@@ -748,7 +763,7 @@ class Nunil_Lib_Db {
 	 *                        inserted in CSP for the page.
 	 * @param bool   $utf8 Set to true only for inline js scripts.
 	 * @param string $nilsimsa The Nilsimsa hexDigest.
-	 * @return int The ID of inserted row
+	 * @return int The ID of inserted row; 0 if the row could not be inserted.
 	 */
 	public static function insert_inl_in_db( $directive, $tagname, $content, $sticky, $utf8, $nilsimsa = '' ) {
 		global $wpdb;
@@ -770,9 +785,48 @@ class Nunil_Lib_Db {
 		);
 		$format = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d' );
 
-		$wpdb->insert( self::inline_scripts_table(), $data, $format );
+		// Not an error of an earlier query in the log.
+		$wpdb->last_error = '';
+		if ( false === $wpdb->insert( self::inline_scripts_table(), $data, $format ) ) {
+			self::log_failed_script_insert(
+				sprintf(
+					// translators: %1$s is a tag name; %2$s is a hash.
+					__( 'inline %1$s %2$s', 'no-unsafe-inline' ),
+					$tagname,
+					'sha256-' . $data['sha256']
+				),
+				$content
+			);
+			return 0;
+		}
 
 		return $wpdb->insert_id;
+	}
+
+	/**
+	 * Logs that a script could not be inserted in the database
+	 *
+	 * The database layer of WordPress refuses a value longer than its column; the database
+	 * refuses a query longer than max_allowed_packet. Without the row the script cannot be
+	 * whitelisted.
+	 *
+	 * @since 1.4.0
+	 * @param string $what    What the script is (tag or event attribute, hash).
+	 * @param string $content The script.
+	 * @return void
+	 */
+	private static function log_failed_script_insert( $what, $content ): void {
+		global $wpdb;
+		$reason = '' !== $wpdb->last_error ? $wpdb->last_error : __( 'no error message from the database', 'no-unsafe-inline' );
+		Nunil_Lib_Log::error(
+			sprintf(
+				// translators: %1$s describes the script (tag and hash); %2$s is a number of bytes; %3$s is the reason of the failure.
+				__( 'The %1$s (%2$s bytes) could not be inserted in the database: %3$s', 'no-unsafe-inline' ),
+				$what,
+				number_format_i18n( strlen( $content ) ),
+				$reason
+			)
+		);
 	}
 
 	/**
@@ -808,7 +862,7 @@ class Nunil_Lib_Db {
 	 * @since 1.0.0
 	 * @access public
 	 * @param array<string> $row The event handlers properties.
-	 * @return int The ID of inserted row
+	 * @return int The ID of inserted row; 0 if the row could not be inserted.
 	 */
 	public static function insert_evh_in_db( $row ) {
 		global $wpdb;
@@ -828,7 +882,21 @@ class Nunil_Lib_Db {
 
 		$format = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
 
-		$wpdb->insert( self::event_handlers_table(), $data, $format );
+		// Not an error of an earlier query in the log.
+		$wpdb->last_error = '';
+		if ( false === $wpdb->insert( self::event_handlers_table(), $data, $format ) ) {
+			self::log_failed_script_insert(
+				sprintf(
+					// translators: %1$s is an event attribute; %2$s is a tag name; %3$s is a hash.
+					__( 'event handler %1$s of %2$s %3$s', 'no-unsafe-inline' ),
+					$row['event_attribute'],
+					$row['tagname'],
+					'sha256-' . $data['sha256']
+				),
+				$row['script']
+			);
+			return 0;
+		}
 
 		return $wpdb->insert_id;
 	}
