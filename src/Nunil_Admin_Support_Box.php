@@ -213,7 +213,7 @@ class Nunil_Admin_Support_Box {
 								echo '<tr>';
 									echo '<td data-th="Software">' . esc_html( 'No unsafe-inline' ) . '</td>';
 									$latest_stable_version = self::get_latest_plugin_version();
-								if ( version_compare( NO_UNSAFE_INLINE_VERSION, $latest_stable_version, '>=' ) ) {
+								if ( '' !== $latest_stable_version && version_compare( NO_UNSAFE_INLINE_VERSION, $latest_stable_version, '>=' ) ) {
 									$class = 'nunil_req_ok';
 								} else {
 									$class = 'nunil_req_unknown';
@@ -356,24 +356,40 @@ class Nunil_Admin_Support_Box {
 	}
 
 	/**
+	 * Transient with the latest stable version of the plugin on WordPress.org
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const LATEST_VERSION_TRANSIENT = 'no_unsafe_inline_latest_version';
+
+	/**
 	 * Get the latest stable version of the plugin from WordPress.org.
 	 *
-	 * @return string
+	 * Until 1.3.x WordPress.org was asked at every view of the Tools tab, which waited for the
+	 * answer (up to the timeout of the request). The version is kept for 12 hours; a failed
+	 * request is kept for an hour, so that it is not repeated at every view.
+	 *
+	 * @return string The version, or an empty string if it is not known.
 	 */
 	private static function get_latest_plugin_version() {
-		$plugin_slug = 'no-unsafe-inline';
+		$cached = get_transient( self::LATEST_VERSION_TRANSIENT );
+		if ( is_string( $cached ) ) {
+			return $cached;
+		}
 
-		$url      = 'https://api.wordpress.org/plugins/info/1.0/' . $plugin_slug . '.json';
+		$version  = '';
+		$url      = 'https://api.wordpress.org/plugins/info/1.0/no-unsafe-inline.json';
 		$response = wp_safe_remote_get( $url );
-		if ( is_wp_error( $response ) ) {
-			return 'Error fetching plugin data: ' . $response->get_error_message();
+		if ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) {
+			$plugin_data = json_decode( wp_remote_retrieve_body( $response ) );
+			if ( $plugin_data instanceof \stdClass && isset( $plugin_data->version ) && is_string( $plugin_data->version ) && 1 === preg_match( '/^\d+(\.\d+)*$/', $plugin_data->version ) ) {
+				$version = $plugin_data->version;
+			}
 		}
-		$plugin_data = json_decode( wp_remote_retrieve_body( $response ) );
-		if ( $plugin_data instanceof \stdClass && isset( $plugin_data->version ) ) {
-			return $plugin_data->version;
-		} else {
-			return 'No version data found';
-		}
+
+		set_transient( self::LATEST_VERSION_TRANSIENT, $version, '' === $version ? HOUR_IN_SECONDS : 12 * HOUR_IN_SECONDS );
+		return $version;
 	}
 
 	/**

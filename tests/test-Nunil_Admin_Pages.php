@@ -5,6 +5,9 @@
  * database escaped.
  *
  * Each test runs in its own process: the pages include their partials with require_once.
+ * No request leaves the test: the latest version of the plugin on WordPress.org (support box
+ * of the Tools tab) is answered by pre_http_request. With WordPress < 6.2 a real request loaded
+ * Requests 1.x, whose deprecations with PHP 8.1+ were written by the process and failed the test.
  *
  * @runTestsInSeparateProcesses
  * @preserveGlobalState disabled
@@ -22,6 +25,48 @@ final class Nunil_Admin_PagesTest extends \WP_UnitTestCase {
 		\NUNIL\no_unsafe_inline_activate( false );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		self::data();
+		$this->http_requests = array();
+		add_filter( 'pre_http_request', array( $this, 'answer_http_request' ), 10, 3 );
+	}
+
+	/**
+	 * URLs of the HTTP requests of the test.
+	 *
+	 * @var array<string>
+	 */
+	private $http_requests = array();
+
+	/**
+	 * The latest version of the plugin given by the simulated WordPress.org.
+	 *
+	 * @var string|null Null: WordPress.org does not answer.
+	 */
+	private $latest_version = '1.3.1';
+
+	/**
+	 * Answers the HTTP requests of the test without the network.
+	 *
+	 * @param false|array<mixed>|\WP_Error $pre  The answer.
+	 * @param array<mixed>                 $args The arguments of the request.
+	 * @param string                       $url  The URL.
+	 * @return array<mixed>|\WP_Error
+	 */
+	public function answer_http_request( $pre, $args, $url ) {
+		unset( $pre, $args );
+		$this->http_requests[] = $url;
+		if ( 0 !== strpos( $url, 'https://api.wordpress.org/plugins/info/1.0/no-unsafe-inline.json' ) || null === $this->latest_version ) {
+			return new \WP_Error( 'http_request_failed', 'No network in the test' );
+		}
+		return array(
+			'headers'  => array(),
+			'body'     => (string) wp_json_encode( array( 'version' => $this->latest_version ) ),
+			'response' => array(
+				'code'    => 200,
+				'message' => 'OK',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
 	}
 
 	public function tear_down(): void {
@@ -146,5 +191,34 @@ final class Nunil_Admin_PagesTest extends \WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Cl_<b>', $html, 'Cluster' );
 		$this->assertStringNotContainsString( '</script><script>alert(1)', $html, 'Inline content' );
 		$this->assertStringNotContainsString( 'a <b> in the log', $html, 'Log' );
+	}
+
+	/**
+	 * The latest version of the plugin is asked to WordPress.org once, then kept.
+	 *
+	 * @return void
+	 */
+	public function test_the_latest_version_is_kept(): void {
+		$html = $this->render( null )['html'];
+		$this->assertSame( array( 'https://api.wordpress.org/plugins/info/1.0/no-unsafe-inline.json' ), $this->http_requests );
+		$this->assertSame( '1.3.1', get_transient( \NUNIL\Nunil_Admin_Support_Box::LATEST_VERSION_TRANSIENT ) );
+		$this->assertStringContainsString( 'class="nunil_req_ok">' . NO_UNSAFE_INLINE_VERSION . '<', $html );
+
+		$this->render( null );
+		$this->assertCount( 1, $this->http_requests, 'Asked again' );
+	}
+
+	/**
+	 * Without an answer from WordPress.org: version unknown, not asked again at once.
+	 *
+	 * @return void
+	 */
+	public function test_a_failed_request_is_kept(): void {
+		$this->latest_version = null;
+		$html                 = $this->render( null )['html'];
+		$this->assertSame( '', get_transient( \NUNIL\Nunil_Admin_Support_Box::LATEST_VERSION_TRANSIENT ) );
+		$this->assertStringContainsString( 'class="nunil_req_unknown">' . NO_UNSAFE_INLINE_VERSION . '<', $html );
+		$this->render( null );
+		$this->assertCount( 1, $this->http_requests, 'Asked again' );
 	}
 }
