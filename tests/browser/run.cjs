@@ -269,6 +269,88 @@ async function fixStyle(browser, base, name) {
 	await sri.close();
 }
 
+async function fixStyleHash(browser, base, name) {
+	console.log('\n' + name);
+	const page = await browser.newPage();
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await page.addInitScript(init);
+	await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	const color = (id) => page.evaluate((i) => getComputedStyle(document.getElementById(i)).color, id);
+	const before = await page.evaluate(() => window.V.length);
+
+	// Styles added by scripts with the inline styles by hash: inserted empty, rules through CSSOM.
+	await page.evaluate(() => {
+		const s = document.createElement('style');
+		s.id = 's1';
+		s.textContent = '#c1 { color: rgb(0, 128, 0); }';
+		document.head.appendChild(s);
+	});
+	check('hash mode: <style> added with appendChild() applied', 'rgb(0, 128, 0)' === await color('c1'), await color('c1'));
+	check('hash mode: the element is empty, textContent gives the CSS', await page.evaluate(() => {
+		const s = document.getElementById('s1');
+		return 0 === s.childNodes.length && s.textContent.includes('#c1');
+	}), await page.evaluate(() => document.getElementById('s1').childNodes.length + ' ' + document.getElementById('s1').textContent));
+	await page.evaluate(() => {
+		const s = document.createElement('style');
+		document.head.appendChild(s);
+		s.textContent = '#c2 { color: rgb(0, 0, 128); }';
+	});
+	check('hash mode: textContent set after the insertion applied', 'rgb(0, 0, 128)' === await color('c2'), await color('c2'));
+	await page.evaluate(() => { document.getElementById('box').insertAdjacentHTML('beforeend', '<style>#c3 { color: rgb(128, 0, 0); }</style>'); });
+	check('hash mode: <style> in insertAdjacentHTML() applied', 'rgb(128, 0, 0)' === await color('c3'), await color('c3'));
+	await page.evaluate(() => {
+		const d = document.createElement('div');
+		d.innerHTML = '<style>#c4 { color: rgb(0, 128, 128); }</style>';
+		document.body.appendChild(d);
+	});
+	check('hash mode: <style> in innerHTML of a detached element, then appended, applied (jQuery)', 'rgb(0, 128, 128)' === await color('c4'), await color('c4'));
+	await page.evaluate(() => {
+		const s = document.createElement('style');
+		document.head.appendChild(s);
+		s.appendChild(document.createTextNode('#c5 { color: rgb(128, 0, 128); }'));
+	});
+	check('hash mode: text node appended to a <style> applied', 'rgb(128, 0, 128)' === await color('c5'), await color('c5'));
+	await page.evaluate(() => {
+		const s = document.getElementById('s1');
+		s.textContent += '#c6 { color: rgb(128, 128, 0); }';
+		s.remove();
+		document.head.appendChild(s);
+	});
+	check('hash mode: textContent += keeps the rules, also after moving the element', 'rgb(0, 128, 0)' === await color('c1') && 'rgb(128, 128, 0)' === await color('c6'), await color('c1') + ' ' + await color('c6'));
+	await page.evaluate(() => {
+		const s = document.createElement('style');
+		document.head.appendChild(s);
+		s.sheet.insertRule('#c7 { color: rgb(1, 2, 3); }');
+	});
+	check('hash mode: insertRule() on an empty <style> (CSS-in-JS) applied', 'rgb(1, 2, 3)' === await color('c7'), await color('c7'));
+	const V = await page.evaluate((n) => window.V.slice(n), before);
+	check('hash mode: no violations from the converted styles', 0 === V.length, JSON.stringify(V));
+	await page.evaluate(() => { document.body.appendChild(document.querySelector('style[data-not-whitelisted]')); });
+	check('hash mode: a <style> of the page not whitelisted, moved by a script, stays blocked', 'rgb(255, 0, 0)' !== await color('unlisted'), await color('unlisted'));
+	check('hash mode: no errors', 0 === errors.length, JSON.stringify(errors));
+	await page.close();
+
+	// Without the hash of the empty string in the policy (a page saved by a cache before 1.4.0)
+	// the empty <style> has no sheet: the rules go in a constructed stylesheet.
+	const old = await browser.newPage();
+	await old.route('**/' + name + '.html', async (route) => {
+		const response = await route.fetch();
+		const headers = response.headers();
+		headers['content-security-policy'] = headers['content-security-policy'].replace(/ 'sha256-47DEQ[^']*'/, '');
+		await route.fulfill({ response, headers });
+	});
+	await old.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	await old.evaluate(() => {
+		const s = document.createElement('style');
+		s.textContent = '#c1 { color: rgb(0, 64, 0); }';
+		document.head.appendChild(s);
+	});
+	const oldColor = await old.evaluate(() => getComputedStyle(document.getElementById('c1')).color);
+	check('hash mode without the hash of the empty <style>: rules in a constructed stylesheet', 'rgb(0, 64, 0)' === oldColor && 1 === await old.evaluate(() => document.adoptedStyleSheets.length), oldColor);
+	await old.close();
+}
+
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
@@ -279,6 +361,7 @@ async function fixStyle(browser, base, name) {
 		await inlineStyles(browser, base, 'inline-styles');
 		await inlineStyles(browser, base, 'inline-styles-sha256');
 		await fixStyle(browser, base, 'fix-style');
+		await fixStyleHash(browser, base, 'fix-style-sha256');
 	} finally {
 		await browser.close();
 		server.close();

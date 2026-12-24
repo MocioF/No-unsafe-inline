@@ -123,6 +123,261 @@ const nunilScriptNonce = nunilGetScriptNonce();
  */
 const nunilStyleNonce = nunilGetStyleNonce();
 
+/**
+ * Styles added by scripts with the inline styles allowed by hash (since 1.4.0)
+ *
+ * With the hashes a <style> added by a script cannot receive the nonce, and its hash is not in
+ * the policy (the policy only has the hashes of the contents in the page): the browser blocked
+ * it. Here such a <style> is inserted empty and its rules are added through CSSOM
+ * (sheet.insertRule()), which the policy does not govern, as for the style attributes. The
+ * plugin adds the hash of the empty string to style-src, so that the empty element is allowed
+ * and has its own sheet: the element keeps its place in the cascade. Without the sheet (old
+ * page in a cache, without that hash) the rules go in a constructed stylesheet adopted by the
+ * document. This gives the styles added by the scripts the same trust as in nonce mode, where
+ * they receive the nonce.
+ *
+ * Converted: the <style> not yet in the document when inserted with appendChild() or
+ * insertBefore() (alone or in a fragment or element), those in the HTML given to innerHTML,
+ * outerHTML, insertAdjacentHTML(), document.write() and parseHTMLUnsafe(), and the text set
+ * by scripts with textContent, innerText, innerHTML or appendChild() of a text node on a
+ * <style>. Never a <style> of the page moved by a script: it is allowed by its hash or not.
+ * Not covered: append(), prepend(), before(), after(), replaceWith(), replaceChildren(), and
+ * @import rules in browsers without constructed stylesheets.
+ */
+
+/**
+ * True if the styles added by scripts are converted: inline styles allowed by hash.
+ *
+ * @type {boolean}
+ */
+const nunilConvertStyles = typeof nunilModes.nunilInline === "string" && "nonce" !== nunilModes.nunilInline;
+
+/**
+ * The CSS text of the converted <style> elements, as the scripts set it.
+ *
+ * @type {WeakMap<HTMLStyleElement, string>}
+ */
+const nunilStyleCss = new WeakMap();
+
+/**
+ * The constructed stylesheets used without the sheet of the element.
+ *
+ * @type {WeakMap<Element, CSSStyleSheet>}
+ */
+const nunilAdoptedCss = new WeakMap();
+
+/**
+ * The CSS of the <style> found in the HTML of the injection sinks, by marker.
+ *
+ * @type {Map<string, string>}
+ */
+const nunilHtmlCss = new Map();
+
+/**
+ * Prefix of the markers of the <style> found in the HTML (not guessable by the page).
+ *
+ * @type {string}
+ */
+const nunilCssMarker = "c" + Math.random().toString(36).slice(2) + "-";
+
+let nunilCssCounter = 0;
+
+/**
+ * Native accessors of textContent and innerText.
+ */
+const nunilNativeTextContent = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+const nunilNativeInnerText = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "innerText");
+
+/**
+ * True for a <style> element whose content the policy checks (no nonce).
+ *
+ * @param {*} node
+ * @returns {boolean}
+ */
+function nunilIsConvertibleStyle(node) {
+  return nunilConvertStyles && node instanceof Element && "STYLE" === node.nodeName.toUpperCase() && !node.hasAttribute("nonce");
+}
+
+/**
+ * The rules of a CSS text, as strings for insertRule(): @import first.
+ *
+ * @param {string} css
+ * @returns {string[]}
+ */
+function nunilCssRules(css) {
+  const rules = css.match(/@import\s[^;]*;/gi) || [];
+  if (typeof CSSStyleSheet === "function" && "replaceSync" in CSSStyleSheet.prototype) {
+    try {
+      const parsed = new CSSStyleSheet();
+      parsed.replaceSync(css); // @import rules are left out by replaceSync().
+      Array.from(parsed.cssRules).forEach(function(rule) {
+        rules.push(rule.cssText);
+      });
+    } catch (e) {
+      console.log(e);
+    }
+  }
+  return rules;
+}
+
+/**
+ * Applies the CSS text of a converted <style> in the document.
+ *
+ * @param {Element} style
+ */
+function nunilRenderStyle(style) {
+  if (!nunilStyleCss.has(style) || !style.isConnected) {
+    return;
+  }
+  const css = nunilStyleCss.get(style);
+  const sheet = style.sheet;
+  const adopted = nunilAdoptedCss.get(style);
+  if (adopted) {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function(item) {
+      return item !== adopted;
+    });
+    nunilAdoptedCss.delete(style);
+  }
+  if (sheet) {
+    while (sheet.cssRules.length > 0) {
+      sheet.deleteRule(0);
+    }
+    nunilCssRules(css).forEach(function(rule) {
+      try {
+        sheet.insertRule(rule, sheet.cssRules.length);
+      } catch {
+        // A rule that the browser does not accept is left out, as in a stylesheet.
+      }
+    });
+  } else if (typeof CSSStyleSheet === "function" && "replaceSync" in CSSStyleSheet.prototype && "adoptedStyleSheets" in document) {
+    const constructed = new CSSStyleSheet();
+    try {
+      constructed.replaceSync(css);
+    } catch (e) {
+      console.log(e);
+    }
+    nunilAdoptedCss.set(style, constructed);
+    document.adoptedStyleSheets = document.adoptedStyleSheets.concat([constructed]);
+  }
+}
+
+/**
+ * Sets the CSS text of a converted <style>: the element is left empty.
+ *
+ * @param {Element} style
+ * @param {*} css
+ */
+function nunilSetStyleText(style, css) {
+  nunilNativeTextContent.set.call(style, "");
+  nunilStyleCss.set(style, String(css));
+  nunilRenderStyle(style);
+}
+
+/**
+ * Before an insertion: takes the CSS out of the <style> to convert in node (node included).
+ *
+ * @param {Node} node
+ */
+function nunilCollectStyles(node) {
+  if (!nunilConvertStyles || !node || typeof node.querySelectorAll !== "function") {
+    return;
+  }
+  const styles = Array.from(node.querySelectorAll("style"));
+  if (node instanceof Element && "STYLE" === node.nodeName.toUpperCase()) {
+    styles.unshift(node);
+  }
+  styles.forEach(function(style) {
+    if (!nunilIsConvertibleStyle(style) || nunilStyleCss.has(style)) {
+      return;
+    }
+    const marker = style.getAttribute("data-nunil-css");
+    if (null !== marker) {
+      if (nunilHtmlCss.has(marker)) {
+        style.removeAttribute("data-nunil-css");
+        nunilStyleCss.set(style, nunilHtmlCss.get(marker));
+        nunilHtmlCss.delete(marker);
+      }
+      return;
+    }
+    if (style.isConnected) {
+      return; // A <style> of the page moved by a script.
+    }
+    const css = nunilNativeTextContent.get.call(style);
+    if ("" !== css.trim()) {
+      nunilNativeTextContent.set.call(style, "");
+      nunilStyleCss.set(style, css);
+    }
+  });
+}
+
+/**
+ * After an insertion: applies the converted <style> in node (node included).
+ *
+ * @param {Node} node
+ */
+function nunilRenderStyles(node) {
+  if (!nunilConvertStyles || !node || typeof node.querySelectorAll !== "function") {
+    return;
+  }
+  const styles = Array.from(node.querySelectorAll("style"));
+  if (node instanceof Element && "STYLE" === node.nodeName.toUpperCase()) {
+    styles.unshift(node);
+  }
+  styles.forEach(nunilRenderStyle);
+}
+
+/**
+ * The <style> elements in the HTML of an injection sink: empty, with a marker of their CSS.
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+function nunilMarkHtmlStyles(html) {
+  if (!nunilConvertStyles) {
+    return html;
+  }
+  return html.replace(nunilStyleReg, function(match, args, content) {
+    if (nunilNonceReg.test(args) || "" === content.trim()) {
+      return match;
+    }
+    const marker = nunilCssMarker + (++nunilCssCounter);
+    nunilHtmlCss.set(marker, content);
+    return "<style data-nunil-css=\"" + marker + "\"" + args + "></style>";
+  });
+}
+
+/**
+ * Converts the marked <style> inserted by an injection sink in node.
+ *
+ * @param {Node} node
+ */
+function nunilApplyHtmlStyles(node) {
+  nunilCollectStyles(node);
+  nunilRenderStyles(node);
+}
+
+if (nunilConvertStyles) {
+  [["textContent", nunilNativeTextContent], ["innerText", nunilNativeInnerText]].forEach(function(item) {
+    if (!item[1] || !item[1].get || !item[1].set) {
+      return;
+    }
+    Object.defineProperty(HTMLStyleElement.prototype, item[0], {
+      configurable: true,
+      enumerable: true,
+      get: function() {
+        return nunilStyleCss.has(this) ? nunilStyleCss.get(this) : item[1].get.call(this);
+      },
+      set: function(value) {
+        if (nunilIsConvertibleStyle(this)) {
+          nunilSetStyleText(this, value);
+        } else {
+          item[1].set.call(this, value);
+        }
+      }
+    });
+  });
+}
+
 
 /**
  * Manipulates arguments of Node: appendChild() method
@@ -222,9 +477,16 @@ var nativeAppendChild = Element.prototype.appendChild;
  * @returns {Element.prototype.appendChild}
  */
 Element.prototype.appendChild = function() {
+  if (arguments[0] instanceof Text && nunilIsConvertibleStyle(this)) {
+    // Text added to a <style> (emotion and other CSS-in-JS libraries in development mode).
+    nunilSetStyleText(this, (nunilStyleCss.has(this) ? nunilStyleCss.get(this) : nunilNativeTextContent.get.call(this)) + arguments[0].data);
+    return arguments[0];
+  }
   nunilNodeFunction.apply(this, arguments);
   nunilApplyDataStyle(arguments[0]);
+  nunilCollectStyles(arguments[0]);
   var child = nativeAppendChild.apply(this, arguments);
+  nunilRenderStyles(arguments[0]);
   nunilParseArgToStyle("data-style-nunil-ac");
   return child;
 };
@@ -240,9 +502,15 @@ var nativeInsertBefore = Element.prototype.insertBefore;
  * @returns {Element.prototype.appendChild}
  */
 Element.prototype.insertBefore = function() {
+  if (arguments[0] instanceof Text && nunilIsConvertibleStyle(this)) {
+    nunilSetStyleText(this, (nunilStyleCss.has(this) ? nunilStyleCss.get(this) : nunilNativeTextContent.get.call(this)) + arguments[0].data);
+    return arguments[0];
+  }
   nunilNodeFunction.apply(this, arguments);
   nunilApplyDataStyle(arguments[0]);
+  nunilCollectStyles(arguments[0]);
   var child = nativeInsertBefore.apply(this, arguments);
+  nunilRenderStyles(arguments[0]);
   nunilParseArgToStyle("data-style-nunil-ac");
   return child;
 };
@@ -303,6 +571,7 @@ Document.prototype.write = function() {
   nativeWrite.apply(this, output);
   nunilParseArgToStyle("data-style-nunil-wln");
   nunilApplyDataStyle(this);
+  nunilApplyHtmlStyles(this);
 }
 
 /**
@@ -332,6 +601,7 @@ Document.prototype.writeln = function() {
   nativeWriteln.apply(this, output);
   nunilParseArgToStyle("data-style-nunil-w");
   nunilApplyDataStyle(this);
+  nunilApplyHtmlStyles(this);
 }
 
 /**
@@ -358,6 +628,7 @@ Element.prototype.insertAdjacentHTML = function() {
   nativeInsertAdjacentHTML.apply(this, [position, replaced]);
   nunilParseArgToStyle("data-style-nunil-iah");
   nunilApplyDataStyle(this.parentNode || this);
+  nunilApplyHtmlStyles(this.parentNode || this);
 };
 
 
@@ -368,6 +639,11 @@ var innerHTMLSetter_ = Object.getOwnPropertyDescriptor(Element.prototype, "inner
 
 Object.defineProperty(Element.prototype, "innerHTML", {
   set: function(value) {
+    if (nunilIsConvertibleStyle(this)) {
+      // The CSS of a <style>.
+      nunilSetStyleText(this, value);
+      return;
+    }
     var replaced = value;
     if (!
       (typeof TrustedHTML !== 'undefined' && replaced instanceof TrustedHTML)
@@ -379,6 +655,7 @@ Object.defineProperty(Element.prototype, "innerHTML", {
     //Call the original setter
     innerHTMLSetter_.call(this, replaced);
     nunilApplyDataStyle(this);
+    nunilApplyHtmlStyles(this);
 
     requestAnimationFrame(() => {
       nunilParseArgToStyle("data-style-nunil-inh");
@@ -405,6 +682,7 @@ Object.defineProperty(Element.prototype, "outerHTML", {
     //Call the original setter
     outerHTMLSetter_.call(this, replaced);
     nunilApplyDataStyle(parent);
+    nunilApplyHtmlStyles(parent);
 
     requestAnimationFrame(() => {
       nunilParseArgToStyle("data-style-nunil-ouh");
@@ -623,6 +901,7 @@ function nunilMaybeSetScriptNonce(html) {
  * @returns string
  */
 function nunilHtmlReplace(replaced) {
+  replaced = nunilMarkHtmlStyles(String(replaced));
   replaced = nunilMaybeSetStyleNonce(replaced);
   replaced = nunilMaybeSetLinkNonce(replaced);
   replaced = nunilMaybeSetScriptNonce(replaced);

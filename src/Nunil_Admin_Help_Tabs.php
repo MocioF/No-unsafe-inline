@@ -918,6 +918,9 @@ class Nunil_Admin_Help_Tabs {
 			. '<p>'
 			. esc_html__( 'By enabling this option, scripts will be injected into your pages to get around some uses of the methods: Element.setAttribute(), Element.insertAdjacentHTML(), Element.innerHTML setter, Node.appendChild(), Node.insertBefore() in the scripts of your pages.', 'no-unsafe-inline' )
 			. '</p>'
+			. '<p>'
+			. esc_html__( 'With the inline styles allowed by hash, the <style> elements added by the scripts of your pages cannot receive the nonce and their hash is not in the policy: the script of this option inserts them empty and adds their rules through CSSOM, which the policy does not govern, and the plugin adds the hash of the empty <style> to style-src. The styles added by the scripts allowed by the policy are applied, as in nonce mode, where they receive the nonce; the <style> elements of the page are still allowed only by their hash. Not covered: <style> elements added with append(), prepend(), before(), after(), replaceWith() and replaceChildren().', 'no-unsafe-inline' )
+			. '</p>'
 			. '<hr>'
 			. '<pre>'
 			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>add_wl_by_cluster_to_db</b><br>'

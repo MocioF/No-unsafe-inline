@@ -463,6 +463,8 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 					'directive' => 'style-src',
 					'source'    => 'nonce-' . $this->page_nonce,
 				);
+			} elseif ( isset( $plugin_options['fix_setattribute_style'] ) && 1 === $plugin_options['fix_setattribute_style'] ) {
+				$this->allow_empty_style();
 			}
 			$internal_css_node_list = $this->get_internal_css();
 			if ( $internal_css_node_list && 0 < $internal_css_node_list->length ) {
@@ -1552,6 +1554,30 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			DB::insert_occ_in_db( $event_id, 'event_handlers' );
 		}
 		Utils::set_last_modified( 'event_handlers' );
+	}
+
+	/**
+	 * Allows the empty <style>, for the styles added by scripts with the inline styles by hash
+	 *
+	 * With the hashes a <style> added by a script cannot receive the nonce:
+	 * no-unsafe-inline-fix-style.js inserts it empty and adds its rules through CSSOM, which
+	 * the policy does not govern. The hash of the empty string lets the empty element have its
+	 * own sheet, in its place in the cascade. An empty <style> applies nothing; the empty
+	 * <style> elements of the page (for example the one of the Customizer) are no longer
+	 * reported.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	private function allow_empty_style(): void {
+		$hashes = $this->get_hashes( '', false );
+		$in_use = $hashes['in_use'];
+		if ( '' !== $hashes[ $in_use ] ) {
+			$this->csp_local_whitelist[] = array(
+				'directive' => 'style-src',
+				'source'    => $in_use . '-' . $hashes[ $in_use ],
+			);
+		}
 	}
 
 	/**

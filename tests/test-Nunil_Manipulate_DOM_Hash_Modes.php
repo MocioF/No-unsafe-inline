@@ -128,7 +128,10 @@ final class Nunil_Manipulate_DOM_Hash_ModesTest extends \WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( 'style="', $run['html'] );
 		$styles = self::sources( $run['csp'], 'style-src' );
-		$this->assertCount( 1, preg_grep( '/^' . $algo . '-.+$/', $styles ), 'The injected stylesheet is allowed by its hash' );
+		// Since 1.4.0 also the hash of the empty <style> (fix_setattribute_style, enabled by default).
+		$empty  = $algo . '-' . base64_encode( hash( $algo, '', true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a CSP hash.
+		$this->assertContains( $empty, $styles );
+		$this->assertCount( 1, preg_grep( '/^' . $algo . '-.+$/', array_diff( $styles, array( $empty ) ) ), 'The injected stylesheet is allowed by its hash' );
 	}
 
 	public function test_nonce_mode_looks_up_with_sha256(): void {
