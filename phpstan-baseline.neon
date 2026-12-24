@@ -228,7 +228,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getElementsByTagName() on an unknown class Dom\HTMLDocument.'
 			identifier: class.notFound
-			count: 4
+			count: 5
 			path: src/Nunil_Manipulate_DOM.php
 
 		-

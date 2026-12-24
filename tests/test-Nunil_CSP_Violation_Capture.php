@@ -369,4 +369,36 @@ final class Nunil_CSP_Violation_CaptureTest extends \WP_UnitTestCase {
 		$this->send_report_to( $bodies );
 		$this->assertCount( \NUNIL\Nunil_Capture_CSP_Violations::MAX_REPORTS_PER_REQUEST, $this->external_rows() );
 	}
+
+	/**
+	 * A script added by a script: occurrence in the page, no hashes and no request of the URL.
+	 *
+	 * @return void
+	 */
+	public function test_a_script_from_the_reports_is_not_fetched(): void {
+		global $wpdb;
+		$requests = array();
+		$answer   = function ( $pre, $args, $url ) use ( &$requests ) {
+			unset( $pre, $args );
+			$requests[] = $url;
+			return new \WP_Error( 'http_request_failed', 'No network in the test' );
+		};
+		add_filter( 'pre_http_request', $answer, 10, 3 );
+		$this->send_report_to(
+			array(
+				array(
+					'blockedURL'         => 'https://cdn.example.com/a.js',
+					'effectiveDirective' => 'script-src-elem',
+				),
+			)
+		);
+		remove_filter( 'pre_http_request', $answer, 10 );
+
+		$this->assertSame( array(), $requests, 'The endpoint is public during the capture' );
+		$row = $wpdb->get_row( "SELECT ID, sha256 FROM {$wpdb->prefix}nunil_external_scripts", ARRAY_A ); // phpcs:ignore WordPress.DB
+		$this->assertIsArray( $row );
+		$this->assertNull( $row['sha256'] );
+		$occurrences = \NUNIL\Nunil_Lib_Db::get_occ_ids_for_page( home_url( '/' ) );
+		$this->assertArrayHasKey( 'external_scripts' . "\0" . $row['ID'], $occurrences );
+	}
 }

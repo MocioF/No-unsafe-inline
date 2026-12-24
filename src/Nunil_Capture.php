@@ -1256,13 +1256,20 @@ class Nunil_Capture {
 
 			$add_hashes_and_occurences = ! $is_scheme_source && Nunil_Lib_Utils::is_resource_hash_needed( $directive, $tagname );
 
+			/*
+			 * The rows of the violation reports (v-capt) get their occurrences, but not their
+			 * hashes: the endpoint is public during the capture, and computing them would make the
+			 * server download any URL sent in a report. The Hash/Rehash actions compute them.
+			 */
+			$add_hashes = $add_hashes_and_occurences && 'v-capt' !== $tagname;
+
 			if ( is_null( $external_script_id ) ) { // The script is not in the db.
 
 				// Insert row in external_scripts.
 				$external_script_id = Nunil_Lib_Db::insert_ext_in_db( $directive, $tagname, $src_attrib );
 				$this->remember_id( 'external', implode( "\0", array( $directive, $tagname, $src_attrib ) ), $external_script_id );
 
-				if ( true === $add_hashes_and_occurences ) {
+				if ( true === $add_hashes ) {
 					$this->insert_hashes_in_db( $external_script_id );
 				}
 

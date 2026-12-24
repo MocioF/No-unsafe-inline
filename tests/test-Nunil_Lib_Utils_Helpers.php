@@ -61,7 +61,8 @@ final class Nunil_Lib_Utils_HelpersTest extends \WP_UnitTestCase {
 			'script-src-elem' => array( 'script-src-elem', 'script', true ),
 			'stylesheet'      => array( 'style-src', 'link', true ),
 			'worker'          => array( 'worker-src', 'v-capt', true ),
-			'report'          => array( 'script-src', 'v-capt', false ),
+			'script reported' => array( 'script-src', 'v-capt', true ),
+			'style reported'  => array( 'style-src', 'v-capt', false ),
 			'module preload'  => array( 'script-src', 'link', false ),
 			'image'           => array( 'img-src', 'img', false ),
 		);

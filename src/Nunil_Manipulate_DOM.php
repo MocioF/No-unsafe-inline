@@ -527,6 +527,94 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				}
 			}
 		}
+		$this->add_dynamic_scripts_integrity( $options );
+	}
+
+	/**
+	 * Integrity of the whitelisted scripts added by scripts, for no-unsafe-inline-fix-style.js
+	 *
+	 * In hash mode without 'strict-dynamic' an external script added by a script (not in the
+	 * HTML) is allowed only by a host source or by a hash in script-src with its integrity
+	 * attribute, which must be set before the insertion. The violation reports record these
+	 * scripts as rows with tag v-capt, and their occurrences in the pages; their hashes are
+	 * computed only by the Hash/Rehash actions of the administration. For the whitelisted rows
+	 * with hashes and with an occurrence in this page, the integrity values go, by URL, in
+	 * data-nunil-integrity of the <script> of no-unsafe-inline-fix-style.js (marked by
+	 * data-nunil-script-src), which sets them, and the hashes go in script-src.
+	 *
+	 * Not with nonces (fix-style.js gives them the nonce), not with 'strict-dynamic' (the
+	 * scripts added by allowed scripts are allowed), not without SRI for the scripts.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The options of the plugin.
+	 * @return void
+	 */
+	private function add_dynamic_scripts_integrity( $options ): void {
+		if (
+			! is_array( $this->external_rows ) ||
+			! isset( $options['script-src_enabled'], $options['script-src_mode'], $options['sri_script'] ) ||
+			1 !== $options['script-src_enabled'] ||
+			'hash' !== $options['script-src_mode'] ||
+			1 !== $options['sri_script'] ||
+			( isset( $options['use_strict-dynamic'] ) && 1 === $options['use_strict-dynamic'] )
+		) {
+			return;
+		}
+		$algos = array();
+		foreach ( array( 'sha256', 'sha384', 'sha512' ) as $algo ) {
+			if ( isset( $options[ 'sri_' . $algo ] ) && 1 === $options[ 'sri_' . $algo ] ) {
+				$algos[] = $algo;
+			}
+		}
+		$candidates = array();
+		foreach ( $this->external_rows as $row ) {
+			if ( ! isset( $row->tagname, $row->directive, $row->src_attrib, $row->ID ) || 'v-capt' !== $row->tagname || ( 'script-src' !== $row->directive && 'script-src-elem' !== $row->directive ) ) {
+				continue;
+			}
+			$hashes = array();
+			foreach ( $algos as $algo ) {
+				if ( isset( $row->$algo ) && is_string( $row->$algo ) && '' !== $row->$algo ) {
+					$hashes[] = $algo . '-' . $row->$algo;
+				}
+			}
+			$src = Utils::safe_strval( $row->src_attrib );
+			if ( ! empty( $hashes ) && '' !== $src && $this->api_support_integrity( $src ) ) {
+				$candidates[ intval( $row->ID ) ] = array( $src, $hashes );
+			}
+		}
+		if ( empty( $candidates ) ) {
+			return; // No query for the occurrences.
+		}
+		$script = null;
+		foreach ( $this->domdocument->getElementsByTagName( 'script' ) as $element ) {
+			if ( $element->hasAttribute( 'data-nunil-script-src' ) ) {
+				$script = $element;
+				break;
+			}
+		}
+		if ( null === $script ) {
+			return;
+		}
+		$occurrences = DB::get_occ_ids_for_page( Utils::get_page_url() );
+		$map         = array();
+		foreach ( $candidates as $id => $candidate ) {
+			if ( ! isset( $occurrences[ 'external_scripts' . "\0" . $id ] ) || isset( $map[ $candidate[0] ] ) ) {
+				continue;
+			}
+			$map[ $candidate[0] ] = implode( ' ', $candidate[1] );
+			foreach ( $candidate[1] as $hash ) {
+				$local_wl = array(
+					'directive' => 'script-src',
+					'source'    => $hash,
+				);
+				if ( ! in_array( $local_wl, $this->csp_local_whitelist, true ) ) {
+					$this->csp_local_whitelist[] = $local_wl;
+				}
+			}
+		}
+		if ( ! empty( $map ) ) {
+			$script->setAttribute( 'data-nunil-integrity', (string) wp_json_encode( $map, JSON_UNESCAPED_SLASHES ) );
+		}
 	}
 
 	/**

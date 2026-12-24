@@ -73,15 +73,24 @@ final class Nunil_SRI_RehashTest extends \WP_UnitTestCase {
 	}
 
 	public function test_rows_whose_hashes_are_not_used_are_skipped(): void {
-		$v_capt = self::external( 'script-src', 'v-capt', 'https://example.org/schedule.js?ver=1' );
-		$image  = self::external( 'img-src', 'img', 'https://example.org/a.png' );
-		$script = self::external( 'script-src', 'script', 'https://example.org/schedule.js?ver=1' );
+		$v_capt_img = self::external( 'img-src', 'v-capt', 'https://example.org/b.png' );
+		$image      = self::external( 'img-src', 'img', 'https://example.org/a.png' );
+		$script     = self::external( 'script-src', 'script', 'https://example.org/schedule.js?ver=1' );
 
-		( new \NUNIL\Nunil_SRI() )->put_hashes_in_db( array( $v_capt, $image, $script ), true );
+		( new \NUNIL\Nunil_SRI() )->put_hashes_in_db( array( $v_capt_img, $image, $script ), true );
 
-		$this->assertNull( self::row( $v_capt )['sha256'], 'As the single action, which the table does not offer' );
+		$this->assertNull( self::row( $v_capt_img )['sha256'], 'As the single action, which the table does not offer' );
 		$this->assertNull( self::row( $image )['sha256'] );
 		$this->assertNotNull( self::row( $script )['sha256'] );
+	}
+
+	public function test_the_scripts_from_the_reports_are_hashed(): void {
+		// Since 1.4.0 their integrity is set by no-unsafe-inline-fix-style.js in hash mode.
+		$v_capt = self::external( 'script-src', 'v-capt', 'https://example.org/schedule.js?ver=1' );
+
+		( new \NUNIL\Nunil_SRI() )->put_hashes_in_db( $v_capt, true );
+
+		$this->assertNotNull( self::row( $v_capt )['sha256'] );
 	}
 
 	public function test_a_new_url_of_a_whitelisted_file_inherits_the_whitelist(): void {

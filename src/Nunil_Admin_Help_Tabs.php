@@ -540,6 +540,9 @@ class Nunil_Admin_Help_Tabs {
 			. '<p>'
 			. esc_html__( 'In case the resource has been modified you can perform the hash calculation again.', 'no-unsafe-inline' ) . '<br>'
 			. esc_html__( 'If the hashes could not be calculated at the time the resource was discovered, you can use the link or massive action to calculate them.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'The scripts added by the scripts of your pages, not present in the HTML, are found by the violation reports (tag "v-capt"). Their hashes are not calculated when a report arrives, because anyone can send reports while the capture is enabled: calculate them with the Hash action, after checking the address. In hash mode without \'strict-dynamic\', these scripts are allowed by their hash and by the integrity attribute that no-unsafe-inline-fix-style.js (option fix_setattribute_style) sets when they are added, only if they are whitelisted, have their hashes and were reported in the same page; otherwise they are allowed only by the base rules of script-src. With \'strict-dynamic\' they are allowed because they are added by allowed scripts; with nonces they receive the nonce.', 'no-unsafe-inline' )
 			. '</p>';
 		$content['nunil-external-delete']         = '<p>'
 			. esc_html__( 'You can delete an external resource from your database using the link in each row of the "Resource" column or the commands for bulk action.', 'no-unsafe-inline' )
@@ -855,7 +858,7 @@ class Nunil_Admin_Help_Tabs {
 			. '<p>'
 			. esc_html__( 'With nonces and a page cache, the page of the plugin shows a notice with the "Use hashes" button: it sets hashes for inline scripts and styles (sha256) and for external scripts, with Subresource Integrity, and allows external styles by their host (there are no hashes for external stylesheets). What changes with hashes:', 'no-unsafe-inline' )
 			. '</p><ul>'
-			. '<li>' . esc_html__( 'the styles and inline scripts added by the scripts of the page no longer receive a nonce: they are blocked, unless their content is already allowed;', 'no-unsafe-inline' ) . '</li>'
+			. '<li>' . esc_html__( 'the styles and scripts added by the scripts of the page no longer receive a nonce: with the option fix_setattribute_style the styles are applied anyway, and the external scripts found by the violation reports are allowed by their hash once whitelisted and hashed (Hash action); the inline scripts are blocked, unless their content is already allowed or \'strict-dynamic\' is used;', 'no-unsafe-inline' ) . '</li>'
 			. '<li>' . esc_html__( 'a whitelisted external script without a hash (the hash is computed when the script is captured, and is missing if the script could not be fetched) is blocked: the notice lists these scripts, and the External scripts tab marks the missing hashes; use the Rehash action;', 'no-unsafe-inline' ) . '</li>'
 			. '<li>' . esc_html__( 'an external script whose file changes at the same address is blocked until its hash is computed again (Rehash).', 'no-unsafe-inline' ) . '</li>'
 			. '</ul><p>'

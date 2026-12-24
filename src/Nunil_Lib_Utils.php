@@ -223,6 +223,10 @@ class Nunil_Lib_Utils {
 	 * We need to hash only
 	 * <script> to use it both for CSP source values and in SRI
 	 * <link> to use it in SRI
+	 * scripts added by scripts (tag v-capt, from the violation reports), since 1.4.0: their
+	 * integrity is set by no-unsafe-inline-fix-style.js and their hashes go in script-src in
+	 * hash mode. Their hashes are computed only by the actions of the administration, never
+	 * when a report arrives (Nunil_Capture::insert_external_tag_in_db()).
 	 *
 	 * @since 1.1.2
 	 * @param string $directive The CSP src- directive.
@@ -231,7 +235,7 @@ class Nunil_Lib_Utils {
 	 */
 	public static function is_resource_hash_needed( $directive, $tagname ): bool {
 		if (
-			( 'script' === $tagname && ( 'script-src' === $directive || 'script-src-elem' === $directive ) ) ||
+			( ( 'script' === $tagname || 'v-capt' === $tagname ) && ( 'script-src' === $directive || 'script-src-elem' === $directive ) ) ||
 			( 'link' === $tagname && ( 'style-src' === $directive || 'style-src-elem' === $directive ) ) ||
 			( 'worker-src' === $directive )
 			) {

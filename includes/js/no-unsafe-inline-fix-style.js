@@ -105,6 +105,70 @@ const nunilModes = (document.currentScript && document.currentScript.dataset) ? 
 
 const nunilUseExternalScriptNonce = nunilCheckExternalScriptNonce();
 
+/**
+ * Integrity of the scripts added by scripts, by URL (since 1.4.0)
+ *
+ * In hash mode without 'strict-dynamic' an external script added by a script is allowed
+ * only by a host source or by a hash in script-src with its integrity attribute. The plugin
+ * writes in data-nunil-integrity, on the <script> of this file, the integrity values of the
+ * whitelisted scripts added by scripts (rows v-capt of the violation reports) seen in the page,
+ * with hashes computed by the Hash/Rehash actions of the administration, and puts the same
+ * hashes in script-src. The attribute is set before the insertion: the browser reads it when
+ * the request starts.
+ *
+ * @type {Object<string, string>}
+ */
+const nunilScriptIntegrity = (function() {
+  try {
+    const map = JSON.parse(nunilModes.nunilIntegrity || "{}");
+    return (map && typeof map === "object") ? map : {};
+  } catch (e) {
+    console.log(e);
+    return {};
+  }
+})();
+
+/**
+ * The URL of a script as the plugin stores it: absolute, without the parameters rand and random.
+ *
+ * @param {string} src
+ * @returns {string}
+ */
+function nunilStoredUrl(src) {
+  const url = new URL(src, document.baseURI);
+  if ("" !== url.search) {
+    const kept = url.search.slice(1).split("&").filter(function(pair) {
+      const name = pair.split("=")[0];
+      return "rand" !== name && "random" !== name;
+    });
+    url.search = kept.length ? "?" + kept.join("&") : "";
+  }
+  return url.href;
+}
+
+/**
+ * Sets integrity (and crossorigin for another origin) on a <script src> added by a script.
+ *
+ * @param {Element} element
+ */
+function nunilSetScriptIntegrity(element) {
+  if (!element.hasAttribute("src") || element.hasAttribute("integrity") || 0 === Object.keys(nunilScriptIntegrity).length) {
+    return;
+  }
+  let key;
+  try {
+    key = nunilStoredUrl(element.getAttribute("src"));
+  } catch {
+    return; // Not a valid URL: the browser will not load it.
+  }
+  if (Object.prototype.hasOwnProperty.call(nunilScriptIntegrity, key)) {
+    element.setAttribute("integrity", nunilScriptIntegrity[key]);
+    if (!element.hasAttribute("crossorigin") && new URL(key).origin !== window.location.origin) {
+      element.setAttribute("crossorigin", "anonymous");
+    }
+  }
+}
+
 
 
 
@@ -393,6 +457,7 @@ function nunilNodeFunction() {
     if (nunilCheckInlineScriptNonce() && nunilScriptNonce && !(element.hasAttribute("src"))) {
       element.setAttribute("nonce", nunilScriptNonce);
     }
+    nunilSetScriptIntegrity(element);
     return element;
   }
 

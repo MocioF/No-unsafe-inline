@@ -349,6 +349,33 @@ async function fixStyleHash(browser, base, name) {
 	const oldColor = await old.evaluate(() => getComputedStyle(document.getElementById('c1')).color);
 	check('hash mode without the hash of the empty <style>: rules in a constructed stylesheet', 'rgb(0, 64, 0)' === oldColor && 1 === await old.evaluate(() => document.adoptedStyleSheets.length), oldColor);
 	await old.close();
+
+	// Scripts added by scripts: integrity from data-nunil-integrity, set before the insertion
+	// (a wrong hash blocks the script, so the attribute is read when the request starts).
+	const lib = fs.readFileSync(path.join(__dirname, 'static', 'lib.js'));
+	const libIntegrity = 'sha256-' + crypto.createHash('sha256').update(lib).digest('base64');
+	for (const [label, integrity, runs] of [['right hash', libIntegrity, true], ['wrong hash', 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', false]]) {
+		const added = await browser.newPage();
+		await added.route('**/' + name + '.html', async (route) => {
+			const response = await route.fetch();
+			const map = JSON.stringify({ [base + '/static/lib.js']: integrity }).replace(/"/g, '&quot;');
+			const body = (await response.text()).replace(' src="/js/no-unsafe-inline-fix-style.js"', ' data-nunil-integrity="' + map + '" src="/js/no-unsafe-inline-fix-style.js"');
+			await route.fulfill({ response, body });
+		});
+		await added.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+		await added.evaluate(() => {
+			window.libRan = false;
+			const s = document.createElement('script');
+			s.id = 'added';
+			s.src = '/static/lib.js?rand=7';
+			s.onload = () => { window.libRan = true; };
+			document.head.appendChild(s);
+		});
+		await added.waitForTimeout(300);
+		const state = await added.evaluate(() => ({ ran: window.libRan, integrity: document.getElementById('added').getAttribute('integrity'), crossorigin: document.getElementById('added').getAttribute('crossorigin') }));
+		check('hash mode: script added by a script, ' + label + ': integrity set before the insertion (rand removed for the lookup, no crossorigin for the same origin)', state.integrity === integrity && null === state.crossorigin && runs === state.ran, JSON.stringify(state));
+		await added.close();
+	}
 }
 
 (async () => {
