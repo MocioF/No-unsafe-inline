@@ -88,16 +88,10 @@ final class Nunil_CSP_ReportingTest extends \WP_UnitTestCase {
 		$internal = site_url( '/wp-json/no-unsafe-inline/v1/capture-by-violation' );
 
 		$this->assertSame( $internal, Nunil_Public::report_uri_value( $options, true ) );
-		$this->assertSame( 'nunil-internal-reporting-endpoint', Nunil_Public::report_to_value( $options, true ) );
-		$this->assertSame( 'nunil-internal-reporting-endpoint="' . $internal . '"', Nunil_Public::reporting_endpoints_header_value( $options, true ) );
-		$this->assertSame(
-			array(
-				'group'     => 'nunil-internal-reporting-endpoint',
-				'max_age'   => 10886400,
-				'endpoints' => array( array( 'url' => $internal ) ),
-			),
-			json_decode( Nunil_Public::report_to_header_value( $options, true ), true )
-		);
+		// Only report-uri: with report-to the reports of the blob: documents were lost.
+		$this->assertSame( '', Nunil_Public::report_to_value( $options, true ) );
+		$this->assertSame( '', Nunil_Public::reporting_endpoints_header_value( $options, true ) );
+		$this->assertSame( '', Nunil_Public::report_to_header_value( $options, true ) );
 	}
 
 	public function test_without_endpoints_in_use_nothing_is_reported(): void {
@@ -185,7 +179,7 @@ final class Nunil_CSP_ReportingTest extends \WP_UnitTestCase {
 
 		$csp = $this->policy( array(), array( 'test_policy' => 1, 'capture_enabled' => 1 ) );
 		$this->assertStringContainsString( ' report-uri ' . site_url( '/wp-json/no-unsafe-inline/v1/capture-by-violation' ) . ';', $csp );
-		$this->assertStringContainsString( ' report-to nunil-internal-reporting-endpoint;', $csp );
+		$this->assertStringNotContainsString( 'report-to', $csp );
 		$this->assertStringContainsString( "'report-sample'", $csp );
 	}
 

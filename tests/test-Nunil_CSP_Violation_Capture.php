@@ -324,6 +324,38 @@ final class Nunil_CSP_Violation_CaptureTest extends \WP_UnitTestCase {
 		$this->assertSame( array(), $this->external_rows() );
 	}
 
+	/**
+	 * Documents created by scripts as blob: URLs (the canvas and the block previews of the block
+	 * editor): Chromium reports "blob", a whole blob: URL is accepted if it has the origin of the site.
+	 */
+	public function test_reports_of_blob_documents(): void {
+		global $wpdb;
+		$audio = 'https://upload.wikimedia.org/wikipedia/commons/d/dd/Armstrong_Small_Step.ogg';
+		$this->send_report_uri(
+			array(
+				'document-uri'        => 'blob',
+				'blocked-uri'         => $audio,
+				'effective-directive' => 'media-src',
+			)
+		);
+		$this->send_report_to(
+			array(
+				array(
+					'documentURL'        => 'blob:' . home_url( '/0191aa26-639c-4344-bae7-c45ed44b233a' ),
+					'blockedURL'         => 'https://media.example.com/v.webm',
+					'effectiveDirective' => 'media-src',
+				),
+				array(
+					'documentURL'        => 'blob:https://attacker.example.net/0191aa26',
+					'blockedURL'         => 'https://img.example.com/e.png',
+					'effectiveDirective' => 'img-src',
+				),
+			)
+		);
+		$this->assertSame( array( 'media-src v-capt ' . $audio, 'media-src v-capt https://media.example.com/v.webm' ), $this->external_rows() );
+		$this->assertNotContains( 'blob:' . home_url( '/0191aa26-639c-4344-bae7-c45ed44b233a' ), $wpdb->get_col( "SELECT pageurl FROM {$wpdb->prefix}nunil_occurences" ), 'A blob: URL is not a page' );
+	}
+
 	public function test_nothing_is_recorded_when_no_directive_is_enabled(): void {
 		$options = (array) get_option( 'no-unsafe-inline' );
 		foreach ( $options as $key => $value ) {

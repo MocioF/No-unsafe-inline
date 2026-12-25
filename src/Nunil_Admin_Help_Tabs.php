@@ -1068,6 +1068,9 @@ class Nunil_Admin_Help_Tabs {
 			. '<p>'
 			. esc_html__( 'The report-to directive should be used in conjunction with the Reporting-Endpoints response HTTP header.', 'no-unsafe-inline' )
 			. '</p>'
+			. '<p>'
+			. esc_html__( 'The documents that the scripts of a page create as blob: URLs (for example the canvas and the block previews of the block editor) inherit the policy of the page, but not its Reporting-Endpoints header: with report-to the browsers send no report for their violations, and ignore report-uri. To receive also these reports use only report-uri. While capturing, the plugin sends the reports to its internal endpoint with report-uri only, for this reason.', 'no-unsafe-inline' )
+			. '</p>'
 			. '<hr>'
 			. '<pre>'
 			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>group_name</b><br>'

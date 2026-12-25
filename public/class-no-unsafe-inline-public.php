@@ -248,14 +248,6 @@ class No_Unsafe_Inline_Public {
 	}
 
 	/**
-	 * Name of the internal reporting endpoint, used while capturing.
-	 *
-	 * @since 1.4.0
-	 * @var string
-	 */
-	const INTERNAL_REPORTING_ENDPOINT_NAME = 'nunil-internal-reporting-endpoint';
-
-	/**
 	 * Default max_age of the Report-To header: 3 months in seconds.
 	 *
 	 * @since 1.4.0
@@ -328,6 +320,15 @@ class No_Unsafe_Inline_Public {
 	/**
 	 * Value of the report-uri directive ('' = no directive).
 	 *
+	 * Capture reports note (since 1.4.0): while capturing, the reports go to the internal
+	 * endpoint with report-uri only, without report-to, Report-To and Reporting-Endpoints.
+	 * report-to names an endpoint whose URL comes from the Reporting-Endpoints header of
+	 * the response, and the browsers ignore report-uri when report-to is present: the
+	 * documents created by scripts as blob: URLs (the canvas and the block previews of the
+	 * block editor) inherit the policy but have no response, so their reports were lost.
+	 * report-uri carries the URL in the policy, and the browsers send its reports at once,
+	 * not in batches.
+	 *
 	 * @since 1.4.0
 	 * @param array<mixed> $options The no-unsafe-inline option.
 	 * @param bool         $capture Whether the violations are being captured.
@@ -353,7 +354,8 @@ class No_Unsafe_Inline_Public {
 	 */
 	public static function report_to_value( $options, $capture ) {
 		if ( $capture ) {
-			return self::INTERNAL_REPORTING_ENDPOINT_NAME;
+			// See the capture reports note of report_uri_value().
+			return '';
 		}
 		if ( ! self::endpoints_in_use( $options ) || ! isset( $options['use_report-to'] ) || 1 !== $options['use_report-to'] ) {
 			return '';
@@ -372,17 +374,16 @@ class No_Unsafe_Inline_Public {
 	public static function report_to_header_value( $options, $capture ) {
 		$max_age = ( isset( $options['max_age'] ) && '' !== $options['max_age'] ) ? $options['max_age'] : self::DEFAULT_REPORT_TO_MAX_AGE;
 		if ( $capture ) {
-			$group     = self::INTERNAL_REPORTING_ENDPOINT_NAME;
-			$endpoints = array( array( 'url' => self::internal_reporting_endpoint_url() ) );
-		} else {
-			if ( ! self::endpoints_in_use( $options ) || ! isset( $options['add_Report-To'] ) || 1 !== $options['add_Report-To'] ) {
-				return '';
-			}
-			$group     = self::group_name( $options );
-			$endpoints = array();
-			foreach ( self::configured_endpoints( $options, false ) as $endpoint ) {
-				$endpoints[] = array( 'url' => $endpoint['url'] );
-			}
+			// See the capture reports note of report_uri_value().
+			return '';
+		}
+		if ( ! self::endpoints_in_use( $options ) || ! isset( $options['add_Report-To'] ) || 1 !== $options['add_Report-To'] ) {
+			return '';
+		}
+		$group     = self::group_name( $options );
+		$endpoints = array();
+		foreach ( self::configured_endpoints( $options, false ) as $endpoint ) {
+			$endpoints[] = array( 'url' => $endpoint['url'] );
 		}
 		$header = wp_json_encode(
 			array(
@@ -412,7 +413,8 @@ class No_Unsafe_Inline_Public {
 	 */
 	public static function reporting_endpoints_header_value( $options, $capture ) {
 		if ( $capture ) {
-			return self::INTERNAL_REPORTING_ENDPOINT_NAME . '="' . self::internal_reporting_endpoint_url() . '"';
+			// See the capture reports note of report_uri_value().
+			return '';
 		}
 		if ( ! isset( $options['add_Reporting-Endpoints'] ) || 1 !== $options['add_Reporting-Endpoints'] ) {
 			return '';

@@ -186,6 +186,10 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 				if ( ! $this->is_document_of_this_site( Utils::safe_strval( $document_uri ) ) ) {
 					return new \WP_REST_Response( null, 204 );
 				}
+				// A blob: URL is a different page for each document: recorded as CSP3 browsers report it.
+				if ( 0 === stripos( Utils::safe_strval( $document_uri ), 'blob:' ) ) {
+					$document_uri = 'blob';
+				}
 
 				// to be checked if needed.
 				// https://csplite.com/csp66/#sample-violation-report .
@@ -475,8 +479,13 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 	 * @return bool
 	 */
 	private function is_document_of_this_site( $document_uri ): bool {
+		// Documents created by scripts as blob: URLs: CSP3 browsers report the scheme only;
+		// with the whole URL the origin of the page that created it follows "blob:".
 		if ( 'blob' === $document_uri ) {
 			return true;
+		}
+		if ( 0 === stripos( $document_uri, 'blob:' ) ) {
+			$document_uri = substr( $document_uri, 5 );
 		}
 		$host = wp_parse_url( $document_uri, PHP_URL_HOST );
 		if ( ! is_string( $host ) || '' === $host ) {
