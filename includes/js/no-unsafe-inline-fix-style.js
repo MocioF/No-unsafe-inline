@@ -1083,8 +1083,11 @@ function nunilHtmlReplace(replaced) {
  * methods. URL.createObjectURL() cannot be used: the content of a Blob cannot be read
  * synchronously.
  *
- * Not converted: the <style> of the HTML with the inline styles by hash, and the style
- * attributes of the HTML.
+ * The policy checks also the inline styles of that HTML, and no nonce can allow its style
+ * attributes. So the style attributes become data-nunil-style and, with the inline styles by
+ * hash, the <style> are left empty (allowed by the hash of the empty string) with their CSS in
+ * data-nunil-blob-css: the copy of this script applies both through the CSSOM while the
+ * document is parsed (nunilApplyBlobStyles()).
  */
 
 /**
@@ -1105,9 +1108,7 @@ function nunilScriptTag(script) {
   if (!script || !script.src) {
     return "";
   }
-  const escape = function(value) {
-    return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  };
+  const escape = nunilEscapeAttribute;
   let tag = "<script src=\"" + escape(script.src) + "\"";
   Array.from(script.attributes).forEach(function(attribute) {
     const name = attribute.name.toLowerCase();
@@ -1129,9 +1130,7 @@ function nunilScriptTag(script) {
  * @returns {string}
  */
 function nunilBlobHtml(html) {
-  html = nunilMaybeSetStyleNonce(html);
-  html = nunilMaybeSetLinkNonce(html);
-  html = nunilWriteScriptNonce(html);
+  html = nunilBlobParts(html, "" !== nunilSelfTag);
   if ("" === nunilSelfTag) {
     return html;
   }
@@ -1148,6 +1147,106 @@ function nunilBlobHtml(html) {
     }
   }
   return scripts + html;
+}
+
+/**
+ * Escapes a value for a double-quoted attribute.
+ *
+ * @param {string} value
+ * @returns {string}
+ */
+function nunilEscapeAttribute(value) {
+  return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * A start tag with its attributes (values may contain ">").
+ */
+const nunilStartTagSource = "<[a-zA-Z][^\\s/>]*(?:\\s+[^\\s\"'>/=]+(?:\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s\"'=<>`]+))?)*\\s*/?>";
+
+/**
+ * The parts of an HTML document: <script> elements, <style> elements, comments, start tags.
+ */
+const nunilBlobPartsReg = new RegExp("(<script\\b[\\s\\S]*?</script\\s*>)|(<style\\b[^>]*>)([\\s\\S]*?)(</style\\s*>)|(<!--[\\s\\S]*?-->)|(" + nunilStartTagSource + ")", "gi");
+
+/**
+ * The attributes of a start tag.
+ */
+const nunilAttributeReg = /(\s+)([^\s"'>/=]+)(\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
+
+/**
+ * The HTML of a document created as blob:, part by part (the content of <script>, <style> and
+ * comments is never read as tags): nonces of <script> (option nonce_document_write), <style> and
+ * <link>; with the copy of this script, the style attributes and, with the inline styles by hash,
+ * the content of the <style> moved to attributes.
+ *
+ * @param {string} html
+ * @param {boolean} convert Whether the copy of this script will apply the moved styles.
+ * @returns {string}
+ */
+function nunilBlobParts(html, convert) {
+  return html.replace(nunilBlobPartsReg, function(match, script, styleOpen, styleContent, styleClose, comment, tag) {
+    if (script) {
+      return nunilWriteScriptNonce(script);
+    }
+    if (styleOpen) {
+      if (convert && nunilConvertStyles && !nunilNonceReg.test(styleOpen) && "" !== styleContent.trim()) {
+        return styleOpen.replace(/^<style/i, "<style data-nunil-blob-css=\"" + nunilEscapeAttribute(styleContent) + "\"") + styleClose;
+      }
+      return nunilMaybeSetStyleNonce(match);
+    }
+    if (tag) {
+      if (convert) {
+        tag = tag.replace(nunilAttributeReg, function(attribute, space, name, value) {
+          return "style" === name.toLowerCase() && value ? space + "data-nunil-style" + value : attribute;
+        });
+      }
+      return /^<link[\s/>]/i.test(tag) ? nunilMaybeSetLinkNonce(tag) : tag;
+    }
+    return match;
+  });
+}
+
+/**
+ * In a document created as blob: (this script is its copy), applies the styles moved to
+ * attributes by nunilBlobParts(), in root (root included).
+ *
+ * @param {Node} root
+ */
+function nunilApplyBlobStyles(root) {
+  if (!root || typeof root.querySelectorAll !== "function") {
+    return;
+  }
+  const styles = Array.from(root.querySelectorAll("style[data-nunil-blob-css]"));
+  if (root.nodeType === Node.ELEMENT_NODE && root.matches("style[data-nunil-blob-css]")) {
+    styles.unshift(root);
+  }
+  styles.forEach(function(style) {
+    const css = style.getAttribute("data-nunil-blob-css");
+    style.removeAttribute("data-nunil-blob-css");
+    if (nunilIsConvertibleStyle(style)) {
+      nunilSetStyleText(style, css);
+    }
+  });
+  nunilApplyDataStyle(root);
+}
+
+if ("blob:" === window.location.protocol && typeof MutationObserver === "function") {
+  // The elements are applied as the parser adds them, before the first rendering.
+  const nunilBlobObserver = new MutationObserver(function(records) {
+    records.forEach(function(record) {
+      record.addedNodes.forEach(function(node) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          nunilApplyBlobStyles(node);
+        }
+      });
+    });
+  });
+  nunilBlobObserver.observe(document, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", function() {
+    nunilApplyBlobStyles(document);
+    nunilBlobObserver.disconnect();
+  });
 }
 
 if (typeof window.Blob === "function" && typeof Proxy === "function" && typeof Reflect === "object") {

@@ -509,8 +509,8 @@ async function scriptsAddedByScripts(browser, base, name) {
  */
 async function blobDocuments(browser, base, name) {
 	console.log('\n' + name + ' (documents created as blob:)');
-	// With the inline styles by hash only the styles added later are checked: the <style> of the
-	// HTML cannot receive the nonce and is not converted.
+	// With the inline styles by hash the <style> of the HTML is converted (CSSOM) instead of
+	// receiving the nonce.
 	const hash = name.includes('sha256');
 	for (const writeNonce of (hash ? [false] : [false, true])) {
 		const page = await browser.newPage();
@@ -534,7 +534,8 @@ async function blobDocuments(browser, base, name) {
 				+ '\t\t<style>body { background-color: rgb(1, 2, 3); }</style>\n'
 				+ '\t\t<link rel="stylesheet" href="/static/style.css">\n'
 				+ '\t\t<script src="/static/lib.js"></script>\n'
-				+ '\t</head>\n\t<body><script>window.inlineRan = true;</script><p id="p">àè</p></body>\n</html>';
+				+ '\t</head>\n\t<body style="margin: 3px"><script>window.inlineRan = true; window.text = \'<b style="x"></b><style>a{}</style>\';</script>'
+				+ '<p id="p">àè</p><p id="q" title="a style=b >" style="color: rgb(7, 8, 9)">q</p><!-- <i style="x"> --></body>\n</html>';
 			const iframe = document.createElement('iframe');
 			const loaded = new Promise((resolve) => { iframe.onload = resolve; });
 			iframe.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
@@ -551,14 +552,20 @@ async function blobDocuments(browser, base, name) {
 				background: w.getComputedStyle(d.body).backgroundColor,
 				color: w.getComputedStyle(d.getElementById('p')).color,
 				text: d.getElementById('p').textContent,
+				attribute: w.getComputedStyle(d.getElementById('q')).color,
+				title: d.getElementById('q').title,
+				margin: w.getComputedStyle(d.body).marginTop,
+				script: d.querySelector('body script').textContent,
+				comment: (Array.from(d.body.childNodes).find((node) => 8 === node.nodeType) || { data: '' }).data,
+				left: d.querySelectorAll('[data-nunil-blob-css], [data-nunil-style]').length,
 				lib: true === w.libLoaded,
 				inline: true === w.inlineRan,
 			};
 		});
 		check(label + 'a copy of fix-style.js runs in the new document', state.copy, JSON.stringify(state));
-		if (!hash) {
-			check(label + '<style> of the HTML applied (nonce)', 'rgb(1, 2, 3)' === state.background, state.background);
-		}
+		check(label + '<style> of the HTML applied' + (hash ? ' (CSSOM)' : ' (nonce)'), 'rgb(1, 2, 3)' === state.background, state.background);
+		check(label + 'style attributes of the HTML applied (CSSOM)', 'rgb(7, 8, 9)' === state.attribute && '3px' === state.margin && 0 === state.left, JSON.stringify(state));
+		check(label + 'content of <script>, comments and attribute values unchanged', 'window.inlineRan = true; window.text = \'<b style="x"></b><style>a{}</style>\';' === state.script && ' <i style="x"> ' === state.comment && 'a style=b >' === state.title, JSON.stringify(state));
 		check(label + '<style> added to the new document by a script of the page applied' + (hash ? ' (CSSOM)' : ''), 'rgb(4, 5, 6)' === state.color, state.color);
 		check(label + 'charset kept', 'àè' === state.text, state.text);
 		check(label + '<script> of the HTML ' + (writeNonce ? 'run (nonce)' : 'blocked (strict-dynamic, no nonce)'), state.lib === writeNonce && state.inline === writeNonce, JSON.stringify(state));
