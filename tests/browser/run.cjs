@@ -678,6 +678,97 @@ async function frameDocuments(browser, base, name) {
 	}
 }
 
+/**
+ * Styles inserted at the top of a shadow root and inside its elements (since 1.4.0).
+ */
+async function shadowRoots(browser, base, name) {
+	console.log('\n' + name + ' (shadow roots)');
+	const page = await browser.newPage();
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await page.addInitScript(init);
+	await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	const before = await page.evaluate(() => window.V.length);
+	await page.evaluate(() => {
+		window.SR = {};
+		let n = 0;
+		const host = (mode) => {
+			const h = document.createElement('div');
+			document.body.appendChild(h);
+			const root = h.attachShadow({ mode: mode || 'open' });
+			window.SR[++n] = root;
+			return root;
+		};
+		const css = (k) => 'p { color: rgb(' + k + ', 10, 20); }';
+		host().innerHTML = '<style>' + css(1) + '</style><p>x</p>';
+		let r = host();
+		let st = document.createElement('style');
+		st.textContent = css(2);
+		r.appendChild(st);
+		r.appendChild(document.createElement('p'));
+		r = host();
+		r.appendChild(document.createElement('p'));
+		st = document.createElement('style');
+		st.textContent = css(3);
+		r.insertBefore(st, r.firstChild);
+		r = host();
+		st = document.createElement('style');
+		st.textContent = css(4);
+		r.append(st, document.createElement('p'));
+		r = host();
+		st = document.createElement('style');
+		st.textContent = css(5);
+		r.replaceChildren(st, document.createElement('p'));
+		host().innerHTML = '<p style="color: rgb(6, 10, 20)">x</p>';
+		r = host();
+		const p7 = document.createElement('p');
+		p7.setAttribute('style', 'color: rgb(7, 10, 20)');
+		r.appendChild(p7);
+		r = host();
+		const div = document.createElement('div');
+		r.appendChild(div);
+		div.innerHTML = '<p style="color: rgb(8, 10, 20)">x</p>';
+		r = host('closed');
+		r.innerHTML = '<style>' + css(9) + '</style><p>x</p>';
+		r = host();
+		if (typeof r.setHTMLUnsafe === 'function') {
+			r.setHTMLUnsafe('<style>' + css(10) + '</style><p style="background-color: rgb(10, 10, 20)">x</p>');
+		} else {
+			r.innerHTML = '<style>' + css(10) + '</style><p style="background-color: rgb(10, 10, 20)">x</p>';
+		}
+	});
+	await page.waitForTimeout(100);
+	const colors = await page.evaluate(() => {
+		const out = {};
+		for (const k of Object.keys(window.SR)) {
+			const p = window.SR[k].querySelector('p');
+			out[k] = getComputedStyle(p).color + '|' + getComputedStyle(p).backgroundColor;
+		}
+		return out;
+	});
+	const labels = {
+		1: 'innerHTML of the shadow root: <style>',
+		2: 'appendChild() to the shadow root: <style>',
+		3: 'insertBefore() in the shadow root: <style>',
+		4: 'append() to the shadow root: <style>',
+		5: 'replaceChildren() of the shadow root: <style>',
+		6: 'innerHTML of the shadow root: style attribute',
+		7: 'appendChild() to the shadow root: element with style attribute',
+		8: 'innerHTML of an element in a shadow root: style attribute',
+		9: 'closed shadow root: <style> in innerHTML',
+		10: 'setHTMLUnsafe() of the shadow root: <style> and style attribute',
+	};
+	for (const [k, label] of Object.entries(labels)) {
+		const [color, background] = (colors[k] || '').split('|');
+		const ok = '10' === k ? 'rgb(10, 10, 20)' === color && 'rgb(10, 10, 20)' === background : 'rgb(' + k + ', 10, 20)' === color;
+		check(name + ': ' + label + ' applied', ok, colors[k]);
+	}
+	const V = await page.evaluate((n) => window.V.slice(n), before);
+	check(name + ': no violations from the shadow roots', 0 === V.length, JSON.stringify(V));
+	check(name + ': no errors', 0 === errors.length, JSON.stringify(errors));
+	await page.close();
+}
+
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
@@ -696,6 +787,8 @@ async function frameDocuments(browser, base, name) {
 		await blobDocuments(browser, base, 'fix-style-sha256');
 		await frameDocuments(browser, base, 'fix-style');
 		await frameDocuments(browser, base, 'fix-style-sha256');
+		await shadowRoots(browser, base, 'fix-style');
+		await shadowRoots(browser, base, 'fix-style-sha256');
 	} finally {
 		await browser.close();
 		server.close();

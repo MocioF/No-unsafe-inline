@@ -52,6 +52,7 @@ function nunilFixStyle(window, nunilScript) {
   const Text = window.Text;
   const Document = window.Document;
   const DocumentFragment = window.DocumentFragment;
+  const ShadowRoot = window.ShadowRoot;
   const CSSStyleSheet = window.CSSStyleSheet;
   const MutationObserver = window.MutationObserver;
   window.nunilFixStyleInstalled = true;
@@ -335,10 +336,12 @@ function nunilFixStyle(window, nunilScript) {
     }
     const css = nunilStyleCss.get(style);
     const sheet = style.sheet;
+    // The document or the shadow root of the <style> (since 1.4.0: until then the document).
+    const root = style.getRootNode();
     const adopted = nunilAdoptedCss.get(style);
     if (adopted) {
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function(item) {
-        return item !== adopted;
+      adopted[0].adoptedStyleSheets = adopted[0].adoptedStyleSheets.filter(function(item) {
+        return item !== adopted[1];
       });
       nunilAdoptedCss.delete(style);
     }
@@ -353,15 +356,15 @@ function nunilFixStyle(window, nunilScript) {
           // A rule that the browser does not accept is left out, as in a stylesheet.
         }
       });
-    } else if (typeof CSSStyleSheet === "function" && "replaceSync" in CSSStyleSheet.prototype && "adoptedStyleSheets" in document) {
+    } else if (typeof CSSStyleSheet === "function" && "replaceSync" in CSSStyleSheet.prototype && "adoptedStyleSheets" in root) {
       const constructed = new CSSStyleSheet();
       try {
         constructed.replaceSync(css);
       } catch (e) {
         console.log(e);
       }
-      nunilAdoptedCss.set(style, constructed);
-      document.adoptedStyleSheets = document.adoptedStyleSheets.concat([constructed]);
+      nunilAdoptedCss.set(style, [root, constructed]);
+      root.adoptedStyleSheets = root.adoptedStyleSheets.concat([constructed]);
     }
   }
 
@@ -570,7 +573,7 @@ function nunilFixStyle(window, nunilScript) {
    *
    * @returns {Element.prototype.appendChild}
    */
-  Element.prototype.appendChild = function() {
+  function nunilAppendChild() {
     if (arguments[0] instanceof Text && nunilIsConvertibleStyle(this)) {
       // Text added to a <style> (emotion and other CSS-in-JS libraries in development mode).
       nunilSetStyleText(this, (nunilStyleCss.has(this) ? nunilStyleCss.get(this) : nunilNativeTextContent.get.call(this)) + arguments[0].data);
@@ -581,9 +584,10 @@ function nunilFixStyle(window, nunilScript) {
     nunilCollectStyles(arguments[0]);
     var child = nativeAppendChild.apply(this, arguments);
     nunilRenderStyles(arguments[0]);
-    nunilParseArgToStyle("data-style-nunil-ac");
+    nunilParseArgToStyle("data-style-nunil-ac", this);
     return child;
-  };
+  }
+  Element.prototype.appendChild = nunilAppendChild;
 
   /**
    * Store a reference to the native insertBefore method
@@ -595,7 +599,7 @@ function nunilFixStyle(window, nunilScript) {
    *
    * @returns {Element.prototype.appendChild}
    */
-  Element.prototype.insertBefore = function() {
+  function nunilInsertBefore() {
     if (arguments[0] instanceof Text && nunilIsConvertibleStyle(this)) {
       nunilSetStyleText(this, (nunilStyleCss.has(this) ? nunilStyleCss.get(this) : nunilNativeTextContent.get.call(this)) + arguments[0].data);
       return arguments[0];
@@ -605,9 +609,10 @@ function nunilFixStyle(window, nunilScript) {
     nunilCollectStyles(arguments[0]);
     var child = nativeInsertBefore.apply(this, arguments);
     nunilRenderStyles(arguments[0]);
-    nunilParseArgToStyle("data-style-nunil-ac");
+    nunilParseArgToStyle("data-style-nunil-ac", this);
     return child;
-  };
+  }
+  Element.prototype.insertBefore = nunilInsertBefore;
 
   /**
    * The other methods that insert nodes (since 1.4.0)
@@ -651,7 +656,7 @@ function nunilFixStyle(window, nunilScript) {
       }, this);
       const result = native.apply(this, args);
       nodes.forEach(nunilRenderStyles);
-      nunilParseArgToStyle("data-style-nunil-ac");
+      nunilParseArgToStyle("data-style-nunil-ac", this);
       return result;
     };
   }
@@ -676,6 +681,29 @@ function nunilFixStyle(window, nunilScript) {
       return args.slice(1, 2);
     });
   })();
+
+  /**
+   * Shadow roots (since 1.4.0)
+   *
+   * A shadow root (element.attachShadow()) is not an element: it inherits appendChild() and
+   * insertBefore() from Node, append(), prepend() and replaceChildren() from DocumentFragment,
+   * and has its own innerHTML and setHTMLUnsafe(). Until 1.4.0 the <style>, <link> and style
+   * attributes inserted with them at the top of a shadow root (the usual way of the web
+   * components without libraries: shadow.innerHTML = "<style>…</style>…") were not handled,
+   * and the policy blocked them; inside an element of a shadow root the style attributes
+   * were looked for in the document, which does not contain them. The same functions are set
+   * on ShadowRoot.prototype. The styles of the components that use constructed stylesheets
+   * (adoptedStyleSheets, as Lit) are not governed by the policy.
+   */
+  if (typeof ShadowRoot === "function") {
+    ShadowRoot.prototype.appendChild = nunilAppendChild;
+    ShadowRoot.prototype.insertBefore = nunilInsertBefore;
+    ["append", "prepend", "replaceChildren"].forEach(function(name) {
+      nunilWrapInsertion(ShadowRoot.prototype, name, function(args) {
+        return args;
+      });
+    });
+  }
 
   /**
    * Store a reference to the native parseHTMLUnsafe method
@@ -788,7 +816,7 @@ function nunilFixStyle(window, nunilScript) {
       replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-iah=");
     }
     nativeInsertAdjacentHTML.apply(this, [position, replaced]);
-    nunilParseArgToStyle("data-style-nunil-iah");
+    nunilParseArgToStyle("data-style-nunil-iah", this);
     nunilApplyDataStyle(this.parentNode || this);
     nunilApplyHtmlStyles(this.parentNode || this);
   };
@@ -799,8 +827,15 @@ function nunilFixStyle(window, nunilScript) {
    */
   var innerHTMLSetter_ = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML").set;
 
-  Object.defineProperty(Element.prototype, "innerHTML", {
-    set: function(value) {
+  /**
+   * A replacement of a setter of HTML (innerHTML, setHTMLUnsafe()) of elements and shadow roots.
+   *
+   * @param {function} native The native setter or method.
+   * @param {string} attr The attribute that holds the style attributes until they are applied.
+   * @returns {function}
+   */
+  function nunilHtmlSetter(native, attr) {
+    return function(value) {
       if (nunilIsConvertibleStyle(this)) {
         // The CSS of a <style>.
         nunilSetStyleText(this, value);
@@ -811,17 +846,40 @@ function nunilFixStyle(window, nunilScript) {
         (typeof TrustedHTML !== 'undefined' && replaced instanceof TrustedHTML)
       ) {
         replaced = nunilHtmlReplace(replaced);
-        replaced = replaced.replace(nunilStyleAttrReg, "$1data-style-nunil-inh=");
+        replaced = replaced.replace(nunilStyleAttrReg, "$1" + attr + "=");
       }
 
       //Call the original setter
-      innerHTMLSetter_.call(this, replaced);
+      native.apply(this, [replaced].concat(Array.prototype.slice.call(arguments, 1)));
       nunilApplyDataStyle(this);
       nunilApplyHtmlStyles(this);
 
+      const node = this;
       requestAnimationFrame(() => {
-        nunilParseArgToStyle("data-style-nunil-inh");
+        nunilParseArgToStyle(attr, node);
       });
+    };
+  }
+
+  Object.defineProperty(Element.prototype, "innerHTML", {
+    set: nunilHtmlSetter(innerHTMLSetter_, "data-style-nunil-inh")
+  });
+
+  [Element, ShadowRoot].forEach(function(type) {
+    if (typeof type !== "function") {
+      return;
+    }
+    if (type === ShadowRoot) {
+      const descriptor = Object.getOwnPropertyDescriptor(type.prototype, "innerHTML");
+      if (descriptor && descriptor.set) {
+        Object.defineProperty(type.prototype, "innerHTML", {
+          set: nunilHtmlSetter(descriptor.set, "data-style-nunil-inh")
+        });
+      }
+    }
+    // setHTMLUnsafe() (since 1.4.0): as innerHTML, it also parses declarative shadow roots.
+    if (typeof type.prototype.setHTMLUnsafe === "function") {
+      type.prototype.setHTMLUnsafe = nunilHtmlSetter(type.prototype.setHTMLUnsafe, "data-style-nunil-shu");
     }
   });
 
@@ -847,7 +905,7 @@ function nunilFixStyle(window, nunilScript) {
       nunilApplyHtmlStyles(parent);
 
       requestAnimationFrame(() => {
-        nunilParseArgToStyle("data-style-nunil-ouh");
+        nunilParseArgToStyle("data-style-nunil-ouh", parent);
       });
     }
   });
@@ -855,10 +913,21 @@ function nunilFixStyle(window, nunilScript) {
   /**
    * Retrieve the value of 'argString' attribute and set it to style attribute.
    *
+   * Looked for in the document or, if node is in a shadow root, in the shadow root (since
+   * 1.4.0: the document does not contain the elements of the shadow roots).
+   *
    * @param {String} argString
+   * @param {Node} [node] The node where the HTML was inserted.
    */
-  function nunilParseArgToStyle(argString) {
-    var NodeList = document.querySelectorAll("[" + argString + "]");
+  function nunilParseArgToStyle(argString, node) {
+    var scope = document;
+    if (node && typeof node.getRootNode === "function" && typeof ShadowRoot === "function") {
+      var root = node.getRootNode();
+      if (root instanceof ShadowRoot) {
+        scope = root;
+      }
+    }
+    var NodeList = scope.querySelectorAll("[" + argString + "]");
     NodeList.forEach(function(currentValue) {
       var myStyle = currentValue.getAttribute(argString);
       currentValue.removeAttribute(argString);
