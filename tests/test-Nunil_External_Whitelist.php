@@ -297,4 +297,67 @@ final class Nunil_External_WhitelistTest extends \WP_UnitTestCase {
 		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
 		$this->assertStringContainsString( 'integrity="sha256-' . self::SHA256 . '"', $tag );
 	}
+
+	/**
+	 * Addresses and entries of the sources that do not support SRI.
+	 *
+	 * @return array<string, array{string, array<string>, bool}>
+	 */
+	public function not_sri_sources(): array {
+		$defaults = array( 'fonts.googleapis', 'consent.cookiebot.com', 'cookie-cdn.cookiepro.com' );
+		return array(
+			'google fonts'               => array( 'https://fonts.googleapis.com/css?family=Roboto', $defaults, true ),
+			'google fonts, other TLD'    => array( 'https://fonts.googleapis.cn/css', $defaults, true ),
+			'protocol-relative'          => array( '//fonts.googleapis.com/css', $defaults, true ),
+			'capital letters'            => array( 'https://FONTS.GOOGLEAPIS.COM/css', $defaults, true ),
+			'host with a final dot'      => array( 'https://consent.cookiebot.com./uc.js', $defaults, true ),
+			'only in the query'          => array( 'https://cdn.example.com/x.js?ref=fonts.googleapis', $defaults, false ),
+			'only in the path'           => array( 'https://example.com/wp-content/plugins/consent.cookiebot.com-helper/a.js', $defaults, false ),
+			'not at a dot'               => array( 'https://myfonts.googleapis.com/css', $defaults, false ),
+			'other subdomain'            => array( 'https://cdn.cookiebot.com/x.js', $defaults, false ),
+			'relative address'           => array( '/wp-content/fonts.googleapis/x.css', $defaults, false ),
+			'entry with a path'          => array( 'https://example.com/static/a.js', array( 'example.com/static/' ), true ),
+			'entry with a path, no'      => array( 'https://example.com/other/a.js', array( 'example.com/static/' ), false ),
+			'entry with a scheme'        => array( 'https://cdn.example.org/a.js', array( 'https://cdn.example.org' ), true ),
+			'empty and non-string entry' => array( 'https://cdn.example.org/a.js', array( '', ' ', 5 ), false ),
+		);
+	}
+
+	/**
+	 * The entries are compared with the host (and, with "/", with the host and the path).
+	 *
+	 * @dataProvider not_sri_sources
+	 * @param string        $url      The address.
+	 * @param array<string> $sources  The entries.
+	 * @param bool          $expected Whether it does not support SRI.
+	 * @return void
+	 */
+	public function test_is_not_sri_source( string $url, array $sources, bool $expected ): void {
+		$this->assertSame( $expected, \NUNIL\Nunil_Lib_Utils::is_not_sri_source( $url, $sources ) );
+	}
+
+	public function test_an_address_that_contains_a_not_sri_source_only_in_the_query_gets_the_integrity(): void {
+		self::hash_mode();
+		$src = 'https://cdn.example.com/x.js?ref=fonts.googleapis';
+		self::external( 'script-src', 'script', $src );
+		$tag = self::script_tag( $this->page( '<script src="' . esc_attr( $src ) . '"></script>' ), $src );
+		$this->assertStringContainsString( 'integrity="sha256-' . self::SHA256 . '"', $tag );
+		$this->assertStringContainsString( "'sha256-" . self::SHA256 . "'", $this->csp );
+	}
+
+	public function test_the_filter_can_add_a_source_with_a_path(): void {
+		self::hash_mode();
+		add_filter(
+			'no_unsafe_inline_not_sri_sources',
+			function ( $sources ) {
+				$sources[] = 'cdn.example.com/dynamic/';
+				return $sources;
+			}
+		);
+		self::external( 'script-src', 'script', 'https://cdn.example.com/dynamic/x.js' );
+		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/dynamic/x.js"></script>' ), 'https://cdn.example.com/dynamic/x.js' );
+		remove_all_filters( 'no_unsafe_inline_not_sri_sources' );
+		$this->assertStringNotContainsString( 'integrity', $tag );
+		$this->assertStringNotContainsString( self::SHA256, $this->csp );
+	}
 }

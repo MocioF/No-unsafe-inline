@@ -1338,6 +1338,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	/**
 	 * Check if a src origin can support integrity
 	 *
+	 * Since 1.4.0 the entries of the list are compared with the host of the URL (see
+	 * Nunil_Lib_Utils::is_not_sri_source()), not searched in the whole URL.
+	 *
 	 * @since 1.1.0
 	 * @param string $sourcestr The url of the external resource.
 	 * @return bool TRUE if detected api supports integrity
@@ -1354,13 +1357,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 
 		$not_sri_sources = (array) apply_filters( 'no_unsafe_inline_not_sri_sources', $not_sri_sources );
 
-		foreach ( $not_sri_sources as $source ) {
-			if ( false !== strpos( $sourcestr, Utils::safe_strval( $source ) ) ) {
-				// We found the not_sri_string in $sourcestr.
-				return false;
-			}
-		}
-		return true;
+		return ! Utils::is_not_sri_source( $sourcestr, $not_sri_sources );
 	}
 
 	/**

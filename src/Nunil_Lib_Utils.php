@@ -449,6 +449,46 @@ class Nunil_Lib_Utils {
 	}
 
 	/**
+	 * Whether a URL belongs to a source that does not support Subresource Integrity
+	 *
+	 * An entry without "/" is compared with the host of the URL, without case and at the dots
+	 * between its labels: "fonts.googleapis" matches fonts.googleapis.com and
+	 * fonts.googleapis.cn, not myfonts.googleapis.com, and not a URL that has it only in the
+	 * path or in the query. An entry with "/" (as "example.com/static/") is a prefix of the host
+	 * followed by the path. A scheme at the start of an entry is ignored.
+	 *
+	 * @since 1.4.0
+	 * @param string       $url     The URL of the resource.
+	 * @param array<mixed> $sources The entries (filter no_unsafe_inline_not_sri_sources).
+	 * @return bool
+	 */
+	public static function is_not_sri_source( $url, $sources ): bool {
+		$parts = wp_parse_url( trim( $url ) );
+		if ( ! is_array( $parts ) || ! isset( $parts['host'] ) || '' === $parts['host'] ) {
+			return false;
+		}
+		$host = strtolower( rtrim( $parts['host'], '.' ) );
+		$path = isset( $parts['path'] ) ? $parts['path'] : '';
+		foreach ( $sources as $source ) {
+			$entry = strtolower( trim( self::safe_strval( $source ) ) );
+			$entry = (string) preg_replace( '#^(?:[a-z][a-z0-9+.-]*:)?//#', '', $entry );
+			if ( '' === $entry ) {
+				continue;
+			}
+			if ( false !== strpos( $entry, '/' ) ) {
+				if ( 0 === strpos( $host . strtolower( $path ), $entry ) ) {
+					return true;
+				}
+				continue;
+			}
+			if ( false !== strpos( '.' . $host . '.', '.' . trim( $entry, '.' ) . '.' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * The sources of a base rule that have no effect in its directive
 	 *
 	 * Nonces, hashes, 'unsafe-inline', 'unsafe-hashes' and 'report-sample' act only in the

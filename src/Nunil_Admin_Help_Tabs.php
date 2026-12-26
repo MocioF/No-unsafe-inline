@@ -520,6 +520,9 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'If the options for using SRI are set, only the hashes of authorized scripts and styles will be dynamically inserted in your CSP policy.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
+			. esc_html__( 'Some services do not support Subresource Integrity, because the content of their files changes without a change of address (by default Google Fonts, Cookiebot and CookiePro; the list can be changed with the filter no_unsafe_inline_not_sri_sources, compared with the host of the address). Their scripts and style sheets receive no integrity attribute, and their hashes are not added to the policy: in nonce mode the scripts receive the nonce; in hash mode they are allowed only by their host in the base rules, and with \'strict-dynamic\' (which makes the browsers ignore the hosts) a script of these services cannot be allowed at all. With these services use the nonces for the external scripts, or the hash mode without \'strict-dynamic\' and their host in the base rule of script-src.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
 			. esc_html__( 'If the browser supports CSP3, the presence of the hashes will cause the browser to ignore the <host-source> entered in base-src (necessary for backwards compatibility with browsers that do not support CSP3).', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
