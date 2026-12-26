@@ -645,6 +645,21 @@ async function frameDocuments(browser, base, name) {
 		if (!hash) {
 			check(label + '<script> of the HTML ' + (writeNonce ? 'run (nonce)' : 'blocked (no nonce)'), state.inline === writeNonce, JSON.stringify(state));
 		}
+		const dom = await page.evaluate(() => {
+			// An empty iframe filled only with the methods of the DOM (no open() or write()).
+			const iframe = document.createElement('iframe');
+			document.body.appendChild(iframe);
+			const doc = iframe.contentDocument;
+			const p = doc.createElement('p');
+			p.id = 'p';
+			doc.body.appendChild(p);
+			const style = doc.createElement('style');
+			style.textContent = '#p { color: rgb(4, 5, 6); }';
+			doc.head.appendChild(style);
+			const w = iframe.contentWindow;
+			return { installed: true === w.nunilFixStyleInstalled, color: w.getComputedStyle(p).color };
+		});
+		check(label.replace('written with document.write()', 'filled with the DOM') + '<style> added with appendChild() applied' + (hash ? ' (CSSOM)' : ' (nonce)'), dom.installed && 'rgb(4, 5, 6)' === dom.color, JSON.stringify(dom));
 		if (!hash && !writeNonce) {
 			// An iframe that loads a page is left alone, even if read before the page is loaded.
 			const plain = await page.evaluate(async () => {

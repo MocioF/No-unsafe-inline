@@ -1315,8 +1315,13 @@ function nunilFixStyle(window, nunilScript) {
    * load a page (that page has its own policy and its own copy of this script): document.open()
    * ends the initial about:blank, so a later navigation gets a new window.
    *
-   * Not covered: frames reached only through window.frames, iframes filled only with the methods
-   * of the DOM, srcdoc.
+   * An iframe without src (or with src="about:blank") and without srcdoc will never load a page:
+   * it is installed at once, so that also the iframes filled only with the methods of the DOM
+   * are covered. Left: a script that reads the iframe and only then sets its src to a page of
+   * the same origin (the window of the initial about:blank is kept by that navigation).
+   *
+   * Not covered: frames reached only through window.frames or by name (the WindowProxy cannot
+   * be intercepted), srcdoc, the emulation of 'strict-dynamic' in the iframes.
    */
 
   /**
@@ -1330,13 +1335,21 @@ function nunilFixStyle(window, nunilScript) {
    * Prepares the document of a same-origin about:blank iframe.
    *
    * @param {(Window|null)} frame
+   * @param {Element} iframe The <iframe> element.
    */
-  function nunilPrepareFrame(frame) {
+  function nunilPrepareFrame(frame, iframe) {
     const doc = frame ? frame.document : null;
     if (!doc || doc === document || nunilFrameDocuments.has(doc) || "about:blank" !== doc.URL) {
       return;
     }
     nunilFrameDocuments.add(doc);
+    const src = iframe.getAttribute("src");
+    if (!iframe.hasAttribute("srcdoc") && (null === src || "" === src.trim() || "about:blank" === src.trim().toLowerCase())) {
+      if (!frame.nunilFixStyleInstalled) {
+        nunilFixStyle(frame, nunilScript);
+      }
+      return;
+    }
     const names = ["open", "write", "writeln"];
     names.forEach(function(name) {
       Object.defineProperty(doc, name, {
@@ -1370,7 +1383,7 @@ function nunilFixStyle(window, nunilScript) {
       get: function() {
         const value = descriptor.get.call(this);
         try {
-          nunilPrepareFrame(item[1](value));
+          nunilPrepareFrame(item[1](value), this);
         } catch {
           // An iframe of another origin.
         }
