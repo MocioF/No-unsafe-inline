@@ -264,7 +264,8 @@ class Nunil_Page_Cache {
 	 *
 	 * Inline scripts and styles: sha256 (an inline mode with hashes is kept); external
 	 * scripts: hash (sanitize_options() enables Subresource Integrity); external styles:
-	 * none, allowed by their host (CSP3 has no hashes for external stylesheets).
+	 * none, allowed by their host (CSP3 has no hashes for external stylesheets). Since 1.4.0
+	 * only for the public pages: the admin area keeps nonces (option admin_nonces).
 	 *
 	 * @param array<mixed> $options The options of the plugin.
 	 * @return array<mixed>
@@ -275,6 +276,7 @@ class Nunil_Page_Cache {
 		}
 		$options['script-src_mode'] = 'hash';
 		$options['style-src_mode']  = 'none';
+		$options['admin_nonces']    = 1;
 		return $options;
 	}
 

@@ -302,7 +302,7 @@ class No_Unsafe_Inline {
 	public function enqueue_common_scripts() {
 		global $wp_scripts;
 		$suffix  = wp_scripts_get_suffix();
-		$options = (array) get_option( 'no-unsafe-inline' );
+		$options = self::request_options();
 		$tools   = (array) get_option( 'no-unsafe-inline-tools' );
 
 		/**
@@ -379,7 +379,7 @@ class No_Unsafe_Inline {
 	 * @return string The attributes, with a leading space.
 	 */
 	public static function fix_style_modes( $options = null ) {
-		$options    = is_array( $options ) ? $options : (array) get_option( 'no-unsafe-inline' );
+		$options    = is_array( $options ) ? $options : self::request_options();
 		$modes      = array(
 			'data-nunil-inline'      => $options['inline_scripts_mode'] ?? 'nonce',
 			'data-nunil-style-src'   => $options['style-src_mode'] ?? 'nonce',
@@ -407,6 +407,46 @@ class No_Unsafe_Inline {
 			return $tag;
 		}
 		return (string) preg_replace( '/<script(?=[\s>])/', '<script' . self::fix_style_modes(), $tag, 1 );
+	}
+
+	/**
+	 * The options of the plugin for the current request
+	 *
+	 * In the admin area (is_admin()) with the option admin_nonces (default 1) the inline
+	 * scripts and styles, the external scripts and the external styles use nonces, whatever
+	 * the modes for the public pages: the admin area never goes through a page cache, where
+	 * nonces would be repeated, and with nonces the <style> elements that scripts add (about
+	 * 86 in the admin area of WordPress 7) get the nonce from no-unsafe-inline-fix-style.js.
+	 * The button "Use hashes" changes only the public pages.
+	 *
+	 * Used where a page is processed and its policy built; the settings and the notices about
+	 * page caches read the stored options.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed>|null $options The stored options of the plugin; null to read them.
+	 * @return array<mixed>
+	 */
+	public static function request_options( $options = null ): array {
+		$options = is_array( $options ) ? $options : (array) get_option( 'no-unsafe-inline' );
+		return is_admin() ? self::admin_options( $options ) : $options;
+	}
+
+	/**
+	 * The options of the plugin in the admin area
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $options The stored options of the plugin.
+	 * @return array<mixed>
+	 */
+	public static function admin_options( array $options ): array {
+		// Missing on a site updated to a development version, where the update does not run.
+		if ( 0 === Utils::safe_intval( $options['admin_nonces'] ?? 1 ) ) {
+			return $options;
+		}
+		$options['inline_scripts_mode'] = 'nonce';
+		$options['script-src_mode']     = 'nonce';
+		$options['style-src_mode']      = 'nonce';
+		return $options;
 	}
 
 	/**

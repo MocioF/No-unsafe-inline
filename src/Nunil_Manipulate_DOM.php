@@ -326,7 +326,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	public function __construct() {
 		parent::__construct();
 
-		$plugin_options = (array) get_option( 'no-unsafe-inline' );
+		$plugin_options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 		$tools          = (array) get_option( 'no-unsafe-inline-tools' );
 
 		$this->managed_tags = Nunil_Captured_Tags::get_captured_tags();
@@ -433,7 +433,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function manipulate_inline_scripts(): void {
-		$plugin_options = (array) get_option( 'no-unsafe-inline' );
+		$plugin_options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 
 		if ( 1 === $plugin_options['script-src_enabled'] ) {
 			if ( 'nonce' === $this->inline_scripts_mode ) {
@@ -502,7 +502,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		if ( ! is_array( $this->external_rows ) ) {
 			return;
 		}
-		$options = (array) get_option( 'no-unsafe-inline' );
+		$options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 		if (
 			'none' !== $options['script-src_mode'] ||
 			'none' !== $options['style-src_mode'] ||
@@ -730,7 +730,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 */
 	private function learn_in_page( $tagname, $event, $hashes, $digest, $cluster ): void {
 		if ( null === $this->learn_in_page ) {
-			$options             = (array) get_option( 'no-unsafe-inline' );
+			$options             = \NUNIL\includes\No_Unsafe_Inline::request_options();
 			$this->learn_in_page = ( isset( $options['add_wl_by_cluster_to_db'] ) && 1 === $options['add_wl_by_cluster_to_db'] );
 		}
 		if ( ! $this->learn_in_page ) {
@@ -821,7 +821,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function queue_cluster_insert( $key, $insert, $trainer, $lsh_hex_digest, $wl_cluster ): void {
-		$options = (array) get_option( 'no-unsafe-inline' );
+		$options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 		if ( 1 !== $options['add_wl_by_cluster_to_db'] || isset( $this->queued_inserts[ $key ] ) ) {
 			return;
 		}
@@ -1184,7 +1184,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function manipulate_external_node( &$node, $directive, $input_index = null ): void {
-		$options = (array) get_option( 'no-unsafe-inline' );
+		$options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 		$use256  = ( 1 === $options['sri_sha256'] ) ? true : false;
 		$use384  = ( 1 === $options['sri_sha384'] ) ? true : false;
 		$use512  = ( 1 === $options['sri_sha512'] ) ? true : false;
@@ -1678,7 +1678,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function allow_empty_style(): void {
-		$plugin_options = (array) get_option( 'no-unsafe-inline' );
+		$plugin_options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 		if ( ! isset( $plugin_options['style-src_enabled'] ) || 1 !== $plugin_options['style-src_enabled'] ) {
 			return;
 		}

@@ -197,7 +197,7 @@ class No_Unsafe_Inline_Public {
 		if ( false === $this->is_html( $htmlsource ) ) {
 			return $htmlsource;
 		}
-		$options = (array) get_option( 'no-unsafe-inline' );
+		$options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 		$tools   = (array) get_option( 'no-unsafe-inline-tools' );
 
 		if ( 1 === $tools['capture_enabled'] &&
@@ -461,7 +461,7 @@ class No_Unsafe_Inline_Public {
 		if ( false === $this->is_html( $htmlsource ) ) {
 			return;
 		}
-		$options = (array) get_option( 'no-unsafe-inline' );
+		$options = \NUNIL\includes\No_Unsafe_Inline::request_options();
 		$tools   = (array) get_option( 'no-unsafe-inline-tools' );
 
 		$deploy_policy = ( 1 === $tools['test_policy'] || 1 === $tools['enable_protection'] ) && ( false === is_admin() || 1 === $options['protect_admin'] );

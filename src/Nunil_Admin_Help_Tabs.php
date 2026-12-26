@@ -933,6 +933,14 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<hr>'
 			. '<pre>'
+			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>admin_nonces</b><br>'
+			. '<i>' . esc_html__( 'Option values', 'no-unsafe-inline' ) . '</i>: <b>1</b>: ' . esc_html__( 'enabled', 'no-unsafe-inline' ) . ', <b>0</b>: ' . esc_html__( 'disabled', 'no-unsafe-inline' )
+			. '</pre>'
+			. '<p>'
+			. esc_html__( 'Enabled (default), in the admin area (is_admin()) inline scripts and styles, external scripts and external styles use nonces, also when the public pages use hashes. Hashes are needed only for pages stored by a page cache, which would repeat the nonces, and the admin area is never cached. With nonces the <style> elements added by the scripts of WordPress (many in the editor and in the settings) receive the nonce from no-unsafe-inline-fix-style.js. The button "Use hashes" changes only the public pages. wp-login.php, the REST API and the preview of the Customizer are not admin pages: they follow the modes of the public pages. The option acts only when the policy is sent also in the admin area (protect_admin): otherwise the field is disabled and its value is kept.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<hr>'
+			. '<pre>'
 			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>capture_admin</b><br>'
 			. '<i>' . esc_html__( 'Option values', 'no-unsafe-inline' ) . '</i>: <b>1</b>: ' . esc_html__( 'enabled', 'no-unsafe-inline' ) . ', <b>0</b>: ' . esc_html__( 'disabled', 'no-unsafe-inline' )
 			. '</pre>'

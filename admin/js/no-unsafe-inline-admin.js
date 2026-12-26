@@ -1031,6 +1031,13 @@ jQuery(document).ready(function ($) {
         }
       }
     );
+    // admin_nonces acts only with protect_admin (since 1.4.0); the value of the disabled field
+    // is kept by the sanitization.
+    var $protectAdmin = $("input[type='checkbox'][name='no-unsafe-inline[protect_admin]']");
+    $protectAdmin.on("change", function () {
+      $("input[type='checkbox'][name='no-unsafe-inline[admin_nonces]']").prop("disabled", !$(this).prop("checked"));
+    });
+    $protectAdmin.trigger("change");
     $("input[type='checkbox'][name='no-unsafe-inline[use_report-to]']").on("change",
       function () {
         var chk = $(this);

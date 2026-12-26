@@ -363,6 +363,10 @@ class No_Unsafe_Inline_Admin {
 				unset( $options[ $removed . '_enabled' ], $base_rule[ $removed . '_base_rule' ] );
 			}
 			$options = self::dynamic_scripts_options_on_upgrade( $options );
+			// Nonces in the admin area, whatever the modes of the public pages (request_options()).
+			if ( ! array_key_exists( 'admin_nonces', $options ) ) {
+				$options['admin_nonces'] = 1;
+			}
 			update_option( 'no-unsafe-inline', $options );
 			update_option( 'no-unsafe-inline-base-rule', $base_rule );
 		}
@@ -851,6 +855,18 @@ class No_Unsafe_Inline_Admin {
 		);
 
 		add_settings_field(
+			'admin_nonces',
+			esc_html__( 'Use nonces in admin', 'no-unsafe-inline' ),
+			array( $this, 'print_toggle_option' ),
+			'no-unsafe-inline-options',
+			'no-unsafe-inline_misc',
+			array(
+				'option_name' => 'admin_nonces',
+				'label'       => __( 'In the admin area, use nonces for inline scripts and styles, external scripts and external styles, whatever the modes chosen for the public pages. The admin area never goes through a page cache. Only with "Enforce policy in admin".', 'no-unsafe-inline' ),
+			)
+		);
+
+		add_settings_field(
 			'capture_admin',
 			esc_html__( 'Collect data in admin pages', 'no-unsafe-inline' ),
 			array( $this, 'print_toggle_option' ),
@@ -1278,6 +1294,7 @@ class No_Unsafe_Inline_Admin {
 			'nonce_document_write',
 			'no-unsafe-inline_upgrade_insecure',
 			'protect_admin',
+			'admin_nonces',
 			'capture_admin',
 			'use_unsafe-hashes',
 			'fix_setattribute_style',
@@ -1303,6 +1320,12 @@ class No_Unsafe_Inline_Admin {
 			} else {
 				$new_input[ $option_name ] = $input[ $option_name ];
 			}
+		}
+
+		// Without protect_admin the field of admin_nonces is disabled, so it is not sent: keep the
+		// stored value (default 1), used again when the admin area is protected.
+		if ( 0 === $new_input['protect_admin'] ) {
+			$new_input['admin_nonces'] = 0 === Utils::safe_intval( $options['admin_nonces'] ?? 1 ) ? 0 : 1;
 		}
 
 		// The emulation of 'strict-dynamic' only with 'strict-dynamic'.
@@ -3076,7 +3099,7 @@ class No_Unsafe_Inline_Admin {
 		$message .= ' ' . esc_html__( 'A cached page keeps the nonces of the request that created it: they do not match the policy of a new response, so scripts and styles are blocked, or, if the policy is cached too, every visitor receives the same nonce, which loses its protection.', 'no-unsafe-inline' )
 		. ' ' . esc_html__( 'Moreover, many page caches serve the cached pages without the policy header.', 'no-unsafe-inline' );
 
-		$consequences = esc_html__( 'The "Use hashes" button sets hashes (sha256) for inline scripts and styles and for external scripts, with Subresource Integrity; external styles are then allowed by their host. The plugin also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page.', 'no-unsafe-inline' )
+		$consequences = esc_html__( 'The "Use hashes" button sets hashes (sha256) for inline scripts and styles and for external scripts, with Subresource Integrity; external styles are then allowed by their host. The plugin also puts the policy in the page, with <meta http-equiv>, so that it is cached with the page. Only the public pages change: the admin area keeps nonces.', 'no-unsafe-inline' )
 		. ' ' . esc_html__( 'With hashes, the styles and inline scripts added by the scripts of the page no longer receive a nonce: they are blocked, unless their content is already allowed. An external script whose file changes at the same address is blocked until its hash is computed again (Rehash).', 'no-unsafe-inline' )
 		. ' ' . esc_html__( 'To keep nonces, exclude from the page cache the pages protected by the plugin, in the settings of the cache.', 'no-unsafe-inline' );
 
