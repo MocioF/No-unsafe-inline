@@ -1353,6 +1353,16 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			'fonts.googleapis', // https://github.com/google/fonts/issues/473 .
 			'consent.cookiebot.com', // https://support.cookiebot.com/hc/en-us/community/posts/360029353353-Subresource-Integrity-SRI-and-Cookiebot .
 			'cookie-cdn.cookiepro.com', // https://wordpress.org/support/topic/cookie-pro-script-gets-blocked-from-time-to-time/ .
+			// Since 1.4.0: content that changes at the same address, often without CORS (then any integrity blocks the file).
+			'www.googletagmanager.com', // gtag.js and gtm.js (Google Analytics 4, Tag Manager).
+			'www.google-analytics.com', // analytics.js, ga.js.
+			'www.google.com/recaptcha/', // reCAPTCHA api.js (only this path of www.google.com).
+			'www.recaptcha.net/recaptcha/', // reCAPTCHA api.js, alternative host.
+			'maps.googleapis.com', // Maps JavaScript API: https://developers.google.com/maps/documentation/javascript/content-security-policy .
+			'js.stripe.com', // Stripe.js: no published hashes, updated at the same address.
+			'www.paypal.com/sdk/js', // PayPal JavaScript SDK: https://developer.paypal.com/sdk/js/csp/ .
+			'kit.fontawesome.com', // Font Awesome Kits: https://fontawesome.com/docs/web/troubleshoot .
+			'use.typekit.net', // Adobe Fonts: https://helpx.adobe.com/fonts/using/content-security-policy.html .
 		);
 
 		$not_sri_sources = (array) apply_filters( 'no_unsafe_inline_not_sri_sources', $not_sri_sources );

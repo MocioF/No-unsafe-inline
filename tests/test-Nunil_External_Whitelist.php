@@ -324,6 +324,46 @@ final class Nunil_External_WhitelistTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * The default list (since 1.4.0).
+	 *
+	 * @return array<string, array{string, bool}>
+	 */
+	public function default_not_sri_sources(): array {
+		return array(
+			'gtag.js'               => array( 'https://www.googletagmanager.com/gtag/js?id=G-XXXX', true ),
+			'analytics.js'          => array( 'https://www.google-analytics.com/analytics.js', true ),
+			'reCAPTCHA'             => array( 'https://www.google.com/recaptcha/api.js?render=x', true ),
+			'reCAPTCHA, recaptcha.net' => array( 'https://www.recaptcha.net/recaptcha/api.js', true ),
+			'other path of google'  => array( 'https://www.google.com/other/x.js', false ),
+			'Maps'                  => array( 'https://maps.googleapis.com/maps/api/js?key=k', true ),
+			'Stripe'                => array( 'https://js.stripe.com/v3/', true ),
+			'PayPal SDK'            => array( 'https://www.paypal.com/sdk/js?client-id=x', true ),
+			'other path of paypal'  => array( 'https://www.paypal.com/other.js', false ),
+			'Font Awesome Kit'      => array( 'https://kit.fontawesome.com/abc123.js', true ),
+			'Font Awesome CDN'      => array( 'https://use.fontawesome.com/releases/v5.15.4/css/all.css', false ),
+			'Adobe Fonts'           => array( 'https://use.typekit.net/abc1def.css', true ),
+			'Google Fonts'          => array( 'https://fonts.googleapis.com/css2?family=Roboto', true ),
+			'other script'          => array( 'https://cdn.jsdelivr.net/npm/x@1/x.js', false ),
+		);
+	}
+
+	/**
+	 * The default list gives no integrity to these services.
+	 *
+	 * @dataProvider default_not_sri_sources
+	 * @param string $url      The address.
+	 * @param bool   $excluded Whether it gets no integrity.
+	 * @return void
+	 */
+	public function test_default_not_sri_sources( string $url, bool $excluded ): void {
+		self::hash_mode();
+		self::external( 'script-src', 'script', $url );
+		$tag = self::script_tag( $this->page( '<script src="' . esc_attr( $url ) . '"></script>' ), $url );
+		$this->assertNotSame( '', $tag );
+		$this->assertSame( ! $excluded, false !== strpos( $tag, 'integrity=' ), $tag );
+	}
+
+	/**
 	 * The entries are compared with the host (and, with "/", with the host and the path).
 	 *
 	 * @dataProvider not_sri_sources
