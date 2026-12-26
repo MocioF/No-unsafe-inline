@@ -25,7 +25,7 @@ default:
 	@echo "  bench-baseline: Runs PHPBench and stores the results with tag $$(BENCH_TAG)"
 	@echo "  bench: Runs PHPBench and compares the results with tag $$(BENCH_TAG)"
 	@echo "  bench-phases: Splits the time of the pipeline in phases (FILTER=..., RUNS=...)"
-	@echo "  browser-test: Checks the injected scripts in headless Chromium (Node.js and Playwright)"
+	@echo "  browser-test: Checks the injected scripts in a headless browser (Node.js and Playwright; NUNIL_BROWSER=firefox|webkit)"
 	@echo ""
 	@echo "Code coverage (Xdebug or PCOV; WP_TESTS_DIR set as for phpunit):"
 	@echo "  coverage: Runs the four parts of the suite and writes the report (COVERAGE_FORMAT=html,xml,clover,text)"
@@ -109,8 +109,9 @@ bench-phases:
 	$(NO_XDEBUG) $(PHP) tests/benchmark/profile-phases.php $(if $(FILTER),--filter=$(FILTER)) $(if $(RUNS),--runs=$(RUNS))
 
 # Browser tests: the pages in tests/browser/pages are processed by the plugin and checked in
-# headless Chromium. Needs Node.js, npm install and npx playwright install chromium
-# (or NUNIL_CHROME=/path/to/chrome to use an installed Chrome).
+# a headless browser. Needs Node.js, npm install and npx playwright install chromium
+# (or NUNIL_CHROME=/path/to/chrome to use an installed Chrome). NUNIL_BROWSER=firefox or
+# webkit (the engine of Safari) for the other engines, after npx playwright install <engine>.
 browser-test:
 	$(NO_XDEBUG) WP_TESTS_SKIP_INSTALL=1 $(PHP) tests/browser/build-pages.php
 	node tests/browser/run.cjs

@@ -1,9 +1,16 @@
 /**
  * Browser tests: the pages built by build-pages.php are served with their CSP header and
- * checked in headless Chromium (Playwright).
+ * checked in a headless browser (Playwright): Chromium by default, Firefox or WebKit (the
+ * engine of Safari) with NUNIL_BROWSER.
  *
  * Usage: node tests/browser/run.cjs (see make browser-test).
- * Exits with 1 if a check fails.
+ * Environment:
+ *   NUNIL_BROWSER       chromium (default), firefox or webkit;
+ *   NUNIL_BROWSER_PATH  executable of the browser: an installed Chrome or Chromium, or a build
+ *                       of Playwright elsewhere (Firefox and WebKit work only with the builds
+ *                       of Playwright, patched for its protocol);
+ *   NUNIL_CHROME        as NUNIL_BROWSER_PATH, for Chromium only (kept for compatibility).
+ * Exits with 1 if a check fails, 2 if the browser is not known or cannot be started.
  */
 'use strict';
 
@@ -13,7 +20,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { chromium } = require('playwright');
+const playwright = require('playwright');
 
 const OUT = path.join(__dirname, 'out');
 const STATIC = path.join(__dirname, 'static');
@@ -772,7 +779,21 @@ async function shadowRoots(browser, base, name) {
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
-	const browser = await chromium.launch(process.env.NUNIL_CHROME ? { executablePath: process.env.NUNIL_CHROME } : {});
+	const engine = process.env.NUNIL_BROWSER || 'chromium';
+	if (!['chromium', 'firefox', 'webkit'].includes(engine)) {
+		console.error('NUNIL_BROWSER must be chromium, firefox or webkit, not "' + engine + '"');
+		process.exit(2);
+	}
+	const executablePath = process.env.NUNIL_BROWSER_PATH || ('chromium' === engine ? process.env.NUNIL_CHROME : undefined);
+	let browser;
+	try {
+		browser = await playwright[engine].launch(executablePath ? { executablePath } : {});
+	} catch (e) {
+		console.error('Cannot start ' + engine + ' (npx playwright install ' + engine + '?): ' + e.message);
+		server.close();
+		process.exit(2);
+	}
+	console.log(engine + ' ' + browser.version());
 	try {
 		await eventHandlers(browser, base, 'event-handlers');
 		await eventHandlers(browser, base, 'event-handlers-sha256');

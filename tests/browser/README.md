@@ -1,6 +1,6 @@
 # Browser tests
 
-Checks, in headless Chromium, what the plugin injects in the pages and what PHPUnit
+Checks, in a headless browser, what the plugin injects in the pages and what PHPUnit
 cannot verify on the HTML alone: the scripts that replace the event handlers and apply the
 style attributes.
 
@@ -9,6 +9,22 @@ npm install                      # Playwright (devDependency)
 npx playwright install chromium  # once; or NUNIL_CHROME=/usr/bin/google-chrome
 make browser-test                # PHP=... to choose the PHP binary
 ```
+
+Chromium is the default. To run the same checks in Firefox or in WebKit (the engine of
+Safari: the closest check available without a Mac, not Safari itself):
+
+```sh
+npx playwright install firefox webkit   # once
+NUNIL_BROWSER=firefox make browser-test
+NUNIL_BROWSER=webkit make browser-test
+```
+
+`NUNIL_BROWSER_PATH` uses another executable instead of the browser of Playwright: an
+installed Chrome or Chromium. Firefox and WebKit work only with the builds of Playwright,
+patched for its protocol: an installed Firefox, Epiphany or other WebKitGTK browser cannot
+be used. On distributions that Playwright does not support, its WebKit build may miss
+system libraries: run it in the Playwright image for Ubuntu
+(`mcr.microsoft.com/playwright:v<version>-noble`) after building the pages on the host.
 
 1. `build-pages.php` runs the plugin, as the mu-plugin does, on every page in `pages/`,
    with all its event handlers, inline scripts, `<style>` elements, style attributes and
