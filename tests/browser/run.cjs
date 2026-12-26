@@ -588,6 +588,81 @@ async function blobDocuments(browser, base, name) {
 	}
 }
 
+/**
+ * Same-origin iframes written with document.write(), as the iframe of TinyMCE (the classic
+ * editor): doc.open(); doc.write(iframeHTML); doc.close(), then addStyle() from the page.
+ */
+async function frameDocuments(browser, base, name) {
+	console.log('\n' + name + ' (iframes written with document.write())');
+	const hash = name.includes('sha256');
+	for (const writeNonce of (hash ? [false] : [false, true])) {
+		const page = await browser.newPage();
+		const errors = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		await page.route('**/' + name + '.html', async (route) => {
+			const response = await route.fetch();
+			let body = await response.text();
+			if (writeNonce) {
+				body = body.replace('data-nunil-write-nonce="0"', 'data-nunil-write-nonce="1"');
+			}
+			const headers = response.headers();
+			headers['content-security-policy'] = headers['content-security-policy'].replace("script-src 'self'", "script-src 'self' 'strict-dynamic'");
+			await route.fulfill({ response, body, headers });
+		});
+		await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+		const label = name + ': iframe written with document.write(), nonce_document_write ' + (writeNonce ? '1' : '0') + ': ';
+		const state = await page.evaluate(() => {
+			const iframe = document.createElement('iframe');
+			document.body.appendChild(iframe);
+			const doc = iframe.contentWindow.document;
+			doc.open();
+			doc.write('<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />'
+				+ '<style>body { background-color: rgb(1, 2, 3); }</style></head>'
+				+ '<body id="tinymce" style="margin: 3px"><p id="p">àè</p><script>window.inlineRan = true;</script></body></html>');
+			doc.close();
+			// TinyMCE addStyle(): empty <style> first in <head>, then a text node.
+			const style = doc.createElement('style');
+			style.id = 'mceDefaultStyles';
+			const head = doc.getElementsByTagName('head')[0];
+			head.insertBefore(style, head.firstChild);
+			style.appendChild(doc.createTextNode('#p { color: rgb(4, 5, 6); }'));
+			const w = iframe.contentWindow;
+			return {
+				installed: true === w.nunilFixStyleInstalled && typeof w.nativeAppendChild === 'function' && w.Element.prototype.appendChild !== w.nativeAppendChild,
+				background: w.getComputedStyle(doc.body).backgroundColor,
+				margin: w.getComputedStyle(doc.body).marginTop,
+				color: w.getComputedStyle(doc.getElementById('p')).color,
+				text: doc.getElementById('p').textContent,
+				inline: true === w.inlineRan,
+				left: doc.querySelectorAll('[data-nunil-blob-css], [data-nunil-style]').length,
+			};
+		});
+		check(label + 'fix-style.js installed in the iframe', state.installed, JSON.stringify(state));
+		check(label + '<style> of the HTML applied' + (hash ? ' (CSSOM)' : ' (nonce)'), 'rgb(1, 2, 3)' === state.background, state.background);
+		check(label + 'style attribute of the HTML applied (CSSOM)', '3px' === state.margin && 0 === state.left, JSON.stringify(state));
+		check(label + '<style> added by addStyle() applied' + (hash ? ' (CSSOM)' : ''), 'rgb(4, 5, 6)' === state.color, state.color);
+		check(label + 'charset kept', 'àè' === state.text, state.text);
+		if (!hash) {
+			check(label + '<script> of the HTML ' + (writeNonce ? 'run (nonce)' : 'blocked (no nonce)'), state.inline === writeNonce, JSON.stringify(state));
+		}
+		if (!hash && !writeNonce) {
+			// An iframe that loads a page is left alone, even if read before the page is loaded.
+			const plain = await page.evaluate(async () => {
+				const iframe = document.createElement('iframe');
+				const loaded = new Promise((resolve) => { iframe.onload = resolve; });
+				iframe.src = '/static/plain.html';
+				document.body.appendChild(iframe);
+				const early = iframe.contentWindow;
+				await loaded;
+				return { early: early === iframe.contentWindow, installed: undefined !== iframe.contentWindow.nunilFixStyleInstalled };
+			});
+			check(label + 'an iframe that loads a page is not touched', !plain.installed, JSON.stringify(plain));
+		}
+		check(label + 'no errors', 0 === errors.length, JSON.stringify(errors));
+		await page.close();
+	}
+}
+
 (async () => {
 	const server = await serve();
 	const base = 'http://127.0.0.1:' + server.address().port;
@@ -604,6 +679,8 @@ async function blobDocuments(browser, base, name) {
 		await otherInsertionMethods(browser, base, 'fix-style-sha256');
 		await blobDocuments(browser, base, 'fix-style');
 		await blobDocuments(browser, base, 'fix-style-sha256');
+		await frameDocuments(browser, base, 'fix-style');
+		await frameDocuments(browser, base, 'fix-style-sha256');
 	} finally {
 		await browser.close();
 		server.close();
