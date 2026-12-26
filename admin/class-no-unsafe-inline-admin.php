@@ -1708,9 +1708,10 @@ class No_Unsafe_Inline_Admin {
 	 * @return array<string>
 	 */
 	public function sanitize_base_rule( $input ) {
-		$new_input = array();
-		$options   = get_option( 'no-unsafe-inline-base-rule' );
-		$dropped   = array();
+		$new_input   = array();
+		$options     = get_option( 'no-unsafe-inline-base-rule' );
+		$dropped     = array();
+		$ineffective = array();
 		foreach ( $this->managed_directives as $directive ) {
 			$setting_name = $directive . '_base_rule';
 			if ( isset( $input[ $setting_name ] ) ) {
@@ -1718,6 +1719,9 @@ class No_Unsafe_Inline_Admin {
 				$new_input[ $setting_name ] = Utils::sanitize_source_list( $input[ $setting_name ], $removed );
 				foreach ( $removed as $source ) {
 					$dropped[] = $directive . ': ' . $source;
+				}
+				foreach ( Utils::ineffective_sources( $directive, $new_input[ $setting_name ] ) as $source ) {
+					$ineffective[] = $directive . ': ' . $source;
 				}
 			}
 		}
@@ -1729,6 +1733,18 @@ class No_Unsafe_Inline_Admin {
 					// translators: %s is a list of sources.
 					esc_html__( 'Sources removed from the base rules (only visible ASCII characters, without ; and ,: hosts with letters that are not ASCII go in punycode): %s', 'no-unsafe-inline' ),
 					esc_html( implode( ' | ', $dropped ) )
+				),
+				'warning'
+			);
+		}
+		if ( ! empty( $ineffective ) ) {
+			self::settings_message(
+				'no-unsafe-inline-base-rule',
+				'nunil-base-rule-ineffective',
+				sprintf(
+					// translators: %s is a list of sources.
+					esc_html__( 'These sources have no effect in their directive (nonces, hashes, \'unsafe-inline\', \'unsafe-hashes\' and \'report-sample\' act only in script-src, style-src and default-src; \'unsafe-eval\', \'wasm-unsafe-eval\' and \'strict-dynamic\' only in script-src and default-src; \'none\' is ignored with other sources): %s', 'no-unsafe-inline' ),
+					esc_html( implode( ' | ', $ineffective ) )
 				),
 				'warning'
 			);

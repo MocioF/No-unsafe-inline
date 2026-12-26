@@ -103,6 +103,45 @@ final class Nunil_Sanitize_Csp_ValuesTest extends \WP_UnitTestCase {
 		$this->assertSame( array(), self::messages() );
 	}
 
+	/**
+	 * Sources with no effect in a directive.
+	 *
+	 * @return array<string, array{string, string, array<string>}>
+	 */
+	public function ineffective_sources(): array {
+		return array(
+			'hash in font-src'          => array( 'font-src', "'self' https: data: 'sha256-/c7E8/msDzxqztxYjX8f3SYsZnYbUycQVI+2QY73cDw='", array( "'sha256-/c7E8/msDzxqztxYjX8f3SYsZnYbUycQVI+2QY73cDw='" ) ),
+			'inline keywords in img-src' => array( 'img-src', "'self' 'unsafe-inline' 'nonce-abc' 'report-sample' 'UNSAFE-HASHES'", array( "'unsafe-inline'", "'nonce-abc'", "'report-sample'", "'UNSAFE-HASHES'" ) ),
+			'eval in style-src'         => array( 'style-src', "'self' 'unsafe-eval' 'strict-dynamic' 'unsafe-inline' 'sha384-x'", array( "'unsafe-eval'", "'strict-dynamic'" ) ),
+			'script-src'                => array( 'script-src', "'self' 'unsafe-eval' 'wasm-unsafe-eval' 'strict-dynamic' 'unsafe-hashes' 'sha512-x' 'nonce-y'", array() ),
+			'default-src'               => array( 'default-src', "'self' 'unsafe-eval' 'unsafe-inline' 'sha256-x'", array() ),
+			'none alone'                => array( 'object-src', "'none'", array() ),
+			'none with others'          => array( 'object-src', "'none' blob:", array( "'none'" ) ),
+			'frame-ancestors'           => array( 'frame-ancestors', "'self' 'unsafe-inline'", array( "'unsafe-inline'" ) ),
+		);
+	}
+
+	/**
+	 * Finds the sources with no effect.
+	 *
+	 * @dataProvider ineffective_sources
+	 * @param string        $directive The directive.
+	 * @param string        $sources   The source list.
+	 * @param array<string> $expected  The sources with no effect.
+	 * @return void
+	 */
+	public function test_ineffective_sources( string $directive, string $sources, array $expected ): void {
+		$this->assertSame( $expected, Utils::ineffective_sources( $directive, $sources ) );
+	}
+
+	public function test_base_rules_warn_about_sources_with_no_effect(): void {
+		$rules = $this->admin()->sanitize_base_rule( array( 'font-src_base_rule' => "'self' data: 'sha256-AAA='" ) );
+		$this->assertSame( "'self' data: 'sha256-AAA='", $rules['font-src_base_rule'], 'Kept: only a warning' );
+		$this->assertContains( 'nunil-base-rule-ineffective', self::messages() );
+		$errors = get_settings_errors();
+		$this->assertStringContainsString( esc_html( "font-src: 'sha256-AAA='" ), $errors[ array_search( 'nunil-base-rule-ineffective', array_column( $errors, 'code' ), true ) ]['message'] );
+	}
+
 	public function test_trusted_types_keeps_only_policy_names_and_keywords(): void {
 		$options = $this->sanitize( array( 'trusted-types' => "default dompurify 'allow-duplicates'; script-src * 'NONE' my#policy=1" ) );
 		$this->assertSame( "default dompurify script-src * 'NONE' my#policy=1", $options['trusted-types'], 'No more a directive: script-src is read as a policy name' );

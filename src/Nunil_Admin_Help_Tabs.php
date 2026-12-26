@@ -494,6 +494,9 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'The sources are separated by spaces and go as they are in the policy: when saving, the sources with ; or , (that would end the directive or the policy) or with characters that are not visible ASCII are removed. Write hosts with letters that are not ASCII in punycode.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
+			. esc_html__( 'When the base rules are saved, the sources that have no effect in their directive are pointed out: nonces, hashes, \'unsafe-inline\', \'unsafe-hashes\' and \'report-sample\' act only in script-src, style-src and default-src; \'unsafe-eval\', \'wasm-unsafe-eval\' and \'strict-dynamic\' only in script-src and default-src; \'none\' is ignored with other sources. They are kept as written.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
 			. esc_html__( 'We cannot detect every needed source for all active directives, so if you have known sources you need (for worker-src connect-src frame-ancestors etc..) please add them here manually.', 'no-unsafe-inline' )
 			. '<br>'
 			. esc_html__( 'For connect-src, the pages only show the URLs in the ping attribute of links and the resources preloaded with <link rel="preload" as="fetch">: the requests made by scripts (fetch, XMLHttpRequest, WebSocket) are found only by the violation reports, while the test policy is active.', 'no-unsafe-inline' )

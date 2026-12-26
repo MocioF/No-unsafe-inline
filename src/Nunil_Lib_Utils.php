@@ -449,6 +449,43 @@ class Nunil_Lib_Utils {
 	}
 
 	/**
+	 * The sources of a base rule that have no effect in its directive
+	 *
+	 * Nonces, hashes, 'unsafe-inline', 'unsafe-hashes' and 'report-sample' act only in the
+	 * directives of scripts and styles (and in default-src, their fallback); 'unsafe-eval',
+	 * 'wasm-unsafe-eval', 'strict-dynamic' and 'inline-speculation-rules' only in those of
+	 * scripts. With other sources, 'none' is ignored.
+	 *
+	 * @since 1.4.0
+	 * @param string $directive The directive.
+	 * @param string $sources   The sanitized source list.
+	 * @return array<string> The sources with no effect.
+	 */
+	public static function ineffective_sources( $directive, $sources ): array {
+		$directive = strtolower( $directive );
+		$scripts   = 'default-src' === $directive || 0 === strpos( $directive, 'script-src' );
+		$styles    = $scripts || 0 === strpos( $directive, 'style-src' );
+		$tokens    = preg_split( '/\s+/', $sources, -1, PREG_SPLIT_NO_EMPTY );
+		$tokens    = is_array( $tokens ) ? $tokens : array();
+		$found     = array();
+		foreach ( $tokens as $token ) {
+			$lower = strtolower( $token );
+			if ( "'none'" === $lower ) {
+				if ( count( $tokens ) > 1 ) {
+					$found[] = $token;
+				}
+				continue;
+			}
+			$inline = in_array( $lower, array( "'unsafe-inline'", "'unsafe-hashes'", "'report-sample'" ), true ) || 1 === preg_match( "/^'(?:nonce|sha256|sha384|sha512)-/", $lower );
+			$script = in_array( $lower, array( "'unsafe-eval'", "'wasm-unsafe-eval'", "'strict-dynamic'", "'inline-speculation-rules'" ), true );
+			if ( ( $inline && ! $styles ) || ( $script && ! $scripts ) ) {
+				$found[] = $token;
+			}
+		}
+		return $found;
+	}
+
+	/**
 	 * Sanitizes the value of the trusted-types directive
 	 *
 	 * Only policy names (letters, digits and - # = _ / @ . %), 'allow-duplicates', 'none'
