@@ -420,7 +420,11 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 		 * the address of the visitor (mod_remoteip, real_ip). Read a forwarded header only
 		 * when the request comes from your proxy: clients can forge these headers.
 		 * A value that is not a valid IP address is ignored. IPv6 addresses are then
-		 * counted per /64 network.
+		 * counted per /64 network. To count them per a wider network (a /56 or /48 that a
+		 * provider assigns to each customer), return the address of that network: the first
+		 * bits of the address and the others set to zero. A network narrower than /64 cannot
+		 * be counted: a host usually has a whole /64 and can use a different address for
+		 * every request.
 		 *
 		 * @since 1.4.0
 		 * @param string $ip REMOTE_ADDR, validated as an IP address, or an empty string.

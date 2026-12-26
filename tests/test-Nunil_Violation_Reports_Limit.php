@@ -199,6 +199,28 @@ final class Nunil_Violation_Reports_LimitTest extends \WP_UnitTestCase {
 		$this->assertSame( 429, $this->send_from( '10.0.0.5' ), 'Same /64' );
 	}
 
+	public function test_the_client_filter_can_count_ipv6_per_wider_network(): void {
+		$this->set_limit( 1 );
+		$this->assertNotSame( 429, $this->send_from( '2001:db8:aa:1100::1' ) );
+		$this->assertNotSame( 429, $this->send_from( '2001:db8:aa:11ff::1' ), 'Without the filter: another /64 of the same /56' );
+
+		// The example of the readme: the address of the /56 network.
+		add_filter(
+			'no_unsafe_inline_violation_report_client',
+			function ( $ip ) {
+				$packed = inet_pton( $ip );
+				if ( false === $packed || 16 !== strlen( $packed ) ) {
+					return $ip;
+				}
+				return inet_ntop( substr( $packed, 0, 7 ) . str_repeat( "\0", 9 ) );
+			}
+		);
+		$this->assertNotSame( 429, $this->send_from( '2001:db8:bb:2200::1' ) );
+		$this->assertSame( 429, $this->send_from( '2001:db8:bb:22ff:1::9' ), 'With the filter: same /56' );
+		$this->assertNotSame( 429, $this->send_from( '2001:db8:bb:2300::1' ), 'Another /56 has its own limit' );
+		$this->assertNotSame( 429, $this->send_from( '192.0.2.77' ), 'IPv4 unchanged' );
+	}
+
 	public function test_an_invalid_address_from_the_filter_is_ignored(): void {
 		$this->set_limit( 1 );
 		add_filter(

@@ -148,6 +148,17 @@ no_unsafe_inline_violation_report_client is available since version 1.4.0 and fi
 		return $ip;
 	} );
 
+IPv6 addresses are counted per /64 network because a host usually has a whole /64 and can send every request from a different address of it. To count them per a wider network, for example the /56 that many providers assign to each customer, return the address of that network (its first 56 bits, the others set to zero); a network narrower than /64 cannot be counted:
+
+	add_filter( 'no_unsafe_inline_violation_report_client', function ( $ip ) {
+		$packed = inet_pton( $ip );
+		if ( false === $packed || 16 !== strlen( $packed ) ) {
+			return $ip; // IPv4: unchanged.
+		}
+		// /56: the first 7 bytes, the other 9 set to zero.
+		return inet_ntop( substr( $packed, 0, 7 ) . str_repeat( "\0", 9 ) );
+	} );
+
 * [no_unsafe_inline_public_suffix_list](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Public_Suffix.php)
 no_unsafe_inline_public_suffix_list is available since version 1.3.1 and adds rules to the Public Suffix List used when external hosts are grouped by domain (external_host_mode = domain). Use it for a domain under which different owners have their sites and that is not in the list, so that no wildcard covering all of them is suggested. Rules use the syntax of the list ('example.net', '*.example.net', '!www.example.net'):
 
@@ -391,7 +402,7 @@ No.
 * Fixed: a space at the beginning of the Reporting-Endpoints header and before the semicolon of report-uri
 * Fixed: in the CSP violation reports, the resources that browsers report with the scheme only (blob, data) were recorded as addresses of the site (https://example.org/blob), so blob: and data: were never suggested in the base rules; now they are recorded as blob: and data:
 * Fixed: the external scripts and styles added by the scripts of the page were not recorded from the CSP violation reports while capturing; now they are recorded (not whitelisted) under script-src and style-src, and suggested in the base rules. Also the reports for media-src, object-src and base-uri are recorded
-* New filter no_unsafe_inline_violation_report_client: the address of the client counted by the limit of the CSP violation reports, for sites behind a reverse proxy or a CDN that cannot set REMOTE_ADDR in the web server. Forwarded headers are still never read by the plugin
+* New filter no_unsafe_inline_violation_report_client: the address of the client counted by the limit of the CSP violation reports, for sites behind a reverse proxy or a CDN that cannot set REMOTE_ADDR in the web server, or to count IPv6 addresses per a network wider than /64 (example in the description of the filter). Forwarded headers are still never read by the plugin
 * Fixed: the hashes of an external script or style were computed also when the server answered with an error page (404, 403, a login page): the integrity attribute did not match the file and the browser blocked it. Only a response with status 200 is used; the other ones are logged as files that cannot be fetched, with the status
 * The error of a file that cannot be fetched to compute its hashes shows the error of the request and, when the server does not trust the certificate of the site, what to do (FAQ and help of the option "Use Subresource Integrity"). The verification of the certificate is never disabled, also for the files of the site
 * Documentation: the page caches and optimization plugins tested with this version, their known problems and the options to avoid with hashes (FAQ)
