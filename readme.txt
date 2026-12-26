@@ -272,6 +272,11 @@ Yes, but some optimizations change the page after the plugin computed its hashes
 The plugin computes the hashes of the external scripts and styles by fetching them from the server, also the files of the site, and always verifies the certificate: the browser then trusts the hash of the file fetched. If the server does not trust the certificate of the site (self-signed, or issued by a private authority, as on many test sites), the files cannot be fetched and the log of the plugin shows an error as "cURL error 60". Install a certificate that the server trusts, or add the private authority to the certificates of the server.
 Only on a local test site, you can disable the verification for the host of the site with a mu-plugin (the help of the option "Use Subresource Integrity" shows an example). Never do it on a site in production: without the verification, whoever is between the server and the address of the site (for example a proxy or a CDN in front of the site) can send a modified file, whose hash the plugin would then allow.
 
+= Which versions of PHP and WordPress are supported? =
+
+The 1.4 releases require PHP 7.4 and WordPress 5.9, as the previous ones. They are the last releases for PHP older than 8.3 and WordPress older than 6.4: the next release will require PHP 8.3 and WordPress 6.4.
+WordPress.org offers only the latest release as an update. On a site that does not meet the new requirements, WordPress shows the new release as not compatible and does not install it, and the site receives no more updates of the plugin, security fixes included. If the site does not meet them, the page of the plugin shows a notice. Update PHP and WordPress to keep receiving the updates.
+
 = Is there another way to implement a strict content security policy in WordPress? =
 
 Not in my knowledge.
@@ -294,6 +299,7 @@ No.
 
 == Changelog ==
 = 1.4.0 =
+* Notice: the 1.4 releases are the last ones for PHP older than 8.3 and WordPress older than 6.4; the next release will require PHP 8.3 and WordPress 6.4. The page of the plugin shows a notice on the sites that do not meet these requirements
 * Performance: the distance between Nilsimsa digests, used to classify the inline scripts, styles and event handlers not in the whitelist and to build the clusters, is computed on integers instead of hex strings. The classification is about five times faster; the results do not change
 * Performance: when contents are whitelisted by classification and added to the database (option add_wl_by_cluster_to_db), each AI model is trained again and saved once at the end of the request, instead of twice for every content. The saved models do not change. The model file is written to a temporary file and then renamed, so a concurrent request never reads a partially written file
 * Performance: during the capture the rows already in the database are looked up in memory, loaded once, instead of a query for every element, and the last-seen times of the elements are updated with one query at the end of the capture. The content of the database does not change
@@ -518,6 +524,9 @@ Bug fixes
 * First plugin submission to WordPress.org
 
 == Upgrade Notice ==
+= 1.4.0 =
+Last releases for PHP < 8.3 and WordPress < 6.4: the next release will require PHP 8.3 and WordPress 6.4, and sites below these versions will receive no more updates of the plugin, security fixes included.
+
 = 1.1.0 =
 * Compatible with PHP 8.0
 * Added option to use nonces for external scripts and styles.

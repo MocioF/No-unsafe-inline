@@ -2901,7 +2901,85 @@ class No_Unsafe_Inline_Admin {
 				. ' ' . esc_html__( 'Run the check again from the Tools tab after changing the settings.', 'no-unsafe-inline' )
 				. '</p></div>';
 		}
-		return $this->hashes_enabled_notice() . $notice . $this->page_cache_nonce_notice() . $this->script_delay_notice() . $this->dynamic_scripts_notice();
+		return $this->hashes_enabled_notice() . $notice . $this->page_cache_nonce_notice() . $this->script_delay_notice() . $this->dynamic_scripts_notice() . $this->next_requirements_notice();
+	}
+
+	/**
+	 * Versions of PHP and WordPress required from the release after 1.4.x
+	 *
+	 * The 1.4.x releases keep PHP 7.4 and WordPress 5.9. WordPress.org offers only the
+	 * stable release as an update: the sites that do not meet the new requirements see the
+	 * new release as not installable, and are offered no other updates of the plugin.
+	 *
+	 * @since 1.4.0
+	 * @var array<string, string>
+	 */
+	const NEXT_REQUIREMENTS = array(
+		'PHP'       => '8.3',
+		'WordPress' => '6.4',
+	);
+
+	/**
+	 * The requirements of the next release that a site does not meet
+	 *
+	 * @since 1.4.0
+	 * @param string $php_version The version of PHP.
+	 * @param string $wp_version  The version of WordPress.
+	 * @return array<string, string> Name => version of the site, for the requirements not met.
+	 */
+	public static function unmet_next_requirements( $php_version, $wp_version ): array {
+		$versions = array(
+			'PHP'       => $php_version,
+			'WordPress' => $wp_version,
+		);
+		$unmet    = array();
+		foreach ( self::NEXT_REQUIREMENTS as $name => $required ) {
+			// A development version (6.4-beta1) is not yet the release it precedes.
+			if ( version_compare( $versions[ $name ], $required, '<' ) ) {
+				$unmet[ $name ] = $versions[ $name ];
+			}
+		}
+		return $unmet;
+	}
+
+	/**
+	 * The notice about the requirements of the next release, if the site does not meet them
+	 *
+	 * @since 1.4.0
+	 * @param string|null $php_version The version of PHP (default: the running one).
+	 * @param string|null $wp_version  The version of WordPress (default: the installed one).
+	 * @return string The escaped HTML of the notice, or an empty string.
+	 */
+	public function next_requirements_notice( $php_version = null, $wp_version = null ): string {
+		$unmet = self::unmet_next_requirements(
+			null === $php_version ? PHP_VERSION : $php_version,
+			null === $wp_version ? Utils::safe_strval( get_bloginfo( 'version' ) ) : $wp_version
+		);
+		if ( array() === $unmet ) {
+			return '';
+		}
+		// Shown again when a version changes and still does not meet the requirements.
+		$signature = md5( (string) wp_json_encode( $unmet ) );
+		if ( $this->is_notice_dismissed( 'next-requirements', $signature ) ) {
+			return '';
+		}
+		$site = array();
+		foreach ( $unmet as $name => $version ) {
+			$site[] = $name . ' ' . $version;
+		}
+		return '<div class="notice notice-warning is-dismissible nunil-next-requirements-notice"' . $this->dismiss_attributes( 'next-requirements', $signature ) . '><p><strong>No unsafe-inline</strong>: '
+			. sprintf(
+				// translators: %1$s is a version of PHP, %2$s is a version of WordPress.
+				esc_html__( 'The 1.4 releases are the last ones for PHP older than %1$s and WordPress older than %2$s. The next release will require PHP %1$s and WordPress %2$s.', 'no-unsafe-inline' ),
+				esc_html( self::NEXT_REQUIREMENTS['PHP'] ),
+				esc_html( self::NEXT_REQUIREMENTS['WordPress'] )
+			)
+			. ' ' . sprintf(
+				// translators: %s is a list of versions, e.g. "PHP 8.2.10, WordPress 6.3.5".
+				esc_html__( 'This site (%s) will then receive no more updates of the plugin, security fixes included: update it to keep receiving them.', 'no-unsafe-inline' ),
+				esc_html( implode( ', ', $site ) )
+			)
+			. '</p></div>';
 	}
 
 	/**
@@ -3103,7 +3181,7 @@ class No_Unsafe_Inline_Admin {
 	 * @since 1.4.0
 	 * @var array<string>
 	 */
-	const DISMISSIBLE_NOTICES = array( 'page-cache', 'page-cache-check', 'script-delay', 'dynamic-scripts' );
+	const DISMISSIBLE_NOTICES = array( 'page-cache', 'page-cache-check', 'script-delay', 'dynamic-scripts', 'next-requirements' );
 
 	/**
 	 * The signature of the situation shown by the notice about nonces and page caches

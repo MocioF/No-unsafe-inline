@@ -96,10 +96,14 @@ final class Nunil_Page_CacheTest extends \WP_UnitTestCase {
 	}
 
 	public function test_no_notice_with_hashes_or_without_cache(): void {
-		$this->assertSame( '', $this->admin()->page_cache_notice(), 'No cache' );
+		// Without the notice about the requirements of the next release (PHP and WordPress of the tests).
+		$notice = function (): string {
+			return str_replace( $this->admin()->next_requirements_notice(), '', $this->admin()->page_cache_notice() );
+		};
+		$this->assertSame( '', $notice(), 'No cache' );
 		update_option( 'active_plugins', array( 'w3-total-cache/w3-total-cache.php' ) );
 		$this->use_hashes();
-		$this->assertSame( '', $this->admin()->page_cache_notice(), 'Hashes' );
+		$this->assertSame( '', $notice(), 'Hashes' );
 	}
 
 	public function test_notice_only_in_the_page_of_the_plugin(): void {
