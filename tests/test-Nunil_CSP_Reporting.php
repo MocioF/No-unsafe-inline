@@ -192,11 +192,28 @@ final class Nunil_CSP_ReportingTest extends \WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'upgrade-insecure-requests', $csp );
 	}
 
-	public function test_strict_dynamic_in_script_src_and_default_src(): void {
+	public function test_strict_dynamic_only_in_script_src(): void {
 		$csp = $this->policy( array( 'use_strict-dynamic' => 1 ), array( 'enable_protection' => 1 ) );
-		$this->assertMatchesRegularExpression( "/ default-src 'self' 'strict-dynamic';/", $csp );
+		$this->assertMatchesRegularExpression( "/ default-src 'self';/", $csp );
 		$this->assertMatchesRegularExpression( "/ script-src 'self' 'strict-dynamic' 'nonce-[0-9a-f]+';/", $csp );
 		$this->assertDoesNotMatchRegularExpression( "/style-src[^;]*'strict-dynamic'/", $csp );
+	}
+
+	/**
+	 * Without script-src the scripts fall back to default-src, where the plugin puts no nonce or
+	 * hash: with 'strict-dynamic' there (as until 1.3.x) every script was blocked.
+	 */
+	public function test_no_strict_dynamic_in_default_src_without_script_src(): void {
+		$csp = $this->policy(
+			array(
+				'use_strict-dynamic' => 1,
+				'script-src_enabled' => 0,
+			),
+			array( 'enable_protection' => 1 )
+		);
+		$this->assertStringNotContainsString( 'script-src', $csp );
+		$this->assertStringNotContainsString( "'strict-dynamic'", $csp );
+		$this->assertMatchesRegularExpression( "/ default-src 'self';/", $csp );
 	}
 
 	public function test_nothing_is_added_to_a_base_rule_none(): void {

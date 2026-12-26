@@ -885,7 +885,7 @@ class Nunil_Admin_Help_Tabs {
 			. '<i>' . esc_html__( 'Option values', 'no-unsafe-inline' ) . '</i>: <b>1</b>: ' . esc_html__( 'enabled', 'no-unsafe-inline' ) . ', <b>0</b>: ' . esc_html__( 'disabled', 'no-unsafe-inline' )
 			. '</pre>'
 			. '<p>'
-			. esc_html__( 'Choose here if to add \'strict-dynamic\' in script-src and default-src or not.', 'no-unsafe-inline' )
+			. esc_html__( 'Choose here if to add \'strict-dynamic\' in script-src or not (until 1.3.x also in default-src: without script-src it blocked every script).', 'no-unsafe-inline' )
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'With \'strict-dynamic\' the browsers that support it (CSP3) allow the scripts added by allowed scripts (with appendChild(), insertBefore() and the other methods, external and inline), from any host, and ignore the hosts, \'self\' and the schemes of script-src: the scripts in the HTML of the page are allowed only by their nonce or by their hash (with the integrity attribute). Without it, the scripts added by scripts are allowed only by the base rules of script-src or, in hash mode, by their hash (scripts with tag "v-capt", Hash action); the inline ones are blocked. \'strict-dynamic\' does not allow the scripts written with document.write(). Enabled by default on the new installations since 1.4.0.', 'no-unsafe-inline' )

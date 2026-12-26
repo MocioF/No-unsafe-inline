@@ -496,7 +496,9 @@ class No_Unsafe_Inline_Public {
 				// If in base rules is set 'none' for a directive, don't add anything to that:
 				// with other sources (also 'strict-dynamic') browsers ignore 'none'.
 				if ( '\'none\'' !== $csp ) {
-					if ( ( 'script-src' === $dir || 'default-src' === $dir ) && 1 === $options['use_strict-dynamic'] ) {
+					// Only in script-src (since 1.4.0): in default-src it acted only without script-src, where
+					// the plugin puts no nonce or hash, so it blocked every script (also those of 'self').
+					if ( 'script-src' === $dir && 1 === $options['use_strict-dynamic'] ) {
 						$csp = $csp . ' \'strict-dynamic\'';
 					}
 					foreach ( $this->csp_local_whitelist as $local ) {
