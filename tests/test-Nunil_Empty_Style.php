@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
 /**
- * Hash of the empty <style> in style-src, for the styles added by scripts with the inline
+ * Hash of the empty <style> in style-src: for the styles added by scripts with the inline
  * styles allowed by hash (no-unsafe-inline-fix-style.js inserts them empty and adds their
- * rules through CSSOM). The behaviour in the browser is checked by tests/browser.
+ * rules through CSSOM; the behaviour in the browser is checked by tests/browser), and
+ * whenever the plugin puts a nonce or a hash in style-src.
  */
 
 use NUNIL\publc\No_Unsafe_Inline_Public as Nunil_Public;
@@ -92,15 +93,26 @@ final class Nunil_Empty_StyleTest extends \WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( $this->csp, self::empty_hash( $algo ) ), 'Only in style-src' );
 	}
 
-	public function test_not_in_nonce_mode(): void {
+	public function test_in_nonce_mode_with_the_nonce(): void {
 		$style_src = $this->style_src(
 			array(
 				'inline_scripts_mode'    => 'nonce',
-				'fix_setattribute_style' => 1,
+				'fix_setattribute_style' => 0,
 			)
 		);
 		$this->assertStringContainsString( "'nonce-", $style_src );
-		$this->assertStringNotContainsString( self::empty_hash( 'sha256' ), $style_src );
+		$this->assertStringContainsString( self::empty_hash( 'sha256' ), $style_src, 'The nonce already makes the browsers ignore \'unsafe-inline\'' );
+		$this->assertSame( 1, substr_count( $this->csp, self::empty_hash( 'sha256' ) ), 'Only in style-src' );
+	}
+
+	public function test_not_when_the_plugin_does_not_manage_style_src(): void {
+		$this->style_src(
+			array(
+				'inline_scripts_mode' => 'nonce',
+				'style-src_enabled'   => 0,
+			)
+		);
+		$this->assertStringNotContainsString( self::empty_hash( 'sha256' ), $this->csp );
 	}
 
 	public function test_not_without_fix_setattribute_style(): void {
@@ -110,6 +122,6 @@ final class Nunil_Empty_StyleTest extends \WP_UnitTestCase {
 				'fix_setattribute_style' => 0,
 			)
 		);
-		$this->assertStringNotContainsString( self::empty_hash( 'sha256' ), $style_src, 'Without no-unsafe-inline-fix-style.js nothing converts the styles' );
+		$this->assertStringNotContainsString( self::empty_hash( 'sha256' ), $style_src, 'No nonce or hash in style-src: a base rule with \'unsafe-inline\' would be ignored' );
 	}
 }

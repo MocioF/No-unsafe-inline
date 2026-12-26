@@ -396,6 +396,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		if ( ! $this->csp_local_whitelist ) {
 			$this->manipulate_inline_scripts();
 			$this->manipulate_external_scripts();
+			$this->allow_empty_style();
 		}
 		return $this->domdocument->saveHTML();
 	}
@@ -415,6 +416,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		if ( ! $this->csp_local_whitelist ) {
 			$this->manipulate_inline_scripts();
 			$this->manipulate_external_scripts();
+			$this->allow_empty_style();
 		}
 		return $this->csp_local_whitelist;
 	}
@@ -463,8 +465,6 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 					'directive' => 'style-src',
 					'source'    => 'nonce-' . $this->page_nonce,
 				);
-			} elseif ( isset( $plugin_options['fix_setattribute_style'] ) && 1 === $plugin_options['fix_setattribute_style'] ) {
-				$this->allow_empty_style();
 			}
 			$internal_css_node_list = $this->get_internal_css();
 			if ( $internal_css_node_list && 0 < $internal_css_node_list->length ) {
@@ -1653,26 +1653,46 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
-	 * Allows the empty <style>, for the styles added by scripts with the inline styles by hash
+	 * Allows the empty <style>
 	 *
-	 * With the hashes a <style> added by a script cannot receive the nonce:
-	 * no-unsafe-inline-fix-style.js inserts it empty and adds its rules through CSSOM, which
-	 * the policy does not govern. The hash of the empty string lets the empty element have its
-	 * own sheet, in its place in the cascade. An empty <style> applies nothing; the empty
-	 * <style> elements of the page (for example the one of the Customizer) are no longer
-	 * reported.
+	 * The hash of the empty string goes in style-src:
+	 * - with the inline styles by hash and fix_setattribute_style: a <style> added by a script
+	 *   cannot receive the nonce, so no-unsafe-inline-fix-style.js inserts it empty and adds its
+	 *   rules through CSSOM, which the policy does not govern; the empty element keeps its own
+	 *   sheet, in its place in the cascade;
+	 * - since 1.4.0, also whenever the plugin puts a nonce or a hash in style-src: an empty
+	 *   <style> applies nothing, and the empty <style> elements of the pages (the one of the
+	 *   Customizer, those that scripts insert empty and fill later) are no longer reported.
+	 *   Not without them: a hash or a nonce makes the browsers ignore 'unsafe-inline', which a
+	 *   site that does not manage the styles with the plugin may keep in style-src.
 	 *
 	 * @since 1.4.0
 	 * @return void
 	 */
 	private function allow_empty_style(): void {
-		$hashes = $this->get_hashes( '', false );
-		$in_use = $hashes['in_use'];
-		if ( '' !== $hashes[ $in_use ] ) {
-			$this->csp_local_whitelist[] = array(
-				'directive' => 'style-src',
-				'source'    => $in_use . '-' . $hashes[ $in_use ],
-			);
+		$plugin_options = (array) get_option( 'no-unsafe-inline' );
+		if ( ! isset( $plugin_options['style-src_enabled'] ) || 1 !== $plugin_options['style-src_enabled'] ) {
+			return;
+		}
+		$hash_mode = in_array( $this->inline_scripts_mode, array( 'sha256', 'sha384', 'sha512' ), true );
+		$needed    = $hash_mode && isset( $plugin_options['fix_setattribute_style'] ) && 1 === $plugin_options['fix_setattribute_style'];
+		foreach ( $this->csp_local_whitelist as $local ) {
+			if ( 'style-src' === $local['directive'] && 1 === preg_match( '/^(?:nonce|sha256|sha384|sha512)-/', $local['source'] ) ) {
+				$needed = true;
+				break;
+			}
+		}
+		if ( ! $needed ) {
+			return;
+		}
+		$algorithm = $hash_mode ? $this->inline_scripts_mode : 'sha256';
+		$empty     = array(
+			'directive' => 'style-src',
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- A hash source.
+			'source'    => $algorithm . '-' . base64_encode( hash( $algorithm, '', true ) ),
+		);
+		if ( ! in_array( $empty, $this->csp_local_whitelist, true ) ) {
+			$this->csp_local_whitelist[] = $empty;
 		}
 	}
 

@@ -209,7 +209,7 @@ final class Nunil_CSP_ReportingTest extends \WP_UnitTestCase {
 			$this->assertStringContainsString( " default-src 'none'; ", $csp, "strict-dynamic: $strict_dynamic" );
 			$this->assertStringContainsString( " script-src 'none'; ", $csp, "strict-dynamic: $strict_dynamic" );
 		}
-		$this->assertMatchesRegularExpression( "/ style-src 'self' 'nonce-[0-9a-f]+' 'report-sample';/", $csp, 'The other directives are unchanged' );
+		$this->assertMatchesRegularExpression( "/ style-src 'self' 'nonce-[0-9a-f]+' 'sha256-47DEQpj8HBSa\\+\\/TImW\\+5JCeuQeRkm5NMpJWZG3hSuFU=' 'report-sample';/", $csp, 'The other directives are unchanged' );
 	}
 
 	public function test_trusted_types(): void {

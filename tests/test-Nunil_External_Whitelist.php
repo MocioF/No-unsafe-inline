@@ -220,7 +220,8 @@ final class Nunil_External_WhitelistTest extends \WP_UnitTestCase {
 		self::hash_mode( array( 'sri_sha256' => 0 ) );
 		$tag = self::script_tag( $this->page( '<script src="https://cdn.example.com/x.js"></script>' ), 'https://cdn.example.com/x.js' );
 		$this->assertStringContainsString( 'integrity="sha384-' . self::SHA384 . '"', $tag );
-		$this->assertStringNotContainsString( "'sha256-", $this->csp );
+		preg_match( '/script-src [^;]*/', $this->csp, $script_src );
+		$this->assertStringNotContainsString( "'sha256-", $script_src[0] );
 	}
 
 	public function test_crossorigin_already_in_the_page_is_kept(): void {
