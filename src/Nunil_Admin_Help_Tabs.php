@@ -947,6 +947,9 @@ class Nunil_Admin_Help_Tabs {
 			. '<p>'
 			. esc_html__( 'The \'unsafe-hashes\' Content Security Policy (CSP) keyword allows the execution of inline scripts within a JavaScript event handler attribute of a HTML element. This is not safe and this plugin can handle event handlers HTML attributes without \'unsafe-hashes\'.', 'no-unsafe-inline' )
 			. '</p>'
+			. '<p>'
+			. esc_html__( 'Without \'unsafe-hashes\', the event handler and style attributes are moved from the elements to a script and a stylesheet injected in the page. Those inside a <template> element, as the declarative shadow roots (<template shadowrootmode="open">), are left in place, and the policy blocks them: the injected script and stylesheet do not reach a shadow root, nor the content of a template that a script clones later. The <script> and <style> elements inside a template receive the nonce or the hash as the others.', 'no-unsafe-inline' )
+			. '</p>'
 			. '<hr>'
 			. '<pre>'
 			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>fix_setattribute_style</b><br>'

@@ -34,7 +34,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getElementsByTagName() on an unknown class Dom\HTMLDocument.'
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: src/Nunil_Capture.php
 
 		-
@@ -59,13 +59,13 @@ parameters:
 		-
 			rawMessage: Class Dom\Element not found.
 			identifier: class.notFound
-			count: 3
+			count: 4
 			path: src/Nunil_Capture.php
 
 		-
 			rawMessage: Class Dom\HTMLDocument not found.
 			identifier: class.notFound
-			count: 2
+			count: 4
 			path: src/Nunil_Capture.php
 
 		-
@@ -375,3 +375,39 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: src/Nunil_Manipulate_DOM.php
+
+		-
+			rawMessage: Access to property $childNodes on an unknown class Dom\Element.
+			identifier: class.notFound
+			count: 1
+			path: src/Nunil_Capture.php
+
+		-
+			rawMessage: Access to property $firstChild on an unknown class Dom\Element.
+			identifier: class.notFound
+			count: 2
+			path: src/Nunil_Capture.php
+
+		-
+			rawMessage: Access to property $innerHTML on an unknown class Dom\Element.
+			identifier: class.notFound
+			count: 5
+			path: src/Nunil_Capture.php
+
+		-
+			rawMessage: 'Call to method appendChild() on an unknown class Dom\Element.'
+			identifier: class.notFound
+			count: 1
+			path: src/Nunil_Capture.php
+
+		-
+			rawMessage: 'Call to method createElement() on an unknown class Dom\HTMLDocument.'
+			identifier: class.notFound
+			count: 2
+			path: src/Nunil_Capture.php
+
+		-
+			rawMessage: 'Property NUNIL\Nunil_Capture::$expanded_templates has unknown class Dom\Element as its type.'
+			identifier: class.notFound
+			count: 1
+			path: src/Nunil_Capture.php

@@ -146,6 +146,45 @@ class Nunil_Capture {
 	private $event_attributes_order = null;
 
 	/**
+	 * The <template> elements whose content expand_templates() has moved into their children
+	 *
+	 * In document order: a template inside another one comes after it.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var list<\Dom\Element>
+	 */
+	private $expanded_templates = array();
+
+	/**
+	 * Elements used as context to parse the content of a <template> (expand_templates())
+	 *
+	 * The content of a template is parsed as the content of a <div>; if the result is not
+	 * the same, as the content of a <tbody> (rows) and of a <tr> (cells).
+	 *
+	 * @since 1.4.0
+	 * @var array<string>
+	 */
+	const TEMPLATE_PARSE_CONTEXTS = array( 'div', 'tbody', 'tr' );
+
+	/**
+	 * XPath condition that leaves out the elements inside a <template>
+	 *
+	 * For the event handler and style attributes: they are moved to the script and to the
+	 * stylesheet injected in the page (evh_script(), ils_allow_wl_hash()), which find the
+	 * elements with document.querySelectorAll() and apply rules of the document. The content
+	 * of a template is not in the document until a script clones it, and the elements of a
+	 * shadow root (<template shadowrootmode>) are found neither by querySelectorAll() nor by
+	 * the rules of the document: moved, the attributes were lost. Left in place, the policy
+	 * blocks them and reports the violation. Until 1.3.x Masterminds and HTML5DOMDocument
+	 * moved them, Dom\HTMLDocument did not see them.
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const NOT_IN_TEMPLATE = "[not(ancestor::*[local-name()='template'])]";
+
+	/**
 	 * The class constructor.
 	 *
 	 * Set the htmlsource attribute.
@@ -212,13 +251,15 @@ class Nunil_Capture {
 	 * @return void
 	 */
 	public function load_html( $htmlsource ): void {
-		$this->base_url = null;
+		$this->base_url           = null;
+		$this->expanded_templates = array();
 		if ( '' !== $htmlsource ) {
 			$htmlsource = $this->remove_debug_display( $htmlsource );
 			switch ( $this->dommethod ) {
 				case 'PHP_DOM_HTMLDOC':
 					// $this->domdocument = \Dom\HTMLDocument::createFromString( $htmlsource, LIBXML_COMPACT | LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR | \Dom\HTML_NO_DEFAULT_NS );
 					$this->domdocument = \Dom\HTMLDocument::createFromString( $htmlsource, LIBXML_COMPACT | LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR );
+					$this->expand_templates();
 					break;
 				case 'IVOPETKOV':
 					if ( $this->domdocument instanceof HTML5DOMDocument ) {
@@ -232,6 +273,83 @@ class Nunil_Capture {
 					break;
 			}
 		}
+	}
+
+	/**
+	 * Moves the content of the <template> elements into their children (Dom\HTMLDocument)
+	 *
+	 * Dom\HTMLDocument (PHP 8.4) parses as the browsers: the content of a <template> is not
+	 * made of its children but of a document fragment that PHP does not expose (no
+	 * $template->content), and that the queries on the document (XPath,
+	 * getElementsByTagName()) do not see. So the <style> and <script> elements of the
+	 * declarative shadow roots (<template shadowrootmode="open">) and of the templates that
+	 * scripts clone were neither captured nor allowed, and the policy blocked them. With
+	 * Masterminds and HTML5DOMDocument the content of a <template> is made of its children.
+	 *
+	 * Here the content (innerHTML) is parsed in an element of the document and moved into the
+	 * children of the <template>, as with the other parsers; collapse_templates() puts it back
+	 * before the HTML is written (saveHtml() writes the content, not the children). A content
+	 * that the parse in a <div>, <tbody> or <tr> does not give back unchanged (e.g. a lone
+	 * <td> or <col>) is left in the template, not seen as until 1.3.x. The templates inside
+	 * a template are found and expanded after it.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	private function expand_templates(): void {
+		if ( ! $this->domdocument instanceof \Dom\HTMLDocument ) {
+			return;
+		}
+		// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM properties.
+		$templates = $this->domdocument->getElementsByTagName( 'template' );
+		$index     = 0;
+		$template  = $templates->item( $index );
+		while ( $template instanceof \Dom\Element ) {
+			$source = $template->innerHTML;
+			if ( '' !== $source && 0 === $template->childNodes->length ) {
+				foreach ( self::TEMPLATE_PARSE_CONTEXTS as $context ) {
+					$box            = $this->domdocument->createElement( $context );
+					$box->innerHTML = $source;
+					if ( $box->innerHTML === $source ) {
+						$template->innerHTML = '';
+						while ( null !== $box->firstChild ) {
+							$template->appendChild( $box->firstChild );
+						}
+						$this->expanded_templates[] = $template;
+						break;
+					}
+				}
+			}
+			// The live list now holds also the templates moved into this one, after it.
+			++$index;
+			$template = $templates->item( $index );
+		}
+		// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+	}
+
+	/**
+	 * Puts back into the content of the <template> elements the children moved by expand_templates()
+	 *
+	 * The templates inside other templates first (reverse document order), so that their
+	 * content is in the innerHTML of the outer ones.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	protected function collapse_templates(): void {
+		if ( ! $this->domdocument instanceof \Dom\HTMLDocument ) {
+			return;
+		}
+		// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM properties.
+		foreach ( array_reverse( $this->expanded_templates ) as $template ) {
+			$box = $this->domdocument->createElement( 'div' );
+			while ( null !== $template->firstChild ) {
+				$box->appendChild( $template->firstChild );
+			}
+			$template->innerHTML = $box->innerHTML;
+		}
+		// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$this->expanded_templates = array();
 	}
 
 	/**
@@ -695,8 +813,9 @@ class Nunil_Capture {
 		 * keeps only the event attributes. A query with one condition for each event
 		 * attribute took ~10 ms on a page of 1 300 elements (and grows with the list), this
 		 * one ~0.5 ms. * matches the elements of every namespace (also SVG and MathML).
+		 * Not inside a <template>: see NOT_IN_TEMPLATE.
 		 */
-		$x_path_query = "//*[@*[starts-with(name(), 'on')]]";
+		$x_path_query = "//*[@*[starts-with(name(), 'on')]]" . self::NOT_IN_TEMPLATE;
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
 			$x = new \Dom\XPath( $this->domdocument );
 		} else {
@@ -721,8 +840,9 @@ class Nunil_Capture {
 		 * administration), as with the other parsers. Until 1.3.x the query was
 		 * xhtml:*[@style] with Dom\HTMLDocument: those style attributes were neither captured
 		 * nor moved, and the policy blocked them.
+		 * Not inside a <template>: see NOT_IN_TEMPLATE.
 		 */
-		$x_path_query = '//*[@style]';
+		$x_path_query = '//*[@style]' . self::NOT_IN_TEMPLATE;
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
 			$x = new \Dom\XPath( $this->domdocument );
 		} else {

@@ -398,6 +398,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			$this->manipulate_external_scripts();
 			$this->allow_empty_style();
 		}
+		$this->collapse_templates();
 		return $this->domdocument->saveHTML();
 	}
 
