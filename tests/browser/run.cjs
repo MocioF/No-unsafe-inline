@@ -744,6 +744,34 @@ async function shadowRoots(browser, base, name) {
 			r.innerHTML = '<style>' + css(10) + '</style><p style="background-color: rgb(10, 10, 20)">x</p>';
 		}
 	});
+	// setHTMLUnsafe() of an element, with declarative shadow roots nested on two levels.
+	const declarative = await page.evaluate(async () => {
+		if (typeof Element.prototype.setHTMLUnsafe !== 'function') {
+			return null;
+		}
+		const h = document.createElement('div');
+		document.body.appendChild(h);
+		h.setHTMLUnsafe(
+			'<div id="d1"><template shadowrootmode="open">' +
+				'<style>p { color: rgb(11, 10, 20); }</style><p id="p1">1</p><p id="p2" style="color: rgb(12, 10, 20)">2</p>' +
+				'<div id="d2"><template shadowrootmode="open">' +
+					'<style>p { color: rgb(13, 10, 20); }</style><p id="p3">3</p><p id="p4" style="color: rgb(14, 10, 20)">4</p>' +
+				'</template></div>' +
+			'</template></div>'
+		);
+		await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50)));
+		const r1 = h.querySelector('#d1').shadowRoot;
+		const r2 = r1.querySelector('#d2').shadowRoot;
+		const color = (root, id) => getComputedStyle(root.querySelector('#' + id)).color;
+		return [color(r1, 'p1'), color(r1, 'p2'), color(r2, 'p3'), color(r2, 'p4')];
+	});
+	if (null !== declarative) {
+		const expected = ['rgb(11, 10, 20)', 'rgb(12, 10, 20)', 'rgb(13, 10, 20)', 'rgb(14, 10, 20)'];
+		const what = ['<style>', 'style attribute', 'nested <style>', 'nested style attribute'];
+		expected.forEach((value, i) => {
+			check(name + ': setHTMLUnsafe() with declarative shadow roots: ' + what[i] + ' applied', value === declarative[i], declarative[i]);
+		});
+	}
 	await page.waitForTimeout(100);
 	const colors = await page.evaluate(() => {
 		const out = {};

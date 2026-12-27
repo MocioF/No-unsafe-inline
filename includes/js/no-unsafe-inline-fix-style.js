@@ -834,7 +834,31 @@ function nunilFixStyle(window, nunilScript) {
    * @param {string} attr The attribute that holds the style attributes until they are applied.
    * @returns {function}
    */
+  /**
+   * Calls fn for every open shadow root under node, also nested (since 1.4.0).
+   *
+   * setHTMLUnsafe() parses the declarative shadow roots of the HTML (<template
+   * shadowrootmode>), and querySelectorAll() does not look into them. The closed shadow roots
+   * are not reachable from scripts: their style attributes and, with hashes, their <style>
+   * elements are left without styles.
+   *
+   * @param {Node} node An element or a shadow root.
+   * @param {function} fn Called with each shadow root.
+   */
+  function nunilEachShadowRoot(node, fn) {
+    if (!node || typeof node.querySelectorAll !== "function") {
+      return;
+    }
+    node.querySelectorAll("*").forEach(function(element) {
+      if (element.shadowRoot) {
+        fn(element.shadowRoot);
+        nunilEachShadowRoot(element.shadowRoot, fn);
+      }
+    });
+  }
+
   function nunilHtmlSetter(native, attr) {
+    var declarative = "data-style-nunil-shu" === attr;
     return function(value) {
       if (nunilIsConvertibleStyle(this)) {
         // The CSS of a <style>.
@@ -853,10 +877,22 @@ function nunilFixStyle(window, nunilScript) {
       native.apply(this, [replaced].concat(Array.prototype.slice.call(arguments, 1)));
       nunilApplyDataStyle(this);
       nunilApplyHtmlStyles(this);
+      // setHTMLUnsafe(): the same in the declarative shadow roots of the HTML.
+      var roots = [];
+      if (declarative) {
+        nunilEachShadowRoot(this, function(root) {
+          nunilApplyDataStyle(root);
+          nunilApplyHtmlStyles(root);
+          roots.push(root);
+        });
+      }
 
       const node = this;
       requestAnimationFrame(() => {
         nunilParseArgToStyle(attr, node);
+        roots.forEach(function(root) {
+          nunilParseArgToStyle(attr, root);
+        });
       });
     };
   }
