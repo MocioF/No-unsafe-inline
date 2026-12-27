@@ -72,14 +72,74 @@ format() {
 
 DIST_PATH="dist"
 SVN_PATH="$DIST_PATH/svn"
-OUTPUT_PATH="$DIST_PATH/source"
+# Named as the plugin folder: the zip of the GitHub release contains this folder, so that
+# WordPress installs it in wp-content/plugins/no-unsafe-inline.
+PLUGIN_SLUG="no-unsafe-inline"
+OUTPUT_PATH="$DIST_PATH/$PLUGIN_SLUG"
+
+# Folders of the libraries not needed by the plugin (tests, documentation, benchmarks, the C
+# extension of rubix/tensor), removed from vendor/ of the package (about 23 MB of 33 MB).
+# Explicit paths: a folder named "test" or "docs" can be code in another library.
+VENDOR_PRUNE=(
+  amphp/parallel/docs
+  amphp/sync/docs
+  dekor/php-array-table/tests
+  joomla/string/Tests
+  psr/http-message/docs
+  rubix/ml/benchmarks
+  rubix/ml/docs
+  rubix/ml/tests
+  rubix/tensor/benchmarks
+  rubix/tensor/docs
+  rubix/tensor/ext
+  rubix/tensor/tests
+  wamania/php-stemmer/test
+)
+
+# Classes loaded to check vendor/ after the removal.
+VENDOR_CHECK_CLASSES=(
+  'IvoPetkov\HTML5DOMDocument'
+  'Masterminds\HTML5'
+  'League\Uri\Uri'
+  'League\Uri\Components\Query'
+  'Highlight\Highlighter'
+  'Rubix\ML\Classifiers\KNearestNeighbors'
+  'Rubix\ML\Clusterers\DBSCAN'
+  'Rubix\ML\Persisters\Filesystem'
+  'Tensor\Matrix'
+  'dekor\ArrayToTextTable'
+  'Beager\Nilsimsa'
+)
 
 create_dist() {
   rm -rf $DIST_PATH
   mkdir -p $SVN_PATH $OUTPUT_PATH
   cp -Rp admin includes languages mu-plugin public src composer.json composer.lock index.php LICENSE.txt no-unsafe-inline.php readme.txt uninstall.php $OUTPUT_PATH
-  (cd $OUTPUT_PATH && composer install --quiet --no-dev --optimize-autoloader)
+  (cd $OUTPUT_PATH && composer install --quiet --no-dev --no-autoloader)
+  for dir in "${VENDOR_PRUNE[@]}"; do
+    rm -rf "$OUTPUT_PATH/vendor/$dir"
+  done
+  find "$OUTPUT_PATH/vendor" -type d -name .github -prune -exec rm -rf {} +
+  # The autoloader is built after the removal, so that its class map has no removed files.
+  (cd $OUTPUT_PATH && composer dump-autoload --quiet --no-dev --optimize)
   cp index.php $OUTPUT_PATH/vendor/
+  check_vendor
+}
+
+# Loads the autoloader of the package and the main classes of the libraries.
+check_vendor() {
+  local classes
+  classes=$(printf "'%s'," "${VENDOR_CHECK_CLASSES[@]}")
+  (cd $OUTPUT_PATH && php -r "require 'vendor/autoload.php'; \$missing = array(); foreach ( array( ${classes} ) as \$c ) { if ( ! class_exists( \$c ) ) { \$missing[] = \$c; } } if ( \$missing ) { fwrite( STDERR, 'Missing classes in vendor/: ' . implode( ', ', \$missing ) . PHP_EOL ); exit( 1 ); }") || exit 1
+}
+
+# Rebuilds the minified assets and fails if they differ from those in the repository.
+check_assets() {
+  npm run -s build
+  if ! git diff --exit-code --stat -- '*.min.js' '*.min.css'; then
+    echo "The minified assets are not up to date: run npm run build and commit them"
+    exit 1
+  fi
 }
 
 bundle() {
@@ -90,7 +150,7 @@ bundle() {
     OUTPUT_ZIP=$ZIP_NAME
   fi
   echo "Zip: dist/$OUTPUT_ZIP"
-  (cd $OUTPUT_PATH && zip -q -r $OUTPUT_ZIP * && mv $OUTPUT_ZIP ./../)
+  (cd $DIST_PATH && zip -q -r $OUTPUT_ZIP $PLUGIN_SLUG)
 }
 
 svnsync() {
@@ -153,7 +213,7 @@ svnpush() {
 #----------------------------------------------
 
 case $COMMAND in
-"up" | "down" | "setup" | "wordpress" | "deps" | "phpunit" | "test" | "format" | "console" | "bundle" | "svnsync" | "svnpush")
+"up" | "down" | "setup" | "wordpress" | "deps" | "phpunit" | "test" | "format" | "console" | "bundle" | "svnsync" | "svnpush" | "check_assets")
   if [[ $VERBOSE == '--verbose' ]]; then
     set -ex
   else

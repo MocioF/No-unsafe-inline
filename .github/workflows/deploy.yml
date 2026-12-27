@@ -26,6 +26,17 @@ jobs:
           fail-fast: true
       - name: Install Subversion
         run: sudo apt-get install subversion
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check the minified assets
+        # Rebuilds the minified JavaScript and CSS and stops the release if they differ from
+        # the committed ones.
+        run: |
+          npm ci
+          make check-assets
       - name: Build project
         env:
           ZIP_NAME: no-unsafe-inline-v${{ env.RELEASE_VERSION }}.zip

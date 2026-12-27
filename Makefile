@@ -11,7 +11,8 @@ default:
 	@echo "  deps: Install all the composer dependencies"
 	@echo "  phpunit: Setup Wordpress as a testing environment for phpunit"
 	@echo "  setup: Runs wordpress, composer, phpunit and sdk"
-	@echo "  bundle: Builds the vendor in production mode and generates the distributable zip file (perfecty-push-notifications.zip)"
+	@echo "  bundle: Builds the vendor in production mode and generates the distributable zip file (dist/no-unsafe-inline.zip, folder no-unsafe-inline/)"
+	@echo "  check-assets: Rebuilds the minified JavaScript and CSS and fails if they differ from the committed ones"
 	@echo "  svnsync: Sync the current code with the SVN upstream repository"
 	@echo "  svnpush: Creates a tag and push it to the SVN repository"
 	@echo "  psl: Updates src/data/public-suffix-list.php from publicsuffix.org (run before every release)"
@@ -66,6 +67,9 @@ bundle:
 
 svnsync:
 	@./bin/run.sh svnsync
+
+check-assets:
+	@./bin/run.sh check_assets
 
 svnpush:
 	@./bin/run.sh svnpush
