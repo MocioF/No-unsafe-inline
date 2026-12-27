@@ -14,6 +14,14 @@ final class Nunil_Ajax_ActionsTest extends WP_Ajax_UnitTestCase {
 		$GLOBALS['hook_suffix']              = isset( $GLOBALS['hook_suffix'] ) ? $GLOBALS['hook_suffix'] : ''; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- admin screen in a test.
 		$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
 		add_filter( 'pre_http_request', array( $this, 'no_http' ), 10, 3 );
+		/*
+		 * No update checks on admin_init: with the requests refused, wp_version_check() of
+		 * WordPress before 7.2 raises a warning ("could not establish a secure connection to
+		 * WordPress.org"), which fails the test. The hooks are restored after each test.
+		 */
+		remove_action( 'admin_init', '_maybe_update_core' );
+		remove_action( 'admin_init', '_maybe_update_plugins' );
+		remove_action( 'admin_init', '_maybe_update_themes' );
 	}
 
 	public function tear_down(): void {

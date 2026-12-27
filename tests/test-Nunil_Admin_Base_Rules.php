@@ -187,6 +187,8 @@ final class Nunil_Admin_Base_RulesTest extends \WP_UnitTestCase {
 		require_once ABSPATH . 'wp-admin/includes/admin.php';
 		require_once dirname( __DIR__ ) . '/admin/partials/class-no-unsafe-inline-base-rule-list.php';
 		set_current_screen( 'settings_page_no-unsafe-inline' );
+		// WP_List_Table reads $hook_suffix through WP_Screen::get(): undefined index with WordPress < 6.1.
+		$GLOBALS['hook_suffix'] = isset( $GLOBALS['hook_suffix'] ) ? $GLOBALS['hook_suffix'] : ''; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- admin screen in a test.
 		$list = new \NUNIL\admin\partials\No_Unsafe_Inline_Base_Rule_List();
 		$this->assertStringContainsString( 'data-nunil-rules="admin"', $list->column_cb( array( 'ID' => 1, 'pages' => Rules::PAGES_ADMIN ) ) );
 		$this->assertStringContainsString( 'data-nunil-rules="base"', $list->column_cb( array( 'ID' => 2, 'pages' => Rules::PAGES_PUBLIC | Rules::PAGES_ADMIN ) ) );
