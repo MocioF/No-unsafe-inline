@@ -61,19 +61,22 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * The parsers available here.
+	 * The parsers that Nunil_Capture::detect_method() can choose with this PHP version.
+	 *
+	 * With PHP 8.4 only Dom\HTMLDocument: HTML5DOMDocument is never loaded there (its source
+	 * has implicitly nullable parameters, deprecated by PHP 8.4). Below 8.4 the choice depends
+	 * on the version of libxml, and both are tested.
 	 *
 	 * @return array<string, array{string}>
 	 */
 	public function parsers(): array {
-		$parsers = array(
+		if ( version_compare( PHP_VERSION, '8.4.0' ) >= 0 ) {
+			return array( 'PHP_DOM_HTMLDOC' => array( 'PHP_DOM_HTMLDOC' ) );
+		}
+		return array(
 			'MASTERMINDS' => array( 'MASTERMINDS' ),
 			'IVOPETKOV'   => array( 'IVOPETKOV' ),
 		);
-		if ( version_compare( PHP_VERSION, '8.4.0' ) >= 0 ) {
-			$parsers['PHP_DOM_HTMLDOC'] = array( 'PHP_DOM_HTMLDOC' );
-		}
-		return $parsers;
 	}
 
 	/**
