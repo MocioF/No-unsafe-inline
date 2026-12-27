@@ -91,13 +91,13 @@ jobs:
           git fetch --no-tags origin main
           git checkout -B main origin/main
 
-          # update no-unsafe-inline.php and composer.json "version" fields
+          # update the version in no-unsafe-inline.php and package.json (composer.json has no
+          # version field: it is part of the content-hash of composer.lock)
           sed -i -E "s/^([[:space:]]*\\*[[:space:]]*Version:)([[:space:]]*).*/\\1\\2${NEW_VERSION}/" no-unsafe-inline.php
           sed -i -E "s/^([[:space:]]*define[[:space:]]*\\([[:space:]]*'NO_UNSAFE_INLINE_VERSION'[[:space:]]*,[[:space:]]*')[^']*('.*\\);)/\\1${NEW_VERSION}\\2/" no-unsafe-inline.php
-          sed -i -E "s/^([[:space:]]*\"version\"[[:space:]]*:[[:space:]]*\")[^\"]*(\"[[:space:]]*,?)/\\1${NEW_VERSION}\\2/" composer.json
           sed -i -E "s/^([[:space:]]*\"version\"[[:space:]]*:[[:space:]]*\")[^\"]*(\"[[:space:]]*,?)/\\1${NEW_VERSION}\\2/" package.json
 
-          git add no-unsafe-inline.php composer.json package.json
+          git add no-unsafe-inline.php package.json
           if git diff --cached --quiet; then
             echo "No version changes to commit."
             exit 0
