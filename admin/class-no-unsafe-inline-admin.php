@@ -1477,6 +1477,20 @@ class No_Unsafe_Inline_Admin {
 			$new_input['endpoints'] = array();
 		}
 
+		/*
+		 * Without use_reports the fields of the reports are disabled, so the browser does not
+		 * send them: keep the stored values (until 1.3.x the options were saved as 0 and the
+		 * endpoints were deleted). group_name and max_age, when missing, are already kept.
+		 */
+		if ( 0 === $new_input['use_reports'] ) {
+			foreach ( array( 'use_report-uri', 'use_report-to', 'add_Report-To', 'add_Reporting-Endpoints' ) as $option_name ) {
+				$new_input[ $option_name ] = 1 === Utils::safe_intval( $options[ $option_name ] ?? 0 ) ? 1 : 0;
+			}
+			if ( ! isset( $input['endpoints'] ) ) {
+				$new_input['endpoints'] = ( isset( $options['endpoints'] ) && is_array( $options['endpoints'] ) ) ? $options['endpoints'] : array();
+			}
+		}
+
 		if ( isset( $input['max_response_header_size'] ) ) {
 			$filtered_value = filter_var(
 				$input['max_response_header_size'],

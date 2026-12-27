@@ -246,4 +246,67 @@ final class Nunil_Sanitize_SettingsTest extends \WP_UnitTestCase {
 		$this->assertSame( 0, $tools['capture_enabled'] );
 		$this->assertSame( 0, $tools['enable_protection'] );
 	}
+
+	/**
+	 * Stores the options of the reports: two endpoints, all the options enabled.
+	 *
+	 * @return array<mixed> The stored options.
+	 */
+	private static function store_reports(): array {
+		$options = array_merge(
+			(array) get_option( 'no-unsafe-inline' ),
+			array(
+				'use_reports'             => 1,
+				'use_report-uri'          => 1,
+				'use_report-to'           => 1,
+				'add_Report-To'           => 1,
+				'add_Reporting-Endpoints' => 1,
+				'group_name'              => 'csp-endpoint',
+				'max_age'                 => 3600,
+				'endpoints'               => array(
+					array(
+						'url'  => 'https://r.example.com/a',
+						'name' => 'a',
+					),
+					array(
+						'url'  => 'https://r.example.com/b',
+						'name' => 'b',
+					),
+				),
+			)
+		);
+		update_option( 'no-unsafe-inline', $options );
+		return $options;
+	}
+
+	public function test_without_use_reports_the_report_options_are_kept(): void {
+		$stored = self::store_reports();
+		// As sent by the browser: use_reports unchecked, its fields disabled and not sent.
+		$input = $stored;
+		foreach ( array( 'use_reports', 'use_report-uri', 'use_report-to', 'add_Report-To', 'add_Reporting-Endpoints', 'group_name', 'max_age', 'endpoints' ) as $name ) {
+			unset( $input[ $name ] );
+		}
+		$saved = $this->admin()->sanitize_options( $input );
+		$this->assertSame( 0, $saved['use_reports'] );
+		foreach ( array( 'use_report-uri', 'use_report-to', 'add_Report-To', 'add_Reporting-Endpoints' ) as $name ) {
+			$this->assertSame( 1, $saved[ $name ], $name );
+		}
+		$this->assertSame( $stored['endpoints'], $saved['endpoints'] );
+		$this->assertSame( 'csp-endpoint', $saved['group_name'] );
+		$this->assertSame( 3600, $saved['max_age'] );
+	}
+
+	public function test_with_use_reports_the_report_options_change(): void {
+		$stored = self::store_reports();
+		$input  = $stored;
+		foreach ( array( 'use_report-to', 'add_Report-To', 'add_Reporting-Endpoints', 'endpoints' ) as $name ) {
+			unset( $input[ $name ] );
+		}
+		$saved = $this->admin()->sanitize_options( $input );
+		$this->assertSame( 1, $saved['use_reports'] );
+		$this->assertSame( 1, $saved['use_report-uri'] );
+		$this->assertSame( 0, $saved['use_report-to'], 'Unchecked' );
+		$this->assertSame( 0, $saved['add_Report-To'], 'Unchecked' );
+		$this->assertSame( array(), $saved['endpoints'], 'Endpoints removed by the user' );
+	}
 }
