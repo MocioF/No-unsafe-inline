@@ -185,6 +185,14 @@ class Nunil_Capture {
 	const NOT_IN_TEMPLATE = "[not(ancestor::*[local-name()='template'])]";
 
 	/**
+	 * Levels of srcdoc documents processed (iframes with srcdoc inside a srcdoc document)
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 */
+	const SRCDOC_MAX_DEPTH = 3;
+
+	/**
 	 * The class constructor.
 	 *
 	 * Set the htmlsource attribute.
@@ -254,24 +262,135 @@ class Nunil_Capture {
 		$this->base_url           = null;
 		$this->expanded_templates = array();
 		if ( '' !== $htmlsource ) {
-			$htmlsource = $this->remove_debug_display( $htmlsource );
-			switch ( $this->dommethod ) {
-				case 'PHP_DOM_HTMLDOC':
-					// $this->domdocument = \Dom\HTMLDocument::createFromString( $htmlsource, LIBXML_COMPACT | LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR | \Dom\HTML_NO_DEFAULT_NS );
-					$this->domdocument = \Dom\HTMLDocument::createFromString( $htmlsource, LIBXML_COMPACT | LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR );
-					$this->expand_templates();
-					break;
-				case 'IVOPETKOV':
-					if ( $this->domdocument instanceof HTML5DOMDocument ) {
-						$this->domdocument->loadHTML( $htmlsource, HTML5DOMDocument::ALLOW_DUPLICATE_IDS | HTML5DOMDocument::OPTIMIZE_HEAD | LIBXML_HTML_NODEFDTD | LIBXML_HTML_NOIMPLIED | LIBXML_BIGLINES );
-					}
-					break;
-				case 'MASTERMINDS':
-					if ( $this->html5 instanceof HTML5 ) {
-						$this->domdocument = $this->html5->loadHTML( $htmlsource );
-					}
-					break;
+			$this->parse_html( $this->remove_debug_display( $htmlsource ) );
+		}
+	}
+
+	/**
+	 * Parses an HTML document into domdocument
+	 *
+	 * @since 1.4.0
+	 * @param string $htmlsource The HTML source.
+	 * @param bool   $srcdoc     True for the document of a srcdoc attribute: with Dom\HTMLDocument the
+	 *                           <html>, <head> and <body> elements are created as in the browsers,
+	 *                           so that a <style> before <body> is written in <head>.
+	 * @return void
+	 */
+	private function parse_html( $htmlsource, $srcdoc = false ): void {
+		switch ( $this->dommethod ) {
+			case 'PHP_DOM_HTMLDOC':
+				// $this->domdocument = \Dom\HTMLDocument::createFromString( $htmlsource, LIBXML_COMPACT | LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR | \Dom\HTML_NO_DEFAULT_NS );
+				$this->domdocument = \Dom\HTMLDocument::createFromString( $htmlsource, $srcdoc ? LIBXML_COMPACT | LIBXML_NOERROR : LIBXML_COMPACT | LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR );
+				$this->expand_templates();
+				break;
+			case 'IVOPETKOV':
+				if ( $this->domdocument instanceof HTML5DOMDocument ) {
+					$this->domdocument->loadHTML( $htmlsource, HTML5DOMDocument::ALLOW_DUPLICATE_IDS | HTML5DOMDocument::OPTIMIZE_HEAD | LIBXML_HTML_NODEFDTD | LIBXML_HTML_NOIMPLIED | LIBXML_BIGLINES );
+				}
+				break;
+			case 'MASTERMINDS':
+				if ( $this->html5 instanceof HTML5 ) {
+					$this->domdocument = $this->html5->loadHTML( $htmlsource );
+				}
+				break;
+		}
+	}
+
+	/**
+	 * The <iframe> elements with a srcdoc attribute, in document order
+	 *
+	 * @since 1.4.0
+	 * @return list<\DOMElement|\Dom\Element>
+	 */
+	protected function get_srcdoc_frames() {
+		$frames = array();
+		foreach ( $this->domdocument->getElementsByTagName( 'iframe' ) as $iframe ) {
+			if ( '' !== trim( strval( $iframe->getAttribute( 'srcdoc' ) ) ) ) {
+				$frames[] = $iframe;
 			}
+		}
+		return $frames;
+	}
+
+	/**
+	 * Loads the document of a srcdoc attribute in place of the current one
+	 *
+	 * The base URL of a srcdoc document is that of the page, unless it has its own <base>.
+	 * restore_document() puts back the page.
+	 *
+	 * @since 1.4.0
+	 * @param string $srcdoc The value of the srcdoc attribute.
+	 * @return array{domdocument: HTML5DOMDocument|\DOMDocument|\Dom\HTMLDocument, base_url: string|null, expanded_templates: list<\Dom\Element>} The state of the page.
+	 */
+	protected function swap_document( $srcdoc ) {
+		$state                    = array(
+			'domdocument'        => $this->domdocument,
+			'base_url'           => $this->get_base_url(),
+			'expanded_templates' => $this->expanded_templates,
+		);
+		$this->expanded_templates = array();
+		if ( 'IVOPETKOV' === $this->dommethod ) {
+			$this->domdocument                     = new HTML5DOMDocument();
+			$this->domdocument->preserveWhiteSpace = true;
+		}
+		$this->parse_html( $srcdoc, true );
+		$this->base_url = null;
+		if ( 0 === $this->domdocument->getElementsByTagName( 'base' )->length ) {
+			$this->base_url = $state['base_url'];
+		}
+		return $state;
+	}
+
+	/**
+	 * Puts back the page after swap_document()
+	 *
+	 * @since 1.4.0
+	 * @param array{domdocument: HTML5DOMDocument|\DOMDocument|\Dom\HTMLDocument, base_url: string|null, expanded_templates: list<\Dom\Element>} $state The state returned by swap_document().
+	 * @return void
+	 */
+	protected function restore_document( $state ): void {
+		$this->domdocument        = $state['domdocument'];
+		$this->base_url           = $state['base_url'];
+		$this->expanded_templates = $state['expanded_templates'];
+	}
+
+	/**
+	 * Capture in the documents of the srcdoc attributes of the iframes
+	 *
+	 * A srcdoc document has the policy of the page: its <script>, <style>, external resources,
+	 * event handlers and style attributes are captured as those of the page, with the same
+	 * page URL. Its event handlers and style attributes are captured also with the option
+	 * use_unsafe-hashes: they stay in place and are allowed by their hashes (see
+	 * Nunil_Manipulate_DOM::manipulate_srcdoc_frames()). The srcdoc documents inside them
+	 * are captured too, up to SRCDOC_MAX_DEPTH levels.
+	 *
+	 * @since 1.4.0
+	 * @param array<Nunil_HTML_Tag> $tags  The captured tags.
+	 * @param int                   $depth The level of the srcdoc documents (0 for those of the page).
+	 * @return void
+	 */
+	public function capture_srcdoc_frames( $tags, $depth = 0 ): void {
+		if ( $depth >= self::SRCDOC_MAX_DEPTH || ! is_object( $this->domdocument ) ) { // @phpstan-ignore function.alreadyNarrowedType
+			return;
+		}
+		$frames = $this->get_srcdoc_frames();
+		if ( empty( $frames ) ) {
+			return;
+		}
+		$started = $this->begin_batch();
+		foreach ( $frames as $iframe ) {
+			$state = $this->swap_document( strval( $iframe->getAttribute( 'srcdoc' ) ) );
+			try {
+				$this->capture_tags( $tags );
+				$this->capture_handlers();
+				$this->capture_inline_style();
+				$this->capture_srcdoc_frames( $tags, $depth + 1 );
+			} finally {
+				$this->restore_document( $state );
+			}
+		}
+		if ( $started ) {
+			$this->end_batch();
 		}
 	}
 
@@ -296,7 +415,7 @@ class Nunil_Capture {
 	 * @since 1.4.0
 	 * @return void
 	 */
-	private function expand_templates(): void {
+	protected function expand_templates(): void {
 		if ( ! $this->domdocument instanceof \Dom\HTMLDocument ) {
 			return;
 		}
@@ -434,8 +553,8 @@ class Nunil_Capture {
 			return false;
 		}
 		$this->batch = array(
-			'inline'   => null,
-			'event'    => null,
+			'inline'    => null,
+			'event'     => null,
 			'external'  => null,
 			'ext_pages' => null,
 			'occ'       => array(),

@@ -396,6 +396,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		if ( ! $this->csp_local_whitelist ) {
 			$this->manipulate_inline_scripts();
 			$this->manipulate_external_scripts();
+			$this->manipulate_srcdoc_frames();
 			$this->allow_empty_style();
 		}
 		$this->collapse_templates();
@@ -417,6 +418,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		if ( ! $this->csp_local_whitelist ) {
 			$this->manipulate_inline_scripts();
 			$this->manipulate_external_scripts();
+			$this->manipulate_srcdoc_frames();
 			$this->allow_empty_style();
 		}
 		return $this->csp_local_whitelist;
@@ -1751,21 +1753,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 							continue;
 						}
 						$this->evh_allow_wl_hash( $node, $row['event_attribute'] );
-
-						if ( false !== $decision['cluster'] && is_string( $decision['digest'] ) ) {
-							$hashes         = $decision['hashes'];
-							$lsh_hex_digest = $decision['digest'];
-							$wl_cluster     = $decision['cluster'];
-							$this->queue_cluster_insert(
-								'event' . "\0" . $row['tagname'] . "\0" . $row['tagid'] . "\0" . $row['event_attribute'] . "\0" . $row['script'],
-								function () use ( $row, $hashes, $lsh_hex_digest, $wl_cluster ) {
-									$this->insert_new_event_in_db( $row, $hashes, $lsh_hex_digest, $wl_cluster );
-								},
-								$this->nunil_trainer_event,
-								$lsh_hex_digest,
-								$wl_cluster
-							);
-						}
+						$this->queue_event_insert( $row, $decision );
 					}
 				}
 			}
@@ -1795,26 +1783,231 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 							continue;
 						}
 						$this->ils_allow_wl_hash( $node );
-
-						// Whitelisted by cluster: added to the database like inline scripts and styles (until 1.3.x only learned in the page).
-						if ( false !== $decision['cluster'] && is_string( $decision['digest'] ) ) {
-							$tagname        = $row['tagname'];
-							$content        = $row['script'];
-							$hashes         = $decision['hashes'];
-							$lsh_hex_digest = $decision['digest'];
-							$wl_cluster     = $decision['cluster'];
-							$this->queue_cluster_insert(
-								'inline' . "\0" . $tagname . "\0" . $content,
-								function () use ( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster ) {
-									$this->insert_new_inline_in_db( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster );
-								},
-								$this->nunil_trainer_style,
-								$lsh_hex_digest,
-								$wl_cluster
-							);
-						}
+						$this->queue_style_attribute_insert( $row, $decision );
 					}
 				}
+			}
+		}
+	}
+
+	/**
+	 * Queues the insertion of an event handler whitelisted by cluster
+	 *
+	 * @since 1.4.0
+	 * @param array{tagname: string, tagid: string, event_attribute: string, script: string}                                                                  $row      The event handler.
+	 * @param array{hashes: array{sha256: string, sha384: string, sha512: string, in_use: string}, allowed: bool, cluster: string|false, digest: string|null} $decision The decision.
+	 * @return void
+	 */
+	private function queue_event_insert( $row, $decision ): void {
+		if ( false === $decision['cluster'] || ! is_string( $decision['digest'] ) ) {
+			return;
+		}
+		$hashes         = $decision['hashes'];
+		$lsh_hex_digest = $decision['digest'];
+		$wl_cluster     = $decision['cluster'];
+		$this->queue_cluster_insert(
+			'event' . "\0" . $row['tagname'] . "\0" . $row['tagid'] . "\0" . $row['event_attribute'] . "\0" . $row['script'],
+			function () use ( $row, $hashes, $lsh_hex_digest, $wl_cluster ) {
+				$this->insert_new_event_in_db( $row, $hashes, $lsh_hex_digest, $wl_cluster );
+			},
+			$this->nunil_trainer_event,
+			$lsh_hex_digest,
+			$wl_cluster
+		);
+	}
+
+	/**
+	 * Queues the insertion of a style attribute whitelisted by cluster
+	 *
+	 * Added to the database like inline scripts and styles (until 1.3.x only learned in the page).
+	 *
+	 * @since 1.4.0
+	 * @param array{tagname: string, script: string}                                                                                                          $row      The style attribute.
+	 * @param array{hashes: array{sha256: string, sha384: string, sha512: string, in_use: string}, allowed: bool, cluster: string|false, digest: string|null} $decision The decision.
+	 * @return void
+	 */
+	private function queue_style_attribute_insert( $row, $decision ): void {
+		if ( false === $decision['cluster'] || ! is_string( $decision['digest'] ) ) {
+			return;
+		}
+		$tagname        = $row['tagname'];
+		$content        = $row['script'];
+		$hashes         = $decision['hashes'];
+		$lsh_hex_digest = $decision['digest'];
+		$wl_cluster     = $decision['cluster'];
+		$this->queue_cluster_insert(
+			'inline' . "\0" . $tagname . "\0" . $content,
+			function () use ( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster ) {
+				$this->insert_new_inline_in_db( $tagname, $content, $hashes, $lsh_hex_digest, $wl_cluster );
+			},
+			$this->nunil_trainer_style,
+			$lsh_hex_digest,
+			$wl_cluster
+		);
+	}
+
+	/**
+	 * Processes the documents of the srcdoc attributes of the iframes
+	 *
+	 * A srcdoc document has the policy of the page, but the script and the stylesheet that
+	 * the plugin injects in the page do not reach it (and with the sandbox attribute the
+	 * scripts of the page cannot reach it). Its whitelisted <script> and <style> elements get
+	 * the nonce or their hash, its external resources are processed as those of the page,
+	 * and its whitelisted event handlers and style attributes are left in place and allowed by
+	 * their hashes, with 'unsafe-hashes' in script-src and style-src. The srcdoc attribute is
+	 * written again only if its document changed (nonces, integrity attributes).
+	 *
+	 * The hashes allow also the same attributes in the page: only whitelisted contents.
+	 *
+	 * @since 1.4.0
+	 * @param int $depth The level of the srcdoc documents (0 for those of the page).
+	 * @return void
+	 */
+	private function manipulate_srcdoc_frames( $depth = 0 ): void {
+		if ( $depth >= self::SRCDOC_MAX_DEPTH ) {
+			return;
+		}
+		$options = \NUNIL\includes\No_Unsafe_Inline::request_options();
+		$scripts = 1 === $options['script-src_enabled'];
+		$styles  = 1 === $options['style-src_enabled'];
+		foreach ( $this->get_srcdoc_frames() as $iframe ) {
+			$source = strval( $iframe->getAttribute( 'srcdoc' ) );
+			$state  = $this->swap_document( $source );
+			try {
+				$before = $this->srcdoc_signature();
+				if ( $scripts ) {
+					$list = $this->get_inline_scripts();
+					if ( $list && 0 < $list->length ) {
+						$this->allow_inline( $list, 'script' );
+					}
+					$this->srcdoc_allow_attributes( 'script-src' );
+				}
+				if ( $styles ) {
+					$list = $this->get_internal_css();
+					if ( $list && 0 < $list->length ) {
+						$this->allow_inline( $list, 'style' );
+					}
+					$this->srcdoc_allow_attributes( 'style-src' );
+				}
+				$this->manipulate_external_scripts();
+				$this->manipulate_srcdoc_frames( $depth + 1 );
+				$html = $this->srcdoc_signature() !== $before ? $this->srcdoc_html() : null;
+			} finally {
+				$this->restore_document( $state );
+			}
+			if ( null !== $html ) {
+				$iframe->setAttribute( 'srcdoc', self::srcdoc_output( $html ) );
+			}
+		}
+	}
+
+	/**
+	 * The elements and attributes of the current srcdoc document
+	 *
+	 * The manipulation changes only attributes. The HTML written by the parsers is not used
+	 * to find the changes: HTML5DOMDocument changes the document while it writes it.
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	private function srcdoc_signature() {
+		$signature = '';
+		foreach ( $this->domdocument->getElementsByTagName( '*' ) as $element ) {
+			$signature .= "\0<" . $element->nodeName;
+			foreach ( $element->attributes as $attribute ) {
+				$signature .= "\0" . $attribute->nodeName . '=' . $attribute->value;
+			}
+		}
+		return $signature;
+	}
+
+	/**
+	 * The HTML of the current srcdoc document
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	private function srcdoc_html() {
+		$this->collapse_templates();
+		$html = $this->domdocument->saveHTML();
+		return is_string( $html ) ? $html : '';
+	}
+
+	/**
+	 * The value written in a srcdoc attribute
+	 *
+	 * HTML5DOMDocument adds an empty <html> element at the end of a document without it.
+	 *
+	 * @since 1.4.0
+	 * @param string $html The HTML of the manipulated document.
+	 * @return string
+	 */
+	private static function srcdoc_output( $html ) {
+		return trim( (string) preg_replace( '#<html></html>\s*$#i', '', trim( $html ) ) );
+	}
+
+	/**
+	 * Allows by hash the whitelisted event handlers or style attributes of a srcdoc document
+	 *
+	 * The attributes stay in place: the hash of each whitelisted one goes in the directive,
+	 * with 'unsafe-hashes'. In nonce mode the hashes are SHA-256.
+	 *
+	 * @since 1.4.0
+	 * @param string $directive script-src for the event handlers, style-src for the style attributes.
+	 * @return void
+	 */
+	private function srcdoc_allow_attributes( $directive ): void {
+		$nodelist = 'script-src' === $directive ? $this->get_nodes_w_events() : $this->get_nodes_w_inline_style();
+		if ( ! $nodelist ) {
+			return;
+		}
+		foreach ( $nodelist as $node ) {
+			if ( ! $node instanceof \DOMElement && ! $node instanceof \Dom\Element ) {
+				continue;
+			}
+			if ( 'script-src' === $directive ) {
+				foreach ( $this->get_event_handlers_in_node( $node ) as $row ) {
+					$decision = $this->decide( $row['script'], $row['tagname'], $row['event_attribute'], true );
+					if ( $decision['allowed'] ) {
+						$this->allow_attribute_hash( $directive, $row['script'] );
+						$this->queue_event_insert( $row, $decision );
+					}
+				}
+			} else {
+				$row = $this->get_inline_style_in_node( $node );
+				if ( false === $row ) {
+					continue;
+				}
+				$decision = $this->decide( $row['script'], $row['tagname'], null, false );
+				if ( $decision['allowed'] ) {
+					$this->allow_attribute_hash( $directive, $row['script'] );
+					$this->queue_style_attribute_insert( $row, $decision );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Adds to a directive the hash of an attribute and 'unsafe-hashes'
+	 *
+	 * @since 1.4.0
+	 * @param string $directive The directive.
+	 * @param string $value     The value of the attribute.
+	 * @return void
+	 */
+	private function allow_attribute_hash( $directive, $value ): void {
+		$algo = in_array( $this->inline_scripts_mode, array( 'sha256', 'sha384', 'sha512' ), true ) ? $this->inline_scripts_mode : 'sha256';
+		$hash = self::calculate_hash( $algo, $value, true );
+		if ( false === $hash ) {
+			return;
+		}
+		foreach ( array( 'unsafe-hashes', $algo . '-' . $hash ) as $source ) {
+			$local = array(
+				'directive' => $directive,
+				'source'    => $source,
+			);
+			if ( ! in_array( $local, $this->csp_local_whitelist, true ) ) {
+				$this->csp_local_whitelist[] = $local;
 			}
 		}
 	}

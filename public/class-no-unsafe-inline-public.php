@@ -218,6 +218,7 @@ class No_Unsafe_Inline_Public {
 								$capture->capture_handlers();
 								$capture->capture_inline_style();
 						}
+						$capture->capture_srcdoc_frames( $tags );
 					}
 				);
 			} else {
@@ -230,6 +231,7 @@ class No_Unsafe_Inline_Public {
 					$this->capture->capture_handlers();
 					$this->capture->capture_inline_style();
 				}
+				$this->capture->capture_srcdoc_frames( $tags );
 			}
 		}
 
