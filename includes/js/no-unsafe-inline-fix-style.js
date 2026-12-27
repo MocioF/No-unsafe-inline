@@ -582,9 +582,12 @@ function nunilFixStyle(window, nunilScript) {
     nunilNodeFunction.apply(this, arguments);
     nunilApplyDataStyle(arguments[0]);
     nunilCollectStyles(arguments[0]);
+    // Before the insertion: a document fragment is empty after it.
+    var frames = nunilFramesIn(arguments[0]);
     var child = nativeAppendChild.apply(this, arguments);
     nunilRenderStyles(arguments[0]);
     nunilParseArgToStyle("data-style-nunil-ac", this);
+    nunilPrepareFrames(frames);
     return child;
   }
   Element.prototype.appendChild = nunilAppendChild;
@@ -607,9 +610,11 @@ function nunilFixStyle(window, nunilScript) {
     nunilNodeFunction.apply(this, arguments);
     nunilApplyDataStyle(arguments[0]);
     nunilCollectStyles(arguments[0]);
+    var frames = nunilFramesIn(arguments[0]);
     var child = nativeInsertBefore.apply(this, arguments);
     nunilRenderStyles(arguments[0]);
     nunilParseArgToStyle("data-style-nunil-ac", this);
+    nunilPrepareFrames(frames);
     return child;
   }
   Element.prototype.insertBefore = nunilInsertBefore;
@@ -654,9 +659,13 @@ function nunilFixStyle(window, nunilScript) {
         nunilApplyDataStyle(node);
         nunilCollectStyles(node);
       }, this);
+      const frames = nodes.reduce(function(list, node) {
+        return list.concat(nunilFramesIn(node));
+      }, []);
       const result = native.apply(this, args);
       nodes.forEach(nunilRenderStyles);
       nunilParseArgToStyle("data-style-nunil-ac", this);
+      nunilPrepareFrames(frames);
       return result;
     };
   }
@@ -819,6 +828,7 @@ function nunilFixStyle(window, nunilScript) {
     nunilParseArgToStyle("data-style-nunil-iah", this);
     nunilApplyDataStyle(this.parentNode || this);
     nunilApplyHtmlStyles(this.parentNode || this);
+    nunilPrepareFramesIn(this.parentNode || this);
   };
 
 
@@ -877,6 +887,7 @@ function nunilFixStyle(window, nunilScript) {
       native.apply(this, [replaced].concat(Array.prototype.slice.call(arguments, 1)));
       nunilApplyDataStyle(this);
       nunilApplyHtmlStyles(this);
+      nunilPrepareFramesIn(this);
       // setHTMLUnsafe(): the same in the declarative shadow roots of the HTML.
       var roots = [];
       if (declarative) {
@@ -939,6 +950,7 @@ function nunilFixStyle(window, nunilScript) {
       outerHTMLSetter_.call(this, replaced);
       nunilApplyDataStyle(parent);
       nunilApplyHtmlStyles(parent);
+      nunilPrepareFramesIn(parent);
 
       requestAnimationFrame(() => {
         nunilParseArgToStyle("data-style-nunil-ouh", parent);
@@ -1425,8 +1437,11 @@ function nunilFixStyle(window, nunilScript) {
    * are covered. Left: a script that reads the iframe and only then sets its src to a page of
    * the same origin (the window of the initial about:blank is kept by that navigation).
    *
-   * Not covered: frames reached only through window.frames or by name (the WindowProxy cannot
-   * be intercepted), srcdoc, the emulation of 'strict-dynamic' in the iframes.
+   * The iframes are prepared also when they are inserted in the document (by the methods
+   * replaced here, or in the HTML of the page at DOMContentLoaded): a script can reach their
+   * window through window.frames or by name, which cannot be intercepted (since 1.4.0).
+   *
+   * Not covered: srcdoc, the emulation of 'strict-dynamic' in the iframes.
    */
 
   /**
@@ -1471,6 +1486,53 @@ function nunilFixStyle(window, nunilScript) {
         }
       });
     });
+  }
+
+  /**
+   * Prepares the iframes of a node just inserted (the node itself or its descendants).
+   *
+   * Reading contentWindow runs nunilPrepareFrame() (replaced getter below).
+   *
+   * @param {Node} node
+   */
+  function nunilPrepareFramesIn(node) {
+    nunilPrepareFrames(nunilFramesIn(node));
+  }
+
+  /**
+   * The iframes of a node: the node itself or its descendants.
+   *
+   * @param {Node} node
+   * @returns {Element[]}
+   */
+  function nunilFramesIn(node) {
+    if (!node || typeof node.querySelectorAll !== "function") {
+      return [];
+    }
+    return "iframe" === node.localName ? [node] : Array.prototype.slice.call(node.querySelectorAll("iframe"));
+  }
+
+  /**
+   * Prepares the iframes in the document.
+   *
+   * @param {Element[]} frames
+   */
+  function nunilPrepareFrames(frames) {
+    frames.forEach(function(iframe) {
+      if (iframe.isConnected) {
+        void iframe.contentWindow;
+      }
+    });
+  }
+
+  if ("loading" === document.readyState) {
+    document.addEventListener("DOMContentLoaded", function() {
+      nunilPrepareFramesIn(document);
+    });
+  } else {
+    setTimeout(function() {
+      nunilPrepareFramesIn(document);
+    }, 0);
   }
 
   [["contentWindow", function(value) {

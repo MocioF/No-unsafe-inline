@@ -667,6 +667,34 @@ async function frameDocuments(browser, base, name) {
 			return { installed: true === w.nunilFixStyleInstalled, color: w.getComputedStyle(p).color };
 		});
 		check(label.replace('written with document.write()', 'filled with the DOM') + '<style> added with appendChild() applied' + (hash ? ' (CSSOM)' : ' (nonce)'), dom.installed && 'rgb(4, 5, 6)' === dom.color, JSON.stringify(dom));
+		// Empty iframes reached only through window.frames or by name (since 1.4.0): inserted with
+		// appendChild() and with innerHTML, never read through contentWindow or contentDocument.
+		const named = await page.evaluate(() => {
+			const results = {};
+			const fill = (w, key) => {
+				const doc = w.document;
+				const p = doc.createElement('p');
+				p.id = 'p';
+				doc.body.appendChild(p);
+				const style = doc.createElement('style');
+				style.textContent = '#p { color: rgb(7, 8, 9); }';
+				doc.head.appendChild(style);
+				results[key] = { installed: true === w.nunilFixStyleInstalled, color: w.getComputedStyle(p).color };
+			};
+			const iframe = document.createElement('iframe');
+			iframe.name = 'nunilNamedFrame';
+			document.body.appendChild(iframe);
+			fill(window.nunilNamedFrame, 'appendChild');
+			const box = document.createElement('div');
+			document.body.appendChild(box);
+			box.innerHTML = '<iframe name="nunilHtmlFrame"></iframe>';
+			fill(window.frames[window.frames.length - 1], 'innerHTML');
+			return results;
+		});
+		['appendChild', 'innerHTML'].forEach((key) => {
+			const r = named[key] || {};
+			check(label.replace('written with document.write()', 'inserted with ' + key + '() and reached through window.frames') + '<style> applied', true === r.installed && 'rgb(7, 8, 9)' === r.color, JSON.stringify(r));
+		});
 		if (!hash && !writeNonce) {
 			// An iframe that loads a page is left alone, even if read before the page is loaded.
 			const plain = await page.evaluate(async () => {
@@ -679,6 +707,18 @@ async function frameDocuments(browser, base, name) {
 				return { early: early === iframe.contentWindow, installed: undefined !== iframe.contentWindow.nunilFixStyleInstalled };
 			});
 			check(label + 'an iframe that loads a page is not touched', !plain.installed, JSON.stringify(plain));
+			// An empty iframe inserted first and then given the src of a page of the site: the
+			// window of the initial about:blank document is reused by the page (since 1.4.0).
+			const later = await page.evaluate(async () => {
+				const iframe = document.createElement('iframe');
+				document.body.appendChild(iframe);
+				const loaded = new Promise((resolve) => { iframe.onload = resolve; });
+				iframe.src = '/static/plain.html';
+				await loaded;
+				const w = iframe.contentWindow;
+				return { installed: undefined !== w.nunilFixStyleInstalled, appendChild: w.Element.prototype.appendChild === w.Node.prototype.appendChild };
+			});
+			check(label + 'an empty iframe inserted and then given the src of a page is not touched', !later.installed, JSON.stringify(later));
 		}
 		check(label + 'no errors', 0 === errors.length, JSON.stringify(errors));
 		await page.close();
