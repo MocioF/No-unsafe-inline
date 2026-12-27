@@ -208,16 +208,14 @@ class No_Unsafe_Inline_Public {
 				global $nunil_fibers;
 				$capture        = $this->capture;
 				$nunil_fibers[] = new \Fiber(
-					function () use ( $capture, $options ) {
+					function () use ( $capture ) {
 						$capture_tags = new \NUNIL\Nunil_Captured_Tags();
 						$tags         = $capture_tags->get_captured_tags();
 
 						$capture->capture_tags( $tags );
 
-						if ( 0 === $options['use_unsafe-hashes'] ) {
-								$capture->capture_handlers();
-								$capture->capture_inline_style();
-						}
+						$capture->capture_handlers();
+						$capture->capture_inline_style();
 						$capture->capture_srcdoc_frames( $tags );
 					}
 				);
@@ -227,10 +225,8 @@ class No_Unsafe_Inline_Public {
 
 				$this->capture->capture_tags( $tags );
 
-				if ( 0 === $options['use_unsafe-hashes'] ) {
-					$this->capture->capture_handlers();
-					$this->capture->capture_inline_style();
-				}
+				$this->capture->capture_handlers();
+				$this->capture->capture_inline_style();
 				$this->capture->capture_srcdoc_frames( $tags );
 			}
 		}

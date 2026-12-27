@@ -881,13 +881,13 @@ class No_Unsafe_Inline_Admin {
 		add_settings_field(
 			'use_unsafe-hashes',
 			// translators: %s is unsafe-hashes link to w3.org site.
-			sprintf( esc_html__( 'Use \'%s\' for JS event handlers attributes of HTML elements. (Say NO)', 'no-unsafe-inline' ), '<a href="https://www.w3.org/TR/CSP3/#unsafe-hashes-usage" target="_blank" rel="noopener noreferrer">unsafe-hashes</a>' ),
+			sprintf( esc_html__( 'Leave the event handler and style attributes in place and allow them by hash (\'%s\')', 'no-unsafe-inline' ), '<a href="https://www.w3.org/TR/CSP3/#unsafe-hashes-usage" target="_blank" rel="noopener noreferrer">unsafe-hashes</a>' ),
 			array( $this, 'print_toggle_option' ),
 			'no-unsafe-inline-options',
 			'no-unsafe-inline_misc',
 			array(
 				'option_name' => 'use_unsafe-hashes',
-				'label'       => __( 'The \'unsafe-hashes\' Content Security Policy (CSP) keyword allows the execution of inline scripts within a JavaScript event handler attribute of a HTML element. This is not safe and this plugin can handle event handlers HTML attributes without \'unsafe-hashes\'.', 'no-unsafe-inline' ),
+				'label'       => __( 'Disabled (recommended): the whitelisted event handler and style attributes are moved to a script and a stylesheet injected in the page. Enabled: they stay in place and their hashes go in the policy, with \'unsafe-hashes\'. Enable it only if a theme or a plugin does not work with the moved attributes.', 'no-unsafe-inline' ),
 			)
 		);
 

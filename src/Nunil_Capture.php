@@ -175,14 +175,42 @@ class Nunil_Capture {
 	 * elements with document.querySelectorAll() and apply rules of the document. The content
 	 * of a template is not in the document until a script clones it, and the elements of a
 	 * shadow root (<template shadowrootmode>) are found neither by querySelectorAll() nor by
-	 * the rules of the document: moved, the attributes were lost. Left in place, the policy
-	 * blocks them and reports the violation. Until 1.3.x Masterminds and HTML5DOMDocument
+	 * the rules of the document: moved, the attributes were lost. They are left in place and
+	 * allowed by hash, with 'unsafe-hashes' (NODES_IN_TEMPLATES). Until 1.3.x Masterminds and HTML5DOMDocument
 	 * moved them, Dom\HTMLDocument did not see them.
 	 *
 	 * @since 1.4.0
 	 * @var string
 	 */
 	const NOT_IN_TEMPLATE = "[not(ancestor::*[local-name()='template'])]";
+
+	/**
+	 * Elements with event handler or style attributes: those outside the <template> elements
+	 *
+	 * Moved to the injected script and stylesheet (use_unsafe-hashes disabled).
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const NODES_OUTSIDE_TEMPLATES = 'outside';
+
+	/**
+	 * Elements with event handler or style attributes: those inside the <template> elements
+	 *
+	 * Allowed by hash: the injected script and stylesheet do not reach them.
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const NODES_IN_TEMPLATES = 'inside';
+
+	/**
+	 * Elements with event handler or style attributes: all (capture, use_unsafe-hashes, srcdoc)
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const NODES_ALL = 'all';
 
 	/**
 	 * Levels of srcdoc documents processed (iframes with srcdoc inside a srcdoc document)
@@ -741,7 +769,8 @@ class Nunil_Capture {
 	 */
 	public function get_event_handlers_in_page( $nodelist = null ) {
 		if ( ! isset( $nodelist ) ) {
-			$nodelist = $this->get_nodes_w_events();
+			// Also inside the templates: allowed by hash (since 1.4.0).
+			$nodelist = $this->get_nodes_w_events( self::NODES_ALL );
 		}
 		$all_rows = array();
 		if ( $nodelist ) {
@@ -765,7 +794,8 @@ class Nunil_Capture {
 	 */
 	public function get_inline_style_in_page( $nodelist = null ) {
 		if ( ! isset( $nodelist ) ) {
-			$nodelist = $this->get_nodes_w_inline_style();
+			// Also inside the templates: allowed by hash (since 1.4.0).
+			$nodelist = $this->get_nodes_w_inline_style( self::NODES_ALL );
 		}
 		$all_rows = array();
 		if ( $nodelist ) {
@@ -924,18 +954,20 @@ class Nunil_Capture {
 	 * Get nodes with event attributes
 	 *
 	 * @since  1.0.0
+	 * @since  1.4.0 Argument $templates.
 	 * @access public
+	 * @param string $templates NODES_OUTSIDE_TEMPLATES, NODES_IN_TEMPLATES or NODES_ALL.
 	 * @return \DOMNodeList<\DOMNameSpaceNode|\DOMNode>|\Dom\NodeList<\Dom\Node>|false A DOMNodeList
 	 */
-	public function get_nodes_w_events() {
+	public function get_nodes_w_events( $templates = self::NODES_OUTSIDE_TEMPLATES ) {
 		/*
 		 * Elements with an attribute whose name starts with on: get_event_handlers_in_node()
 		 * keeps only the event attributes. A query with one condition for each event
 		 * attribute took ~10 ms on a page of 1 300 elements (and grows with the list), this
 		 * one ~0.5 ms. * matches the elements of every namespace (also SVG and MathML).
-		 * Not inside a <template>: see NOT_IN_TEMPLATE.
+		 * $templates: see NODES_OUTSIDE_TEMPLATES, NODES_IN_TEMPLATES and NODES_ALL.
 		 */
-		$x_path_query = "//*[@*[starts-with(name(), 'on')]]" . self::NOT_IN_TEMPLATE;
+		$x_path_query = "//*[@*[starts-with(name(), 'on')]]" . self::template_condition( $templates );
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
 			$x = new \Dom\XPath( $this->domdocument );
 		} else {
@@ -950,19 +982,21 @@ class Nunil_Capture {
 	 * Get nodes with style attributes
 	 *
 	 * @since  1.0.0
+	 * @since  1.4.0 Argument $templates.
 	 * @access public
+	 * @param string $templates NODES_OUTSIDE_TEMPLATES, NODES_IN_TEMPLATES or NODES_ALL.
 	 * @return \DOMNodeList<\DOMNameSpaceNode|\DOMNode>|\Dom\NodeList<\Dom\Node>|false A DOMNodeList
 	 */
-	public function get_nodes_w_inline_style() {
+	public function get_nodes_w_inline_style( $templates = self::NODES_OUTSIDE_TEMPLATES ) {
 		/*
 		 * * matches the elements of every namespace: with Dom\HTMLDocument also SVG and
 		 * MathML elements (e.g. <svg style="fill: none"> in the icons of the WordPress
 		 * administration), as with the other parsers. Until 1.3.x the query was
 		 * xhtml:*[@style] with Dom\HTMLDocument: those style attributes were neither captured
 		 * nor moved, and the policy blocked them.
-		 * Not inside a <template>: see NOT_IN_TEMPLATE.
+		 * $templates: see NODES_OUTSIDE_TEMPLATES, NODES_IN_TEMPLATES and NODES_ALL.
 		 */
-		$x_path_query = '//*[@style]' . self::NOT_IN_TEMPLATE;
+		$x_path_query = '//*[@style]' . self::template_condition( $templates );
 		if ( $this->domdocument instanceof \Dom\HTMLDocument ) {
 			$x = new \Dom\XPath( $this->domdocument );
 		} else {
@@ -972,6 +1006,24 @@ class Nunil_Capture {
 		$nodelist = $x->query( $x_path_query );
 
 		return $nodelist;
+	}
+
+	/**
+	 * XPath condition on the <template> ancestors
+	 *
+	 * @since 1.4.0
+	 * @param string $templates NODES_OUTSIDE_TEMPLATES, NODES_IN_TEMPLATES or NODES_ALL.
+	 * @return string
+	 */
+	private static function template_condition( $templates ) {
+		switch ( $templates ) {
+			case self::NODES_ALL:
+				return '';
+			case self::NODES_IN_TEMPLATES:
+				return "[ancestor::*[local-name()='template']]";
+			default:
+				return self::NOT_IN_TEMPLATE;
+		}
 	}
 
 	/**

@@ -370,14 +370,12 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			}
 		}
 
-		// Create classifier for event_handlers $event_handlers_classifier.
-		if ( 0 === $plugin_options['use_unsafe-hashes'] ) {
-			$this->nunil_trainer_event = new Nunil_Knn_Trainer( 'event' );
-			if ( 1 === $tools['capture_enabled'] ) {
-				$this->event_handlers_classifier = $this->nunil_trainer_event->get_trained( false );
-			} else {
-				$this->event_handlers_classifier = $this->nunil_trainer_event->get_trained();
-			}
+		// Create classifier for event_handlers $event_handlers_classifier (since 1.4.0 also with use_unsafe-hashes: handlers allowed by hash).
+		$this->nunil_trainer_event = new Nunil_Knn_Trainer( 'event' );
+		if ( 1 === $tools['capture_enabled'] ) {
+			$this->event_handlers_classifier = $this->nunil_trainer_event->get_trained( false );
+		} else {
+			$this->event_handlers_classifier = $this->nunil_trainer_event->get_trained();
 		}
 	}
 
@@ -453,12 +451,11 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				// Creates custom inline javascript for eventhandlers.
 				$this->script_clean_unsafe_hashes();
 				$this->inject_inline_script();
+				// The injected script does not reach the content of the templates (since 1.4.0).
+				$this->allow_attributes_by_hash( 'script-src', self::NODES_IN_TEMPLATES );
 			} else {
-				// If explicitly asked: use unsafe-hashes (discouraged).
-				$this->csp_local_whitelist[] = array(
-					'directive' => 'script-src',
-					'source'    => 'unsafe-hashes',
-				);
+				// If explicitly asked: event handlers left in place and allowed by hash (until 1.3.x only 'unsafe-hashes', without hashes).
+				$this->allow_attributes_by_hash( 'script-src', self::NODES_ALL );
 			}
 		}
 
@@ -478,12 +475,11 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				// Creates custom internal css for inline styles.
 				$this->style_clean_unsafe_hashes();
 				$this->inject_inline_style();
+				// The injected stylesheet and script do not reach the content of the templates (since 1.4.0).
+				$this->allow_attributes_by_hash( 'style-src', self::NODES_IN_TEMPLATES );
 			} else {
-				// If explicitly asked: use unsafe-hashes (discouraged).
-				$this->csp_local_whitelist[] = array(
-					'directive' => 'style-src',
-					'source'    => 'unsafe-hashes',
-				);
+				// If explicitly asked: style attributes left in place and allowed by hash (until 1.3.x only 'unsafe-hashes', without hashes).
+				$this->allow_attributes_by_hash( 'style-src', self::NODES_ALL );
 			}
 		}
 	}
@@ -1880,14 +1876,14 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 					if ( $list && 0 < $list->length ) {
 						$this->allow_inline( $list, 'script' );
 					}
-					$this->srcdoc_allow_attributes( 'script-src' );
+					$this->allow_attributes_by_hash( 'script-src', self::NODES_ALL );
 				}
 				if ( $styles ) {
 					$list = $this->get_internal_css();
 					if ( $list && 0 < $list->length ) {
 						$this->allow_inline( $list, 'style' );
 					}
-					$this->srcdoc_allow_attributes( 'style-src' );
+					$this->allow_attributes_by_hash( 'style-src', self::NODES_ALL );
 				}
 				$this->manipulate_external_scripts();
 				$this->manipulate_srcdoc_frames( $depth + 1 );
@@ -1947,17 +1943,20 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	}
 
 	/**
-	 * Allows by hash the whitelisted event handlers or style attributes of a srcdoc document
+	 * Allows by hash the whitelisted event handlers or style attributes
 	 *
 	 * The attributes stay in place: the hash of each whitelisted one goes in the directive,
-	 * with 'unsafe-hashes'. In nonce mode the hashes are SHA-256.
+	 * with 'unsafe-hashes'. In nonce mode the hashes are SHA-256. Used where the injected
+	 * script and stylesheet do not reach (content of the templates, srcdoc documents) and,
+	 * for the whole page, with the option use_unsafe-hashes.
 	 *
 	 * @since 1.4.0
 	 * @param string $directive script-src for the event handlers, style-src for the style attributes.
+	 * @param string $templates NODES_IN_TEMPLATES or NODES_ALL.
 	 * @return void
 	 */
-	private function srcdoc_allow_attributes( $directive ): void {
-		$nodelist = 'script-src' === $directive ? $this->get_nodes_w_events() : $this->get_nodes_w_inline_style();
+	private function allow_attributes_by_hash( $directive, $templates ): void {
+		$nodelist = 'script-src' === $directive ? $this->get_nodes_w_events( $templates ) : $this->get_nodes_w_inline_style( $templates );
 		if ( ! $nodelist ) {
 			return;
 		}
