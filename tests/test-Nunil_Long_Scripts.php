@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 /**
- * Inline scripts and event handlers longer than 65535 bytes (DB version 1.2, plugin 1.4.0).
+ * Inline scripts and event handlers longer than 65535 bytes (DB version 1.1, plugin 1.4.0).
  *
  * As a TEXT the script column could not hold them: wpdb refused the row without an error and
  * the script could never be whitelisted (for example some inline scripts of the block editor,
@@ -57,7 +57,7 @@ final class Nunil_Long_ScriptsTest extends \WP_UnitTestCase {
 		global $wpdb;
 		remove_all_filters( 'nunil_output_csp_headers_header_csp' );
 		if ( $this->schema_changed ) {
-			update_option( 'no-unsafe-inline_db_version', '1.1' );
+			update_option( 'no-unsafe-inline_db_version', '1.0' );
 			delete_option( 'no-unsafe-inline_db_upgrading' );
 			DB::maybe_upgrade_db();
 			foreach ( array( 'inline_scripts', 'event_handlers', 'occurences', 'logs' ) as $table ) {
@@ -110,7 +110,7 @@ final class Nunil_Long_ScriptsTest extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Changes the script columns back to TEXT, as in DB version 1.1.
+	 * Changes the script columns back to TEXT, as in DB version 1.0 (plugin 1.3.x).
 	 *
 	 * @return void
 	 */
@@ -119,7 +119,7 @@ final class Nunil_Long_ScriptsTest extends \WP_UnitTestCase {
 		$this->schema_changed = true;
 		$wpdb->query( 'ALTER TABLE ' . $wpdb->prefix . 'nunil_inline_scripts MODIFY script TEXT NOT NULL' );
 		$wpdb->query( 'ALTER TABLE ' . $wpdb->prefix . 'nunil_event_handlers MODIFY script TEXT NOT NULL' );
-		update_option( 'no-unsafe-inline_db_version', '1.1' );
+		update_option( 'no-unsafe-inline_db_version', '1.0' );
 		self::forget_wpdb_metadata();
 	}
 
@@ -213,7 +213,7 @@ final class Nunil_Long_ScriptsTest extends \WP_UnitTestCase {
 		$this->assertSame( 1, $this->count_rows( 'occurences', "dbtable = 'event_handlers'" ) );
 	}
 
-	public function test_upgrade_from_db_version_1_1(): void {
+	public function test_upgrade_of_the_script_columns(): void {
 		global $wpdb;
 		$this->downgrade_schema();
 		$problems = DB::check_schema();

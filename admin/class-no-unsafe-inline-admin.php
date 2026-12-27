@@ -1220,6 +1220,12 @@ class No_Unsafe_Inline_Admin {
 			array( $this, 'sanitize_base_rule' )
 		);
 
+		register_setting(
+			'no-unsafe-inline_base_rule_group',
+			\NUNIL\includes\No_Unsafe_Inline::ADMIN_BASE_RULE_OPTION,
+			array( $this, 'sanitize_base_rule_admin' )
+		);
+
 		add_settings_section(
 			'no-unsafe-inline-base-rule-section',
 			esc_html__( 'Base CSP rules', 'no-unsafe-inline' ),
@@ -1731,27 +1737,56 @@ class No_Unsafe_Inline_Admin {
 	 * @return array<string>
 	 */
 	public function sanitize_base_rule( $input ) {
+		return $this->sanitize_rules( $input, 'no-unsafe-inline-base-rule', '' );
+	}
+
+	/**
+	 * Sanitize the base CSP rules of the admin area
+	 *
+	 * Sources added to the base rules only in the admin area (is_admin()), as 'unsafe-eval'
+	 * for wp.template or the hosts of the previews of the block editor.
+	 *
+	 * @since 1.4.0
+	 * @param array<string> $input Contains the settings.
+	 * @return array<string>
+	 */
+	public function sanitize_base_rule_admin( $input ) {
+		return $this->sanitize_rules( $input, \NUNIL\includes\No_Unsafe_Inline::ADMIN_BASE_RULE_OPTION, '-admin' );
+	}
+
+	/**
+	 * Sanitize an option of base CSP rules
+	 *
+	 * @since 1.4.0
+	 * @param array<string>|mixed $input       Contains the settings.
+	 * @param string              $option_name The option.
+	 * @param string              $suffix      Suffix of the ids of the messages ('' or '-admin').
+	 * @return array<string>
+	 */
+	private function sanitize_rules( $input, $option_name, $suffix ) {
+		$input       = is_array( $input ) ? $input : array();
 		$new_input   = array();
-		$options     = get_option( 'no-unsafe-inline-base-rule' );
+		$options     = get_option( $option_name );
 		$dropped     = array();
 		$ineffective = array();
+		$where       = '' === $suffix ? '' : ' (' . __( 'admin area', 'no-unsafe-inline' ) . ')';
 		foreach ( $this->managed_directives as $directive ) {
 			$setting_name = $directive . '_base_rule';
 			if ( isset( $input[ $setting_name ] ) ) {
 				$removed                    = array();
-				$new_input[ $setting_name ] = Utils::sanitize_source_list( $input[ $setting_name ], $removed );
+				$new_input[ $setting_name ] = Utils::sanitize_source_list( Utils::safe_strval( $input[ $setting_name ] ), $removed );
 				foreach ( $removed as $source ) {
-					$dropped[] = $directive . ': ' . $source;
+					$dropped[] = $directive . $where . ': ' . $source;
 				}
 				foreach ( Utils::ineffective_sources( $directive, $new_input[ $setting_name ] ) as $source ) {
-					$ineffective[] = $directive . ': ' . $source;
+					$ineffective[] = $directive . $where . ': ' . $source;
 				}
 			}
 		}
 		if ( ! empty( $dropped ) ) {
 			self::settings_message(
 				'no-unsafe-inline-base-rule',
-				'nunil-base-rule-sources',
+				'nunil-base-rule-sources' . $suffix,
 				sprintf(
 					// translators: %s is a list of sources.
 					esc_html__( 'Sources removed from the base rules (only visible ASCII characters, without ; and ,: hosts with letters that are not ASCII go in punycode): %s', 'no-unsafe-inline' ),
@@ -1763,7 +1798,7 @@ class No_Unsafe_Inline_Admin {
 		if ( ! empty( $ineffective ) ) {
 			self::settings_message(
 				'no-unsafe-inline-base-rule',
-				'nunil-base-rule-ineffective',
+				'nunil-base-rule-ineffective' . $suffix,
 				sprintf(
 					// translators: %s is a list of sources.
 					esc_html__( 'These sources have no effect in their directive (nonces, hashes, \'unsafe-inline\', \'unsafe-hashes\' and \'report-sample\' act only in script-src, style-src and default-src; \'unsafe-eval\', \'wasm-unsafe-eval\' and \'strict-dynamic\' only in script-src and default-src; \'none\' is ignored with other sources): %s', 'no-unsafe-inline' ),
@@ -2616,6 +2651,8 @@ class No_Unsafe_Inline_Admin {
 		print esc_html__( 'Input here the base sources allowed for each CSP -src directive and rules for document and navigation directives.', 'no-unsafe-inline' );
 		echo '<br />';
 		print esc_html__( 'You can populate some of these fields by ticking the checkboxes in the table at the bottom of the page.', 'no-unsafe-inline' );
+		echo '<br />';
+		print esc_html__( 'The second field of each directive holds the sources added only in the admin area (for example \'unsafe-eval\' for the media library, or the hosts of the previews of the editor): the table ticks there the sources seen only in admin pages.', 'no-unsafe-inline' );
 	}
 
 	/**
@@ -2630,6 +2667,9 @@ class No_Unsafe_Inline_Admin {
 		$label       = $args['label'];
 		$options     = (array) get_option( 'no-unsafe-inline-base-rule' );
 		$value       = isset( $options[ $option_name ] ) ? esc_attr( Utils::safe_strval( $options[ $option_name ] ) ) : '';
+		$admin_name  = \NUNIL\includes\No_Unsafe_Inline::ADMIN_BASE_RULE_OPTION;
+		$admin       = (array) get_option( $admin_name, array() );
+		$admin_value = isset( $admin[ $option_name ] ) ? Utils::safe_strval( $admin[ $option_name ] ) : '';
 
 		printf(
 			'<div class="nunil-base-rule-container">' .
@@ -2639,6 +2679,17 @@ class No_Unsafe_Inline_Admin {
 			esc_html( $option_name ),
 			esc_html( $label ),
 			esc_html( $value )
+		);
+		// Since 1.4.0: sources added only in the admin area.
+		printf(
+			'<div class="nunil-base-rule-container nunil-base-rule-admin-container">' .
+			'<label for="%1$s[%2$s]" class="nunil-base-rule"/>' .
+			'<input type="text" id="%1$s[%2$s]" name="%1$s[%2$s]" class="nunil-base-rule nunil-base-rule-admin" value="%4$s"/>%3$s</label>' .
+			'</div>',
+			esc_attr( $admin_name ),
+			esc_attr( $option_name ),
+			esc_html__( 'Added only in the admin area.', 'no-unsafe-inline' ),
+			esc_attr( $admin_value )
 		);
 	}
 

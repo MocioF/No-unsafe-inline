@@ -145,7 +145,7 @@ class Nunil_Lib_Db {
 		$logs_table             = self::logs_table();
 
 		/*
-		 * Since DB version 1.2 (plugin 1.4.0): the script column of inline_scripts and
+		 * Since DB version 1.1 (plugin 1.4.0): the script column of inline_scripts and
 		 * event_handlers is a LONGTEXT. As a TEXT it held up to 65535 bytes, and longer
 		 * contents (some inline scripts of the block editor, with preloaded data or
 		 * translations) could not be inserted.
@@ -178,6 +178,7 @@ class Nunil_Lib_Db {
 				sha384 CHAR(64) COLLATE ascii_bin,
 				sha512 CHAR(88) COLLATE ascii_bin,
 				whitelist TINYINT(1) NOT NULL DEFAULT '0',
+				pages TINYINT(3) UNSIGNED NOT NULL DEFAULT '0',
 				PRIMARY KEY  (ID),
 				KEY src_attrib_ind (`src_attrib`)
 				) $charset_collate;";
@@ -229,13 +230,14 @@ class Nunil_Lib_Db {
 
 		if ( NO_UNSAFE_INLINE_DB_VERSION !== $db_version ) {
 			/*
-			 * Changes on different DB versions not managed by dbDelta.
+			 * Changes of the data not managed by dbDelta (DB version 1.1).
 			 *
-			 * 1.2: no change of the data (the type of the script columns is changed by
-			 * dbDelta).
-			 * 1.1: hash of the page URL of the occurrences already recorded. It is computed
+			 * Hash of the page URL of the occurrences already recorded. It is computed
 			 * again after the new version is registered, for rows inserted meanwhile by
 			 * requests that still used the previous schema.
+			 * Pages of the external resources (public, admin) from their occurrences,
+			 * which exist only for scripts and stylesheets: the other rows get them when
+			 * they are captured again.
 			 */
 			$problems = self::check_schema( false );
 			if ( array() !== $problems ) {
@@ -250,9 +252,11 @@ class Nunil_Lib_Db {
 				return false;
 			}
 			self::fill_occurences_pageurl_hash();
+			self::fill_external_pages();
 			update_option( 'no-unsafe-inline_db_version', NO_UNSAFE_INLINE_DB_VERSION );
 			self::fill_occurences_pageurl_hash();
-			self::$occ_hash_ready = null;
+			self::$occ_hash_ready  = null;
+			self::$ext_pages_ready = null;
 		}
 		return true;
 	}
@@ -260,9 +264,9 @@ class Nunil_Lib_Db {
 	/**
 	 * Checks that the plugin tables have the structure of the current DB version
 	 *
-	 * Checks that all the tables exist, the changes of DB version 1.1 to the
-	 * occurrences table (pageurl as TEXT, pageurl_hash and its indexes) and the
-	 * script columns as LONGTEXT (DB version 1.2).
+	 * Checks that all the tables exist and the changes of DB version 1.1: occurrences
+	 * table (pageurl as TEXT, pageurl_hash and its indexes), script columns as LONGTEXT,
+	 * pages column of the external resources.
 	 *
 	 * @since 1.4.0
 	 * @param bool $check_rows Also check that no occurrence lacks pageurl_hash.
@@ -306,6 +310,11 @@ class Nunil_Lib_Db {
 				// translators: %1$s is a column name; %2$s is a table name; %3$s is a column type.
 				$problems[] = sprintf( __( 'column %1$s in %2$s is not %3$s', 'no-unsafe-inline' ), 'script', $table, 'LONGTEXT' );
 			}
+		}
+		$external = self::external_scripts_table();
+		if ( isset( $columns[ $external ] ) && ! isset( $columns[ $external ]['pages'] ) ) {
+			// translators: %1$s is a column name; %2$s is a table name.
+			$problems[] = sprintf( __( 'missing column %1$s in %2$s', 'no-unsafe-inline' ), 'pages', $external );
 		}
 		$occurences = self::occurences_table();
 		if ( isset( $columns[ $occurences ] ) ) {
@@ -449,10 +458,134 @@ class Nunil_Lib_Db {
 	public static function get_attrs_for_dir_in_ext( $directive ) {
 		global $wpdb;
 		$sql = $wpdb->prepare(
-			'SELECT src_attrib FROM ' . self::external_scripts_table() . ' WHERE directive = %s',
+			'SELECT ID, src_attrib' . ( self::ext_pages_ready() ? ', pages' : '' ) . ' FROM ' . self::external_scripts_table() . ' WHERE directive = %s',
 			$directive
 		);
 		return $wpdb->get_results( $sql, OBJECT );
+	}
+
+	/**
+	 * Whether the external resources have the pages column (current DB version)
+	 *
+	 * Until the update of the tables (see maybe_upgrade_db()) the column may be missing.
+	 *
+	 * @since 1.4.0
+	 * @var bool|null
+	 */
+	private static $ext_pages_ready = null;
+
+	/**
+	 * Whether the external resources have the pages column
+	 *
+	 * @since 1.4.0
+	 * @return bool
+	 */
+	public static function ext_pages_ready(): bool {
+		if ( null === self::$ext_pages_ready ) {
+			self::$ext_pages_ready = NO_UNSAFE_INLINE_DB_VERSION === get_option( 'no-unsafe-inline_db_version' );
+		}
+		return self::$ext_pages_ready;
+	}
+
+	/**
+	 * The start of the URLs of the admin pages, as the occurrences record them
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	public static function admin_pages_prefix() {
+		return Nunil_Lib_Utils::normalize_page_url( admin_url() );
+	}
+
+	/**
+	 * The kind of a page: public or admin
+	 *
+	 * A page is an admin page if its URL starts with the URL of the admin area, or if it is
+	 * "blob": the documents created by scripts, as the previews of the block editor, that
+	 * the browsers report without the page that created them.
+	 *
+	 * @since 1.4.0
+	 * @param string|null $page_url The page URL; null for the current page.
+	 * @return int Nunil_Base_Src_Rules::PAGES_PUBLIC or PAGES_ADMIN.
+	 */
+	public static function page_kind( $page_url = null ) {
+		$page_url = null === $page_url ? Nunil_Lib_Utils::get_page_url() : $page_url;
+		if ( 'blob' === $page_url || 0 === strpos( Nunil_Lib_Utils::normalize_page_url( $page_url ), self::admin_pages_prefix() ) ) {
+			return Nunil_Base_Src_Rules::PAGES_ADMIN;
+		}
+		return Nunil_Base_Src_Rules::PAGES_PUBLIC;
+	}
+
+	/**
+	 * The pages of the external resources
+	 *
+	 * @since 1.4.0
+	 * @return array<int, int> ID => Nunil_Base_Src_Rules::PAGES_PUBLIC | PAGES_ADMIN.
+	 */
+	public static function get_ext_pages() {
+		global $wpdb;
+		$pages = array();
+		if ( ! self::ext_pages_ready() ) {
+			return $pages;
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( 'SELECT `ID`, `pages` FROM ' . self::external_scripts_table(), ARRAY_A );
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			if ( is_array( $row ) ) {
+				$pages[ Nunil_Lib_Utils::safe_intval( $row['ID'] ?? 0 ) ] = Nunil_Lib_Utils::safe_intval( $row['pages'] ?? 0 );
+			}
+		}
+		return $pages;
+	}
+
+	/**
+	 * Records the kind of page where an external resource was seen
+	 *
+	 * @since 1.4.0
+	 * @param int $id   The ID of the row.
+	 * @param int $kind Nunil_Base_Src_Rules::PAGES_PUBLIC or PAGES_ADMIN.
+	 * @return void
+	 */
+	public static function add_ext_pages( $id, $kind ) {
+		global $wpdb;
+		if ( ! self::ext_pages_ready() ) {
+			return;
+		}
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				'UPDATE ' . self::external_scripts_table() . ' SET `pages` = `pages` | %d WHERE `ID` = %d AND (`pages` & %d) = 0', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$kind,
+				$id,
+				$kind
+			)
+		);
+	}
+
+	/**
+	 * Fills the pages of the external resources from their occurrences
+	 *
+	 * The occurrences exist only for scripts and stylesheets (since 1.1.3).
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	private static function fill_external_pages(): void {
+		global $wpdb;
+		$admin = "(o.`pageurl` LIKE %s OR o.`pageurl` = 'blob')";
+		$like  = $wpdb->esc_like( self::admin_pages_prefix() ) . '%';
+		foreach ( array(
+			Nunil_Base_Src_Rules::PAGES_ADMIN  => $admin,
+			Nunil_Base_Src_Rules::PAGES_PUBLIC => 'NOT ' . $admin,
+		) as $kind => $condition ) {
+			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					'UPDATE ' . self::external_scripts_table() . ' e SET e.`pages` = e.`pages` | %d WHERE EXISTS (SELECT 1 FROM ' . self::occurences_table() . " o WHERE o.`dbtable` = 'external_scripts' AND o.`itemid` = e.`ID` AND o.`pageurl` IS NOT NULL AND " . $condition . ')',
+					$kind,
+					$like
+				)
+			);
+		}
 	}
 
 	/**
@@ -2610,6 +2743,7 @@ class Nunil_Lib_Db {
 				sha384 CHAR(64) COLLATE ascii_bin,
 				sha512 CHAR(88) COLLATE ascii_bin,
 				whitelist TINYINT(1) NOT NULL DEFAULT '0',
+				pages TINYINT(3) UNSIGNED NOT NULL DEFAULT '0',
 				PRIMARY KEY  (ID),
 				KEY src_attrib_ind (`src_attrib`)
 				) $charset_collate;";

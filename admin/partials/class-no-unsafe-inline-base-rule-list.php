@@ -43,7 +43,7 @@ class No_Unsafe_Inline_Base_Rule_List extends \WP_List_Table {
 	 *
 	 * @since @1.0.0
 	 *
-	 * @return array<array{ID: int, directive: string, source: string}>
+	 * @return array<array{ID: int, directive: string, source: string, pages: int}>
 	 */
 	public static function get_sources() {
 		$basesrc = new \NUNIL\Nunil_Base_Src_Rules();
@@ -56,32 +56,61 @@ class No_Unsafe_Inline_Base_Rule_List extends \WP_List_Table {
 	 * Process any column for which no special method is defined.
 	 *
 	 * @since 1.0.0
-	 * @param array<string> $item Data in row.
-	 * @param string        $column_name Column name.
+	 * @param array<string, mixed> $item Data in row.
+	 * @param string               $column_name Column name.
 	 * @return string|void
 	 */
 	public function column_default( $item, $column_name ) {
 		switch ( $column_name ) {
 			case 'nunil-ext-directive':
-				return esc_html( $item['directive'] );
+				return esc_html( \NUNIL\Nunil_Lib_Utils::safe_strval( $item['directive'] ) );
 			case 'nunil-ext-source':
-				return esc_html( $item['source'] );
+				return esc_html( \NUNIL\Nunil_Lib_Utils::safe_strval( $item['source'] ) );
+			case 'nunil-ext-pages':
+				return esc_html( self::pages_label( \NUNIL\Nunil_Lib_Utils::safe_intval( $item['pages'] ?? 0 ) ) );
 			default:
 				return esc_html( print_r( $item, true ) ); // Show the whole array for troubleshooting purposes.
 		}
 	}
 
 	/**
+	 * Where a source was seen
+	 *
+	 * @since 1.4.0
+	 * @param int $pages Nunil_Base_Src_Rules::PAGES_PUBLIC | PAGES_ADMIN, 0 if unknown.
+	 * @return string
+	 */
+	public static function pages_label( $pages ) {
+		$public = 0 !== ( $pages & \NUNIL\Nunil_Base_Src_Rules::PAGES_PUBLIC );
+		$admin  = 0 !== ( $pages & \NUNIL\Nunil_Base_Src_Rules::PAGES_ADMIN );
+		if ( $public && $admin ) {
+			return __( 'public and admin', 'no-unsafe-inline' );
+		}
+		if ( $admin ) {
+			return __( 'admin', 'no-unsafe-inline' );
+		}
+		if ( $public ) {
+			return __( 'public', 'no-unsafe-inline' );
+		}
+		return __( 'not recorded', 'no-unsafe-inline' );
+	}
+
+	/**
 	 * Render the bulk edit checkbox
 	 *
-	 * @param array<string> $item Query row.
+	 * The attribute data-nunil-rules tells which field of the directive the source goes in when ticked:
+	 * the admin base rules for a source seen only in admin pages, the base rules otherwise.
+	 *
+	 * @param array<string, mixed> $item Query row.
 	 *
 	 * @return string
 	 */
 	public function column_cb( $item ) {
+		$pages = \NUNIL\Nunil_Lib_Utils::safe_intval( $item['pages'] ?? 0 );
 		return sprintf(
-			'<input type="checkbox" name="bulk-select[]" value="%s" />',
-			$item['ID']
+			'<input type="checkbox" name="bulk-select[]" value="%s" data-nunil-rules="%s" />',
+			esc_attr( \NUNIL\Nunil_Lib_Utils::safe_strval( $item['ID'] ) ),
+			\NUNIL\Nunil_Base_Src_Rules::PAGES_ADMIN === $pages ? 'admin' : 'base'
 		);
 	}
 
@@ -95,6 +124,7 @@ class No_Unsafe_Inline_Base_Rule_List extends \WP_List_Table {
 			'cb'                  => '<input type="checkbox" />',
 			'nunil-ext-directive' => __( 'directive', 'no-unsafe-inline' ),
 			'nunil-ext-source'    => __( 'source', 'no-unsafe-inline' ),
+			'nunil-ext-pages'     => __( 'seen in pages', 'no-unsafe-inline' ),
 		);
 
 		return $columns;

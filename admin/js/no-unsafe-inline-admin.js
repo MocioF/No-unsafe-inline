@@ -872,9 +872,11 @@ jQuery(document).ready(function ($) {
   mytab = getUrlParameter("tab");
   tb = $("table.nunil-ext-sources tbody");
   if ("no-unsafe-inline" === mypage && "base-rule" === mytab) {
-    // The text field of the base rules of a directive (only enabled directives have one).
-    function baseRuleField(directive) {
-      return $(document.getElementById("no-unsafe-inline-base-rule[" + directive + "_base_rule]"));
+    // The text field of the base rules of a directive (only enabled directives have one):
+    // "admin" for the sources added only in the admin area (since 1.4.0).
+    function baseRuleField(directive, rules) {
+      var option = "admin" === rules ? "no-unsafe-inline-base-rule-admin" : "no-unsafe-inline-base-rule";
+      return $(document.getElementById(option + "[" + directive + "_base_rule]"));
     }
 
     // The sources in a base rule field.
@@ -901,7 +903,7 @@ jQuery(document).ready(function ($) {
       function () {
         var $chk = $(this);
         var item = suggestion($chk.closest("tr"));
-        var $field = baseRuleField(item.directive);
+        var $field = baseRuleField(item.directive, $chk.attr("data-nunil-rules"));
         if (0 === $field.length || "" === item.source) {
           return;
         }
@@ -925,9 +927,10 @@ jQuery(document).ready(function ($) {
       function () {
         var $row = $(this);
         var item = suggestion($row);
-        var $field = baseRuleField(item.directive);
+        var $chk = $row.find("input[type='checkbox'][name='bulk-select[]']");
+        var $field = baseRuleField(item.directive, $chk.attr("data-nunil-rules"));
         if (0 < $field.length && -1 !== baseRuleSources($field).indexOf(item.source)) {
-          $row.find("input[type='checkbox'][name='bulk-select[]']").prop("checked", true);
+          $chk.prop("checked", true);
         }
       }
     );

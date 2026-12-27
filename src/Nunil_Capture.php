@@ -103,7 +103,7 @@ class Nunil_Capture {
 	 *
 	 * @since 1.4.0
 	 * @access private
-	 * @var array{inline: array<string, int>|null, event: array<string, int>|null, external: array<string, int>|null, occ: array<string, array<string, int>>, lastseen: array<int, true>}|null
+	 * @var array{inline: array<string, int>|null, event: array<string, int>|null, external: array<string, int>|null, ext_pages: array<int, int>|null, occ: array<string, array<string, int>>, lastseen: array<int, true>}|null
 	 */
 	private $batch = null;
 
@@ -436,9 +436,10 @@ class Nunil_Capture {
 		$this->batch = array(
 			'inline'   => null,
 			'event'    => null,
-			'external' => null,
-			'occ'      => array(),
-			'lastseen' => array(),
+			'external'  => null,
+			'ext_pages' => null,
+			'occ'       => array(),
+			'lastseen'  => array(),
 		);
 		return true;
 	}
@@ -1413,9 +1414,41 @@ class Nunil_Capture {
 				// since 1.1.3: we need occurences only for hashed content.
 				$this->record_occurrence( $external_script_id, 'external_scripts', $this_page_url );
 			}
+			$this->record_ext_pages( $external_script_id, $this_page_url );
 		}
 
 		return $returned_id;
+	}
+
+	/**
+	 * Records the kind of page (public or admin) where an external resource was seen
+	 *
+	 * For every row, not only those with occurrences: the suggestions of the base rules tell
+	 * where each source was seen. In a capture the pages already recorded are read with one
+	 * query, and a row is written only the first time it is seen in a kind of page.
+	 *
+	 * @since 1.4.0
+	 * @param int         $id       The ID of the row.
+	 * @param string|null $page_url The page URL; null for the current page.
+	 * @return void
+	 */
+	private function record_ext_pages( $id, $page_url ) {
+		if ( 0 >= $id ) {
+			return;
+		}
+		$kind = Nunil_Lib_Db::page_kind( $page_url );
+		if ( null === $this->batch ) {
+			Nunil_Lib_Db::add_ext_pages( $id, $kind );
+			return;
+		}
+		if ( null === $this->batch['ext_pages'] ) {
+			$this->batch['ext_pages'] = Nunil_Lib_Db::get_ext_pages();
+		}
+		$known = $this->batch['ext_pages'][ $id ] ?? 0;
+		if ( 0 === ( $known & $kind ) ) {
+			Nunil_Lib_Db::add_ext_pages( $id, $kind );
+			$this->batch['ext_pages'][ $id ] = $known | $kind;
+		}
 	}
 
 	/**

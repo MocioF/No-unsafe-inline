@@ -248,6 +248,39 @@ class No_Unsafe_Inline_Public {
 	}
 
 	/**
+	 * The base rules of the current request
+	 *
+	 * In the admin area the sources of the admin base rules (option
+	 * no-unsafe-inline-base-rule-admin) are added to those of the base rules; a base rule
+	 * 'none' (or empty) is replaced by them.
+	 *
+	 * @since 1.4.0
+	 * @param array<mixed> $base     The base rules (<directive>_base_rule => sources).
+	 * @param array<mixed> $admin    The admin base rules (same keys).
+	 * @param bool         $in_admin True in the admin area.
+	 * @return array<string, string>
+	 */
+	public static function base_rules_for_request( $base, $admin, $in_admin ) {
+		$rules = array();
+		foreach ( $base as $key => $sources ) {
+			$rules[ strval( $key ) ] = trim( Utils::safe_strval( $sources ) );
+		}
+		if ( ! $in_admin ) {
+			return $rules;
+		}
+		foreach ( $admin as $key => $sources ) {
+			$key   = strval( $key );
+			$added = trim( Utils::safe_strval( $sources ) );
+			if ( '' === $added ) {
+				continue;
+			}
+			$current       = $rules[ $key ] ?? '';
+			$rules[ $key ] = ( '' === $current || "'none'" === strtolower( $current ) ) ? $added : $current . ' ' . $added;
+		}
+		return $rules;
+	}
+
+	/**
 	 * Default max_age of the Report-To header: 3 months in seconds.
 	 *
 	 * @since 1.4.0
@@ -483,7 +516,11 @@ class No_Unsafe_Inline_Public {
 			if ( 1 === $options['no-unsafe-inline_upgrade_insecure'] && 1 !== $tools['test_policy'] ) {
 				$header_csp = $header_csp . 'upgrade-insecure-requests; ';
 			}
-			$base_src = (array) get_option( 'no-unsafe-inline-base-rule' );
+			$base_src = self::base_rules_for_request(
+				(array) get_option( 'no-unsafe-inline-base-rule' ),
+				(array) get_option( \NUNIL\includes\No_Unsafe_Inline::ADMIN_BASE_RULE_OPTION, array() ),
+				is_admin()
+			);
 
 			foreach ( $base_src as $directive => $base_sources ) {
 				$dir = str_replace( '_base_rule', '', $directive );

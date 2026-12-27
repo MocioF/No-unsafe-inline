@@ -303,13 +303,13 @@ final class Nunil_Lib_Db_OccurencesTest extends \WP_UnitTestCase {
 
 	public function test_db_version_cell(): void {
 		$cell = \NUNIL\Nunil_Admin_Support_Box::db_version_cell();
-		$this->assertSame( '<td data-th="Version" class="nunil_req_ok">1.2</td>', $cell );
+		$this->assertSame( '<td data-th="Version" class="nunil_req_ok">' . NO_UNSAFE_INLINE_DB_VERSION . '</td>', $cell );
 
 		$this->downgrade_schema();
 		$cell = \NUNIL\Nunil_Admin_Support_Box::db_version_cell();
-		$this->assertStringContainsString( 'class="nunil_req_fail">1.0<br>expected version 1.2<br>missing column pageurl_hash', $cell );
+		$this->assertStringContainsString( 'class="nunil_req_fail">1.0<br>expected version ' . NO_UNSAFE_INLINE_DB_VERSION . '<br>missing column pageurl_hash', $cell );
 
 		delete_option( 'no-unsafe-inline_db_version' );
-		$this->assertStringContainsString( '>not registered<br>expected version 1.2', \NUNIL\Nunil_Admin_Support_Box::db_version_cell() );
+		$this->assertStringContainsString( '>not registered<br>expected version ' . NO_UNSAFE_INLINE_DB_VERSION, \NUNIL\Nunil_Admin_Support_Box::db_version_cell() );
 	}
 }

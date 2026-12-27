@@ -36,24 +36,6 @@ class Nunil_Base_Src_Rules {
 	private $directives;
 
 	/**
-	 * An array of URSL parsed by UriString::parse.
-	 *
-	 * @since    1.0.0
-	 * @access   private
-	 * @var array<array{
-	 *     scheme:?string,
-	 *     user:?string,
-	 *     pass:?string,
-	 *     host:?string,
-	 *     port:?int,
-	 *     path:string,
-	 *     query:?string,
-	 *     fragment:?string
-	 * }> Array of League\Uri\UriString::parse results.
-	 */
-	private $parsed_urls;
-
-	/**
 	 * The class constructor.
 	 *
 	 * Set directives.
@@ -82,45 +64,71 @@ class Nunil_Base_Src_Rules {
 	}
 
 	/**
-	 * Returns an array of ARRAY_A with keys: [ID] [directive] [source]
+	 * A source seen in public pages (pages of a suggestion)
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 */
+	const PAGES_PUBLIC = 1;
+
+	/**
+	 * A source seen in admin pages (pages of a suggestion)
+	 *
+	 * Also the documents created by scripts (blob:), as the previews of the block editor:
+	 * the browsers report them without the page that created them.
+	 *
+	 * @since 1.4.0
+	 * @var int
+	 */
+	const PAGES_ADMIN = 2;
+
+	/**
+	 * Returns an array of ARRAY_A with keys: [ID] [directive] [source] [pages]
+	 *
+	 * The key pages tells where the rows of the source were seen (column pages of the
+	 * external resources): PAGES_PUBLIC, PAGES_ADMIN, both (bits), or 0 when not recorded.
 	 *
 	 * @since 1.0.0
+	 * @since 1.4.0 Key pages.
 	 * @access public
 	 *
-	 * @return array<array{ID: int, directive: string, source: string}>
+	 * @return array<array{ID: int, directive: string, source: string, pages: int}>
 	 */
 	public function get_db_entries() {
 		$results = array();
 		$id      = 1;
 		foreach ( $this->directives as $directive ) {
-			$ext_scripts       = $this->get_db_entry( $directive[0] );
-			$this->parsed_urls = $this->parse_db_entry( $ext_scripts );
-			$host_sources      = $this->get_host_source( $this->parsed_urls );
-			$scheme_sources    = $this->get_scheme_source( $this->parsed_urls );
-
-			asort( $scheme_sources );
-			asort( $host_sources );
-
-			foreach ( $scheme_sources as $scheme ) {
-				$results[] = ( array(
-					'ID'        => $id,
-					'directive' => strval( $directive[0] ),
-					'source'    => $scheme,
-				) );
-				++$id;
+			$ext_scripts = $this->get_db_entry( $directive[0] );
+			$schemes     = array();
+			$hosts       = array();
+			foreach ( null === $ext_scripts ? array() : $ext_scripts as $script ) {
+				$parsed = $this->parse_db_entry( array( $script ) );
+				$pages  = intval( $script->pages ?? 0 );
+				foreach ( $this->get_scheme_source( $parsed ) as $scheme ) {
+					$schemes[ $scheme ] = ( $schemes[ $scheme ] ?? 0 ) | $pages;
+				}
+				foreach ( $this->get_host_source( $parsed ) as $host ) {
+					$hosts[ $host ] = ( $hosts[ $host ] ?? 0 ) | $pages;
+				}
 			}
+			ksort( $schemes, SORT_STRING );
+			ksort( $hosts, SORT_STRING );
 
-			foreach ( $host_sources as $source ) {
-				$results[] = ( array(
-					'ID'        => $id,
-					'directive' => strval( $directive[0] ),
-					'source'    => $source,
-				) );
-				++$id;
+			foreach ( array( $schemes, $hosts ) as $sources ) {
+				foreach ( $sources as $source => $pages ) {
+					$results[] = array(
+						'ID'        => $id,
+						'directive' => strval( $directive[0] ),
+						'source'    => strval( $source ),
+						'pages'     => $pages,
+					);
+					++$id;
+				}
 			}
 		}
 		return $results;
 	}
+
 
 	/**
 	 * Get all db's entries for a CSP -src directive for external content.

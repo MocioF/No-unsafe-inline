@@ -79,6 +79,16 @@ class No_Unsafe_Inline {
 	 */
 	const REMOVED_DIRECTIVES = array( 'prefetch-src' );
 
+	/**
+	 * Option with the sources added to the base rules only in the admin area
+	 *
+	 * Same keys as no-unsafe-inline-base-rule (<directive>_base_rule).
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const ADMIN_BASE_RULE_OPTION = 'no-unsafe-inline-base-rule-admin';
+
 
 	/**
 	 * Define the core functionality of the plugin.
