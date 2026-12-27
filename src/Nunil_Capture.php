@@ -13,6 +13,7 @@
 namespace NUNIL;
 
 use IvoPetkov\HTML5DOMDocument;
+use IvoPetkov\HTML5DOMElement;
 use Masterminds\HTML5;
 use NUNIL\Nunil_Lib_Utils as Utils;
 use NUNIL\Nunil_Exception;
@@ -333,7 +334,7 @@ class Nunil_Capture {
 	protected function get_srcdoc_frames() {
 		$frames = array();
 		foreach ( $this->domdocument->getElementsByTagName( 'iframe' ) as $iframe ) {
-			if ( '' !== trim( strval( $iframe->getAttribute( 'srcdoc' ) ) ) ) {
+			if ( '' !== trim( self::attribute_value( $iframe, 'srcdoc' ) ) ) {
 				$frames[] = $iframe;
 			}
 		}
@@ -407,7 +408,7 @@ class Nunil_Capture {
 		}
 		$started = $this->begin_batch();
 		foreach ( $frames as $iframe ) {
-			$state = $this->swap_document( strval( $iframe->getAttribute( 'srcdoc' ) ) );
+			$state = $this->swap_document( self::attribute_value( $iframe, 'srcdoc' ) );
 			try {
 				$this->capture_tags( $tags );
 				$this->capture_handlers();
@@ -924,7 +925,7 @@ class Nunil_Capture {
 				'tagname'         => strtolower( $node->nodeName ),
 				'tagid'           => strval( $node->getAttribute( 'id' ) ),
 				'event_attribute' => $name,
-				'script'          => strval( $node->getAttribute( $name ) ),
+				'script'          => self::attribute_value( $node, $name ),
 			);
 		}
 		return $rows;
@@ -943,11 +944,48 @@ class Nunil_Capture {
 		if ( $node->hasAttribute( $attribute ) ) {
 			$row = array(
 				'tagname' => strtolower( $node->nodeName ),
-				'script'  => strval( $node->getAttribute( $attribute ) ),
+				'script'  => self::attribute_value( $node, $attribute ),
 			);
 			return $row;
 		}
 		return false;
+	}
+
+	/**
+	 * The value of an attribute, with its character references decoded as in the browsers
+	 *
+	 * HTML5DOMDocument replaces the character references of the source with markers and its
+	 * getAttribute() decodes them with html_entity_decode() and its default flags: until
+	 * PHP 8.0 &#039; (written by esc_attr() for ') was not decoded, so the event handlers
+	 * and style attributes with quotes were captured, hashed and moved with &#039; in their
+	 * code; &apos; and the other HTML5 names are not decoded with any PHP version. Here the
+	 * markers are decoded with ENT_QUOTES | ENT_HTML5. The other parsers decode the references
+	 * while parsing.
+	 *
+	 * @since 1.4.0
+	 * @param \DOMElement|\Dom\Element $node The element.
+	 * @param string                   $name The name of the attribute.
+	 * @return string
+	 */
+	protected static function attribute_value( $node, $name ) {
+		if ( ! $node instanceof HTML5DOMElement ) {
+			return strval( $node->getAttribute( $name ) );
+		}
+		$attribute = $node->getAttributeNode( $name );
+		if ( ! $attribute instanceof \DOMAttr ) {
+			return '';
+		}
+		$value = $attribute->value;
+		if ( false === strpos( $value, 'html5-dom-document-internal-entity' ) ) {
+			return $value;
+		}
+		return (string) preg_replace_callback(
+			'/html5-dom-document-internal-entity([12])-(.*?)-end/',
+			function ( $matches ) {
+				return html_entity_decode( ( '1' === $matches[1] ? '&' : '&#' ) . $matches[2] . ';', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8' );
+			},
+			$value
+		);
 	}
 
 	/**

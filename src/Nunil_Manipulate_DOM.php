@@ -1867,7 +1867,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$scripts = 1 === $options['script-src_enabled'];
 		$styles  = 1 === $options['style-src_enabled'];
 		foreach ( $this->get_srcdoc_frames() as $iframe ) {
-			$source = strval( $iframe->getAttribute( 'srcdoc' ) );
+			$source = self::attribute_value( $iframe, 'srcdoc' );
 			$state  = $this->swap_document( $source );
 			try {
 				$before = $this->srcdoc_signature();
@@ -2028,7 +2028,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @return void
 	 */
 	private function evh_allow_wl_hash( &$node, $evh ): void {
-		$code = strval( $node->getAttribute( $evh ) );
+		$code = self::attribute_value( $node, $evh );
 		$node->removeAttribute( $evh );
 		$event = strtolower( substr( $evh, 2 ) );
 
@@ -2204,7 +2204,7 @@ JS;
 	 * @return void
 	 */
 	private function ils_allow_wl_hash( &$node ): void {
-		$style = trim( strval( $node->getAttribute( 'style' ) ) );
+		$style = trim( self::attribute_value( $node, 'style' ) );
 		$node->removeAttribute( 'style' );
 		if ( '' !== $style && ';' !== substr( $style, -1 ) ) {
 			$style .= ';';
