@@ -201,7 +201,7 @@ class Nunil_Clustering {
 
 		foreach ( $scripts_tables as $tbl ) {
 			// translators:: %s is the table internal name.
-			$result_string = $result_string . '<br>' . sprintf( esc_html__( 'Clustering %s', 'no-unsafe-inline' ), '<b>' . $tbl['table'] . '</b>' ) . '<br>' . PHP_EOL;
+			$result_string = $result_string . '<br>' . sprintf( esc_html__( 'Clustering %s', 'no-unsafe-inline' ), '<b>' . esc_html( $tbl['table'] ) . '</b>' ) . '<br>' . PHP_EOL;
 
 			$table = $tbl['table'];
 
@@ -236,7 +236,8 @@ class Nunil_Clustering {
 						$obj_collection = array_values( array_filter( $obj_collection, array( Nunil_Knn_Trainer::class, 'is_training_row' ) ) );
 					}
 					if ( $min_samples <= count( $obj_collection ) ) {
-						$result_string   = $result_string . '<br><b>' . $segment[ $tbl['segmentation_field'] ] . '</b> - <b><i>' . $tagname['tagname'] . '</i></b><br>' . PHP_EOL;
+						// Directive, event attribute and tag name come from the captured pages: escaped (the report is HTML).
+						$result_string   = $result_string . '<br><b>' . esc_html( $segment[ $tbl['segmentation_field'] ] ) . '</b> - <b><i>' . esc_html( $tagname['tagname'] ) . '</i></b><br>' . PHP_EOL;
 						$result_string   = $result_string . esc_html__( 'Processed hashes: ', 'no-unsafe-inline' ) . count( $obj_collection ) . '<br>' . PHP_EOL;
 						$dbscan_results  = self::make_db_scan( $obj_collection, $tbl['table'] );
 						$clustered_built = self::cluster_digests( $table, $obj_collection, $dbscan_results );
@@ -247,7 +248,7 @@ class Nunil_Clustering {
 					}
 				}
 			}
-			$result_string = $result_string . 'End clustering <b>' . $tbl['table'] . '</b><br>' . PHP_EOL;
+			$result_string = $result_string . 'End clustering <b>' . esc_html( $tbl['table'] ) . '</b><br>' . PHP_EOL;
 			Log::info(
 				sprintf(
 					// translators: %s is table name.

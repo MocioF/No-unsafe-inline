@@ -240,12 +240,14 @@ class Nunil_Capture_CSP_Violations extends Nunil_Capture {
 							$line_number = '';
 						}
 
-						$partial = 'document-uri: ' . $document_uri;
-						if ( '' !== $column_number ) {
-							$partial .= ' column-number: ' . $column_number . ' ';
+						// The values come from the report, that anyone can send: escaped, numbers only
+						// as numbers (until 1.3.x written in the log as they were).
+						$partial = 'document-uri: ' . esc_html( Utils::safe_strval( $document_uri ) );
+						if ( is_numeric( $column_number ) ) {
+							$partial .= ' column-number: ' . intval( $column_number ) . ' ';
 						}
-						if ( '' !== $line_number ) {
-							$partial .= ' line-number: ' . $line_number;
+						if ( is_numeric( $line_number ) ) {
+							$partial .= ' line-number: ' . intval( $line_number );
 						}
 
 						Log::warning(

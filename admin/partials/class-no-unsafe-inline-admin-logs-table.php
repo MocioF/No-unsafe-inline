@@ -32,6 +32,31 @@ class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 	private const MAX_LENGTH = 1500;
 
 	/**
+	 * The markup allowed in the messages of the logs
+	 *
+	 * Some messages contain markup on purpose (code in <pre><code>, line breaks of nl2br()
+	 * in the exceptions). Everything else is removed: a message can contain data that comes
+	 * from outside, e.g. from the public endpoint of the violation reports (until 1.3.x it
+	 * was printed as it is).
+	 *
+	 * @since 1.4.0
+	 * @var array<string, array<string, bool>>
+	 */
+	private const ALLOWED_MESSAGE_HTML = array(
+		'pre'    => array(),
+		'code'   => array(),
+		'br'     => array(),
+		'b'      => array(),
+		'strong' => array(),
+		'i'      => array(),
+		'em'     => array(),
+		'p'      => array(),
+		'ul'     => array(),
+		'ol'     => array(),
+		'li'     => array(),
+	);
+
+	/**
 	 * Column used to sort the logs, written in the form by display().
 	 *
 	 * @var string
@@ -44,6 +69,26 @@ class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 	 * @var string
 	 */
 	private $order = 'desc';
+
+	/**
+	 * The HTML of a message of the logs
+	 *
+	 * Shortened to MAX_LENGTH, then filtered with ALLOWED_MESSAGE_HTML and with the tags
+	 * balanced (the cut can fall inside an element).
+	 *
+	 * @since 1.4.0
+	 * @param string $message The message as stored.
+	 * @return string
+	 */
+	public static function message_html( $message ) {
+		$message = (string) $message;
+		$suffix  = '';
+		if ( strlen( $message ) > self::MAX_LENGTH ) {
+			$message = substr( $message, 0, self::MAX_LENGTH );
+			$suffix  = '...';
+		}
+		return force_balance_tags( wp_kses( $message, self::ALLOWED_MESSAGE_HTML, array() ) ) . $suffix;
+	}
 
 	/** Class constructor */
 	public function __construct() {
@@ -83,11 +128,7 @@ class No_Unsafe_Inline_Admin_Logs_Table extends \WP_List_Table {
 						return $item[ $column_name ];
 				}
 			case 'message':
-				if ( strlen( $item[ $column_name ] ) > self::MAX_LENGTH ) {
-					return substr( $item[ $column_name ], 0, self::MAX_LENGTH ) . '...';
-				} else {
-					return $item[ $column_name ];
-				}
+				return self::message_html( $item[ $column_name ] );
 			default:
 				Log::debug(
 					sprintf(

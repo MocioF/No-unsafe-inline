@@ -954,10 +954,10 @@ class Nunil_Lib_Db {
 		Nunil_Lib_Log::error(
 			sprintf(
 				// translators: %1$s describes the script (tag and hash); %2$s is a number of bytes; %3$s is the reason of the failure.
-				__( 'The %1$s (%2$s bytes) could not be inserted in the database: %3$s', 'no-unsafe-inline' ),
-				$what,
+				esc_html__( 'The %1$s (%2$s bytes) could not be inserted in the database: %3$s', 'no-unsafe-inline' ),
+				esc_html( $what ),
 				number_format_i18n( strlen( $content ) ),
-				$reason
+				esc_html( $reason )
 			)
 		);
 	}
