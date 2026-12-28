@@ -1,0 +1,163 @@
+<?php
+/**
+ * Taint annotations for the WordPress functions used by the plugin (Psalm taint analysis).
+ *
+ * The functions of the stubs have no body: without @psalm-flow the taint is lost through them.
+ * Sources: the request (REST bodies, query arguments), the remote responses and the rows of
+ * the plugin tables, filled by the capture of pages and by the violation reports, that is by
+ * content which can come from an attacker (stored XSS in the admin pages).
+ */
+
+/** @psalm-flow ($value) -> return */
+function wp_unslash( $value ) {}
+/** @psalm-flow ($value) -> return */
+function stripslashes_deep( $value ) {}
+/** @psalm-flow ($callback, $value) -> return */
+function map_deep( $value, $callback ) {}
+/** @psalm-flow ($args, $defaults) -> return */
+function wp_parse_args( $args, $defaults = array() ) {}
+/** @psalm-flow ($value) -> return */
+function apply_filters( $hook_name, $value, ...$args ) {}
+/** @psalm-flow ($text) -> return */
+function wp_strip_all_tags( $text, $remove_breaks = false ) {}
+/** @psalm-flow ($url) -> return */
+function untrailingslashit( $value ) {}
+/** @psalm-flow ($url) -> return */
+function trailingslashit( $value ) {}
+/** @psalm-flow ($data) -> return */
+function wp_json_encode( $value, $flags = 0, $depth = 512 ) {}
+/** @psalm-flow ($str) -> return */
+function maybe_unserialize( $data ) {}
+
+/**
+ * @psalm-flow ($str) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function sanitize_text_field( $str ) {}
+/**
+ * @psalm-flow ($str) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function sanitize_textarea_field( $str ) {}
+/** @psalm-taint-escape ( 'html' | 'has_quotes' | 'sql' | 'shell' | 'callable' | 'unserialize' | 'include' | 'eval' | 'ldap' | 'file' | 'header' | 'cookie' | 'ssrf' ) */
+function sanitize_key( $key ) {}
+/** @psalm-taint-escape ( 'html' | 'has_quotes' | 'sql' | 'shell' | 'callable' | 'unserialize' | 'include' | 'eval' | 'ldap' | 'file' | 'header' | 'cookie' | 'ssrf' ) */
+function absint( $maybeint ) {}
+/** @psalm-taint-escape ( 'html' | 'has_quotes' | 'sql' | 'shell' | 'callable' | 'unserialize' | 'include' | 'eval' | 'ldap' | 'file' | 'header' | 'cookie' | 'ssrf' ) */
+function wp_create_nonce( $action = -1 ) {}
+
+/**
+ * @psalm-flow ($text) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function esc_html( $text ) {}
+/**
+ * @psalm-flow ($text) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function esc_attr( $text ) {}
+/**
+ * @psalm-flow ($text) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function esc_textarea( $text ) {}
+/**
+ * @psalm-flow ($text) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function esc_js( $text ) {}
+/**
+ * @psalm-flow ($url) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ * @psalm-taint-escape header
+ */
+function esc_url( $url, $protocols = null, $_context = 'display' ) {}
+/**
+ * @psalm-flow ($url) -> return
+ * @psalm-taint-escape header
+ */
+function esc_url_raw( $url, $protocols = null ) {}
+/**
+ * @psalm-flow ($content) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function wp_kses( $content, $allowed_html, $allowed_protocols = array() ) {}
+/**
+ * @psalm-flow ($data) -> return
+ * @psalm-taint-escape html
+ * @psalm-taint-escape has_quotes
+ */
+function wp_kses_post( $data ) {}
+
+/** @psalm-taint-sink html $text */
+function _e( $text, $domain = 'default' ) {}
+/** @psalm-taint-sink html $message */
+function wp_die( $message = '', $title = '', $args = array() ) {}
+/** @psalm-taint-sink header $location */
+function wp_redirect( $location, $status = 302, $x_redirect_by = 'WordPress' ) {}
+/** @psalm-taint-sink ssrf $url */
+function wp_remote_get( $url, $args = array() ) {}
+/** @psalm-taint-sink ssrf $url */
+function wp_safe_remote_get( $url, $args = array() ) {}
+
+/** @psalm-taint-source input */
+function wp_remote_retrieve_body( $response ) {}
+
+class WP_REST_Request {
+	/** @psalm-taint-source input */
+	public function get_body() {}
+	/** @psalm-taint-source input */
+	public function get_json_params() {}
+	/** @psalm-taint-source input */
+	public function get_params() {}
+	/** @psalm-taint-source input */
+	public function get_param( $key ) {}
+}
+
+class wpdb {
+	/**
+	 * @psalm-taint-sink sql $query
+	 * @psalm-taint-source input
+	 */
+	public function get_results( $query = null, $output = OBJECT ) {}
+	/**
+	 * @psalm-taint-sink sql $query
+	 * @psalm-taint-source input
+	 */
+	public function get_row( $query = null, $output = OBJECT, $y = 0 ) {}
+	/**
+	 * @psalm-taint-sink sql $query
+	 * @psalm-taint-source input
+	 */
+	public function get_col( $query = null, $x = 0 ) {}
+	/**
+	 * @psalm-taint-sink sql $query
+	 * @psalm-taint-source input
+	 */
+	public function get_var( $query = null, $x = 0, $y = 0 ) {}
+	/** @psalm-taint-sink sql $query */
+	public function query( $query ) {}
+	/**
+	 * @psalm-flow ($query, $args) -> return
+	 * @psalm-taint-escape sql
+	 */
+	public function prepare( $query, ...$args ) {}
+	/**
+	 * @psalm-flow ($text) -> return
+	 * @psalm-taint-escape sql
+	 */
+	public function esc_like( $text ) {}
+	/**
+	 * @psalm-flow ($data) -> return
+	 * @psalm-taint-escape sql
+	 */
+	public function _real_escape( $data ) {}
+}

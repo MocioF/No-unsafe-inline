@@ -1,0 +1,25 @@
+<?php
+// Constants defined at runtime by no-unsafe-inline.php and WordPress.
+namespace {
+	define( 'NO_UNSAFE_INLINE_PLUGIN_DIR', '' );
+	define( 'NO_UNSAFE_INLINE_PLUGIN_BASENAME', '' );
+	define( 'ABSPATH', '' );
+	define( 'WP_PLUGIN_DIR', '' );
+	define( 'WP_CONTENT_DIR', '' );
+	define( 'OBJECT', 'OBJECT' );
+	define( 'OBJECT_K', 'OBJECT_K' );
+	define( 'ARRAY_A', 'ARRAY_A' );
+	define( 'ARRAY_N', 'ARRAY_N' );
+	define( 'MINUTE_IN_SECONDS', 60 );
+	define( 'HOUR_IN_SECONDS', 3600 );
+	define( 'DAY_IN_SECONDS', 86400 );
+}
+
+// Type aliases of phpstan.neon.dist (typeAliases), unknown to Psalm: without them the
+// functions that take a violation report were not analysed.
+namespace NUNIL {
+	/** @extends \ArrayObject<string, mixed> */
+	final class CSPReportUri extends \ArrayObject {}
+	/** @extends \ArrayObject<string, mixed> */
+	final class CSPReportTo extends \ArrayObject {}
+}

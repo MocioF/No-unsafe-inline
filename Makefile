@@ -33,6 +33,11 @@ default:
 	@echo "  coverage-default, coverage-multisite, coverage-golden, coverage-ajax: Runs one part again"
 	@echo "  coverage-report: Merges the parts into the report (only parts run on the current source files)"
 	@echo "  coverage-clean: Removes build/coverage"
+	@echo ""
+	@echo "Security analysis (PHP >= 8.3.16 for Psalm; choose the binary with PHP=...):"
+	@echo "  psalm-taint: Psalm taint analysis (untrusted data to HTML, SQL, headers...); new findings only, see psalm-baseline.xml"
+	@echo "  psalm-taint-all: The same, also the findings of the baseline (reviewed, not exploitable)"
+	@echo "  phpcs-security: WordPress security sniffs without the phpcs:ignore annotations and the exclusions of phpcs.xml.dist"
 
 up:
 	@./bin/run.sh up	
@@ -182,3 +187,30 @@ psl:
 	$(PHP) bin/update-psl.php
 
 .PHONY: psl
+
+# Psalm is used only for the taint analysis (psalm.xml.dist); like PHPBench it is a phar outside composer.
+# The phar must be in a path without spaces: Psalm validates psalm.xml.dist against the schema inside
+# the phar, and libxml cannot load it from a phar:// path with spaces ("DOMDocument::schemaValidate():
+# Invalid Schema"). Hence the phar is kept in the cache of the user, not in tools/ (the folder of the
+# repository can have spaces). Choose another place with PSALM=... (without spaces).
+PSALM_VERSION ?= 7.57.0
+PSALM ?= $(HOME)/.cache/no-unsafe-inline/psalm-$(PSALM_VERSION).phar
+PSALM_ARGS ?=
+
+$(PSALM):
+	@case "$(PSALM)" in *" "*) echo "PSALM must be a path without spaces: $(PSALM)"; exit 1;; esac
+	@mkdir -p "$(dir $(PSALM))"
+	curl -fsSL -o "$(PSALM)" https://github.com/vimeo/psalm/releases/download/$(PSALM_VERSION)/psalm.phar
+
+psalm-taint: $(PSALM)
+	$(NO_XDEBUG) $(PHP) -d memory_limit=4G "$(PSALM)" -c psalm.xml.dist --taint-analysis --use-baseline=psalm-baseline.xml --no-cache $(PSALM_ARGS)
+
+psalm-taint-all: $(PSALM)
+	-$(NO_XDEBUG) $(PHP) -d memory_limit=4G "$(PSALM)" -c psalm.xml.dist --taint-analysis --ignore-baseline --no-cache $(PSALM_ARGS)
+
+phpcs-security:
+	-vendor/bin/phpcs -n --ignore-annotations --standard=WordPress --extensions=php \
+		--sniffs=WordPress.Security.EscapeOutput,WordPress.Security.ValidatedSanitizedInput,WordPress.Security.NonceVerification,WordPress.Security.SafeRedirect,WordPress.DB.PreparedSQL,WordPress.DB.PreparedSQLPlaceholders \
+		no-unsafe-inline.php uninstall.php src admin public includes mu-plugin --ignore=src/data/
+
+.PHONY: psalm-taint psalm-taint-all phpcs-security

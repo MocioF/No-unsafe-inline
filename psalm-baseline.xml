@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.57.0@611568d97c534b7ff0294fd5248c6c649912da8f">
+  <file src="admin/class-no-unsafe-inline-admin.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[esc_url( $link, array( 'http', 'https' ) )]]></code>
+      <code><![CDATA[esc_url( $link, array( 'http', 'https' ) )]]></code>
+      <code><![CDATA[esc_url( $url )]]></code>
+      <code><![CDATA[esc_url( $url )]]></code>
+      <code><![CDATA[esc_url( admin_url( 'admin-post.php' ) )]]></code>
+      <code><![CDATA[esc_url( admin_url( 'admin-post.php' ) )]]></code>
+      <code><![CDATA[esc_url( admin_url( 'options-general.php?page=no-unsafe-inline&tab=settings' ) )]]></code>
+      <code><![CDATA[esc_url( admin_url( 'options-general.php?page=no-unsafe-inline&tab=settings' ) )]]></code>
+      <code><![CDATA[esc_url( admin_url( 'options-general.php?page=no-unsafe-inline&tab=tools' ) )]]></code>
+      <code><![CDATA[esc_url( admin_url( 'options-general.php?page=no-unsafe-inline&tab=tools' ) )]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="admin/partials/class-no-unsafe-inline-events-list.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[$blacklist_evh_script_link]]></code>
+      <code><![CDATA[$blacklist_evh_script_link]]></code>
+      <code><![CDATA[$delete_evh_script_link]]></code>
+      <code><![CDATA[$delete_evh_script_link]]></code>
+      <code><![CDATA[$uncluster_evh_script_link]]></code>
+      <code><![CDATA[$uncluster_evh_script_link]]></code>
+      <code><![CDATA[$whitelist_evh_script_link]]></code>
+      <code><![CDATA[$whitelist_evh_script_link]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="admin/partials/class-no-unsafe-inline-external-list.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[$blacklist_ext_script_link]]></code>
+      <code><![CDATA[$blacklist_ext_script_link]]></code>
+      <code><![CDATA[$delete_ext_script_link]]></code>
+      <code><![CDATA[$delete_ext_script_link]]></code>
+      <code><![CDATA[$hash_ext_script_link]]></code>
+      <code><![CDATA[$hash_ext_script_link]]></code>
+      <code><![CDATA[$hash_ext_script_link]]></code>
+      <code><![CDATA[$hash_ext_script_link]]></code>
+      <code><![CDATA[$whitelist_ext_script_link]]></code>
+      <code><![CDATA[$whitelist_ext_script_link]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="admin/partials/class-no-unsafe-inline-inline-list.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[$blacklist_inl_script_link]]></code>
+      <code><![CDATA[$blacklist_inl_script_link]]></code>
+      <code><![CDATA[$delete_inl_script_link]]></code>
+      <code><![CDATA[$delete_inl_script_link]]></code>
+      <code><![CDATA[$uncluster_inl_script_link]]></code>
+      <code><![CDATA[$uncluster_inl_script_link]]></code>
+      <code><![CDATA[$whitelist_inl_script_link]]></code>
+      <code><![CDATA[$whitelist_inl_script_link]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="mu-plugin/no-unsafe-inline-output-buffering.php">
+    <TaintedHtml>
+      <code><![CDATA[echo no_unsafe_inline_collect_output();]]></code>
+      <code><![CDATA[echo no_unsafe_inline_collect_output();]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[echo no_unsafe_inline_collect_output();]]></code>
+      <code><![CDATA[echo no_unsafe_inline_collect_output();]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="public/class-no-unsafe-inline-public.php">
+    <TaintedHeader>
+      <code><![CDATA[header( $fitted['header'] )]]></code>
+      <code><![CDATA[header( $fitted['header'] )]]></code>
+      <code><![CDATA[header( 'Reporting-Endpoints: ' . $header_reporting_endpoints )]]></code>
+    </TaintedHeader>
+  </file>
+  <file src="src/Nunil_Lib_Db.php">
+    <TaintedSql>
+      <code><![CDATA[$del_cl_occur]]></code>
+      <code><![CDATA[$sql]]></code>
+      <code><![CDATA[$sql]]></code>
+      <code><![CDATA[$sql]]></code>
+      <code><![CDATA[$sql]]></code>
+      <code><![CDATA['SELECT COUNT(*) FROM ( ' . $query . ' ) AS total_logs ']]></code>
+      <code><![CDATA['SELECT COUNT(*) FROM ( ' . $query . ' ) AS total_logs ']]></code>
+    </TaintedSql>
+  </file>
+  <file src="src/Nunil_Manipulate_DOM.php">
+    <TaintedTimingComparison>
+      <code><![CDATA[in_array( $local, $this->csp_local_whitelist, true )]]></code>
+    </TaintedTimingComparison>
+    <TaintedXpath>
+      <code><![CDATA[$x_path_query]]></code>
+      <code><![CDATA[$x_path_query]]></code>
+      <code><![CDATA[$x_path_query]]></code>
+      <code><![CDATA[$x_path_query]]></code>
+    </TaintedXpath>
+  </file>
+  <file src="src/Nunil_Page_Cache_Check.php">
+    <TaintedSSRF>
+      <code><![CDATA[$url]]></code>
+    </TaintedSSRF>
+    <TaintedTimingComparison>
+      <code><![CDATA[in_array( base64_encode( hash( $algo, $content, true ) ), $digests, true )]]></code>
+    </TaintedTimingComparison>
+  </file>
+  <file src="src/Nunil_SRI.php">
+    <TaintedSSRF>
+      <code><![CDATA[$url]]></code>
+    </TaintedSSRF>
+  </file>
+</files>

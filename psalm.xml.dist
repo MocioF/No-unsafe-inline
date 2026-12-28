@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!--
+	Psalm, used only for the taint analysis (make psalm-taint): flows of untrusted data
+	(requests, violation reports, rows of the database filled by the capture) to HTML
+	output, SQL, headers and other sinks. Types are checked by PHPStan (phpstan.neon.dist).
+	Analysed as PHP 8.4, so that the Dom\ classes are known (the plugin supports PHP 7.4).
+	psalm-baseline.xml: findings reviewed and not exploitable (make psalm-taint-all shows them).
+	Not followed by Psalm: the values returned to WordPress by the column_*() methods of the
+	list tables (printed by WP_List_Table): they have to be reviewed by hand.
+-->
+<psalm
+	errorLevel="8"
+	phpVersion="8.4"
+	resolveFromConfigFile="true"
+	findUnusedBaselineEntry="false"
+	findUnusedCode="false"
+	allConstantsGlobal="true"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="https://getpsalm.org/schema/config"
+	xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+	errorBaseline="psalm-baseline.xml"
+>
+	<projectFiles>
+		<file name="no-unsafe-inline.php"/>
+		<file name="uninstall.php"/>
+		<directory name="src"/>
+		<directory name="admin"/>
+		<directory name="includes"/>
+		<directory name="public"/>
+		<directory name="mu-plugin"/>
+		<ignoreFiles>
+			<directory name="vendor"/>
+			<directory name="src/data"/>
+		</ignoreFiles>
+	</projectFiles>
+	<extraFiles>
+		<directory name="vendor/rubix"/>
+		<directory name="vendor/league"/>
+		<directory name="vendor/masterminds"/>
+		<directory name="vendor/ivopetkov"/>
+		<directory name="vendor/opctim"/>
+	</extraFiles>
+	<!-- Only the taint analysis matters here: the other issues are left to PHPStan. -->
+	<issueHandlers>
+		<MissingOverrideAttribute errorLevel="suppress"/>
+		<InvalidGlobal errorLevel="suppress"/>
+		<ParadoxicalCondition errorLevel="suppress"/>
+		<MissingFile errorLevel="suppress"/>
+	</issueHandlers>
+	<globals>
+		<var name="wpdb" type="\wpdb"/>
+		<var name="wp" type="\WP"/>
+	</globals>
+	<stubs>
+		<file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php"/>
+		<file name="tests/psalm/wordpress-taint.phpstub"/>
+		<file name="tests/psalm/constants.phpstub"/>
+	</stubs>
+</psalm>
