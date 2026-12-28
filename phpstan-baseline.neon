@@ -289,7 +289,7 @@ parameters:
 		-
 			rawMessage: 'Call to method saveHTML() on an unknown class Dom\HTMLDocument.'
 			identifier: class.notFound
-			count: 2
+			count: 1
 			path: src/Nunil_Manipulate_DOM.php
 
 		-

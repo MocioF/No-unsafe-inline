@@ -124,7 +124,7 @@ class Nunil_Capture {
 	 * @access private
 	 * @var string $dommethod One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'
 	 */
-	private $dommethod;
+	protected $dommethod;
 
 	/**
 	 * The base URL of the document, used to resolve the relative URLs found in it

@@ -398,7 +398,35 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			$this->allow_empty_style();
 		}
 		$this->collapse_templates();
-		return $this->domdocument->saveHTML();
+		return $this->save_html();
+	}
+
+	/**
+	 * The HTML of the document
+	 *
+	 * The DOMDocument built by masterminds/html5 is written by libxml. Up to
+	 * libxml 2.14 saveHTML() of a whole document turns every non-ASCII character
+	 * into a named entity, even inside script and style, where browsers do not
+	 * decode entities: the code would change and its hash would no longer match.
+	 * Written node by node, libxml keeps the characters as they are (libxml 2.15
+	 * does the same for a whole UTF-8 document: the output is identical).
+	 *
+	 * @since 1.4.0
+	 * @return string|false The HTML, or false on failure.
+	 */
+	private function save_html() {
+		if ( 'MASTERMINDS' !== $this->dommethod || ! $this->domdocument instanceof \DOMDocument || 'UTF-8' !== strtoupper( Utils::safe_strval( get_option( 'blog_charset' ) ) ) ) {
+			return $this->domdocument->saveHTML();
+		}
+		$html = '';
+		foreach ( $this->domdocument->childNodes as $node ) {
+			$part = $node instanceof \DOMDocumentType ? $this->domdocument->saveXML( $node ) . "\n" : $this->domdocument->saveHTML( $node );
+			if ( false === $part ) {
+				return $this->domdocument->saveHTML();
+			}
+			$html .= $part;
+		}
+		return $html . "\n";
 	}
 
 	/**
@@ -1925,7 +1953,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 */
 	private function srcdoc_html() {
 		$this->collapse_templates();
-		$html = $this->domdocument->saveHTML();
+		$html = $this->save_html();
 		return is_string( $html ) ? $html : '';
 	}
 
