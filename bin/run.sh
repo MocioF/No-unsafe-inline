@@ -98,7 +98,6 @@ VENDOR_PRUNE=(
 
 # Classes loaded to check vendor/ after the removal.
 VENDOR_CHECK_CLASSES=(
-  'IvoPetkov\HTML5DOMDocument'
   'Masterminds\HTML5'
   'League\Uri\Uri'
   'League\Uri\Components\Query'

@@ -60,10 +60,10 @@ class Nunil_Admin_Support_Box {
 	/**
 	 * The HTML parser used by the plugin
 	 *
-	 * The parser depends on the versions of PHP and libxml (Nunil_Capture::detect_method()).
+	 * The parser depends on the version of PHP (Nunil_Capture::detect_method()).
 	 *
 	 * @since 1.4.0
-	 * @param string|null $method One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'; null for the one in use.
+	 * @param string|null $method One of 'PHP_DOM_HTMLDOC', 'MASTERMINDS'; null for the one in use.
 	 * @return array{parser: string, reason: string} The parser with the version of its library, and why it is used.
 	 */
 	public static function html_parser( $method = null ) {
@@ -74,15 +74,10 @@ class Nunil_Admin_Support_Box {
 					'parser' => 'Dom\\HTMLDocument (PHP ' . PHP_VERSION . ')',
 					'reason' => __( 'native parser of PHP 8.4 and later', 'no-unsafe-inline' ),
 				);
-			case 'IVOPETKOV':
-				return array(
-					'parser' => trim( 'ivopetkov/html5-dom-document-php ' . self::library_version( 'ivopetkov/html5-dom-document-php' ) ),
-					'reason' => __( 'PHP earlier than 8.4 and libxml 2.13.9 or earlier', 'no-unsafe-inline' ),
-				);
 			default:
 				return array(
 					'parser' => trim( 'masterminds/html5 ' . self::library_version( 'masterminds/html5' ) ),
-					'reason' => __( 'PHP earlier than 8.4 and libxml later than 2.13.9', 'no-unsafe-inline' ),
+					'reason' => __( 'PHP earlier than 8.4', 'no-unsafe-inline' ),
 				);
 		}
 	}
@@ -91,7 +86,7 @@ class Nunil_Admin_Support_Box {
 	 * The cell with the HTML parser used by the plugin
 	 *
 	 * @since 1.4.0
-	 * @param string|null $method One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'; null for the one in use.
+	 * @param string|null $method One of 'PHP_DOM_HTMLDOC', 'MASTERMINDS'; null for the one in use.
 	 * @return string The escaped HTML of the cell.
 	 */
 	public static function html_parser_cell( $method = null ) {

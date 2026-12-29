@@ -11,7 +11,6 @@
     ],
     "minimum-stability": "stable",
     "require": {
-        "ivopetkov/html5-dom-document-php": "2.*",
         "opctim/php-nilsimsa": "^1.0",
         "league/uri": "^6.5",
         "scrivo/highlight.php": "^9.18",

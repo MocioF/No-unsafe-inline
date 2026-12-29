@@ -37,7 +37,6 @@
 		<directory name="vendor/rubix"/>
 		<directory name="vendor/league"/>
 		<directory name="vendor/masterminds"/>
-		<directory name="vendor/ivopetkov"/>
 		<directory name="vendor/opctim"/>
 	</extraFiles>
 	<!-- Only the taint analysis matters here: the other issues are left to PHPStan. -->

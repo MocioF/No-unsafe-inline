@@ -118,7 +118,7 @@ Timings are not committed: they belong to the machine they were measured on.
     make golden-update      # regenerates it
 
 The output depends on the HTML parser (`PHP_DOM_HTMLDOC` on PHP >= 8.4, otherwise
-`IVOPETKOV` or `MASTERMINDS` depending on libxml), so there is a file for each parser;
+`MASTERMINDS`), so there is a file for each parser;
 a scenario without a recorded hash is skipped. Generate the missing files on the
 baseline. Changes made for performance must keep the golden master green; changes that
 modify the output on purpose regenerate it in a dedicated commit.

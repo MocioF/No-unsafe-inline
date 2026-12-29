@@ -660,7 +660,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				if ( ! $node instanceof \DOMElement && ! $node instanceof \Dom\Element ) {
 					continue;
 				}
-				$content  = $this->clean_text_content( $node->textContent );
+				$content  = strval( $node->textContent );
 				$decision = $this->decide( $content, $tagname, null, true );
 				if ( ! $decision['allowed'] ) {
 					continue;
@@ -1920,7 +1920,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				$this->restore_document( $state );
 			}
 			if ( null !== $html ) {
-				$iframe->setAttribute( 'srcdoc', self::srcdoc_output( $html ) );
+				$iframe->setAttribute( 'srcdoc', trim( $html ) );
 			}
 		}
 	}
@@ -1928,8 +1928,8 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	/**
 	 * The elements and attributes of the current srcdoc document
 	 *
-	 * The manipulation changes only attributes. The HTML written by the parsers is not used
-	 * to find the changes: HTML5DOMDocument changes the document while it writes it.
+	 * The manipulation changes only attributes: the document is written again only if they
+	 * changed.
 	 *
 	 * @since 1.4.0
 	 * @return string
@@ -1955,19 +1955,6 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$this->collapse_templates();
 		$html = $this->save_html();
 		return is_string( $html ) ? $html : '';
-	}
-
-	/**
-	 * The value written in a srcdoc attribute
-	 *
-	 * HTML5DOMDocument adds an empty <html> element at the end of a document without it.
-	 *
-	 * @since 1.4.0
-	 * @param string $html The HTML of the manipulated document.
-	 * @return string
-	 */
-	private static function srcdoc_output( $html ) {
-		return trim( (string) preg_replace( '#<html></html>\s*$#i', '', trim( $html ) ) );
 	}
 
 	/**

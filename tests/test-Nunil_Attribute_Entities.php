@@ -2,10 +2,11 @@
 /**
  * Character references in the event handler, style and srcdoc attributes (1.4.0).
  *
- * HTML5DOMDocument (libxml 2.13.9 or earlier, PHP < 8.4) decoded them with the default flags
- * of html_entity_decode(): until PHP 8.0 &#039; (written by esc_attr() for ') stayed in the
- * value, and &apos; stays with every PHP version. The handlers were captured, hashed and
- * moved with the reference in their code (a syntax error in the injected script).
+ * HTML5DOMDocument (libxml 2.13.9 or earlier, PHP < 8.4, used until 1.3.x) decoded them with
+ * the default flags of html_entity_decode(): until PHP 8.0 &#039; (written by esc_attr() for ')
+ * stayed in the value, and &apos; stays with every PHP version. The handlers were captured,
+ * hashed and moved with the reference in their code (a syntax error in the injected script).
+ * The parsers in use must decode them as the browsers.
  */
 final class Nunil_Attribute_EntitiesTest extends \WP_UnitTestCase {
 
@@ -34,7 +35,6 @@ final class Nunil_Attribute_EntitiesTest extends \WP_UnitTestCase {
 		}
 		return array(
 			'MASTERMINDS' => array( 'MASTERMINDS' ),
-			'IVOPETKOV'   => array( 'IVOPETKOV' ),
 		);
 	}
 
@@ -70,11 +70,7 @@ final class Nunil_Attribute_EntitiesTest extends \WP_UnitTestCase {
 		$property = new ReflectionProperty( \NUNIL\Nunil_Capture::class, 'dommethod' );
 		nunil_test_accessible( $property );
 		$property->setValue( $capture, $parser );
-		if ( 'IVOPETKOV' === $parser ) {
-			$document                     = new \IvoPetkov\HTML5DOMDocument();
-			$document->preserveWhiteSpace = true;
-			$capture->domdocument         = $document;
-		} elseif ( 'MASTERMINDS' === $parser ) {
+		if ( 'MASTERMINDS' === $parser ) {
 			$html5 = new ReflectionProperty( \NUNIL\Nunil_Capture::class, 'html5' );
 			nunil_test_accessible( $html5 );
 			$html5->setValue(

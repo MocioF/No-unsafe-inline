@@ -12,8 +12,6 @@
 
 namespace NUNIL;
 
-use IvoPetkov\HTML5DOMDocument;
-use IvoPetkov\HTML5DOMElement;
 use Masterminds\HTML5;
 use NUNIL\Nunil_Lib_Utils as Utils;
 use NUNIL\Nunil_Exception;
@@ -56,11 +54,11 @@ class Nunil_Capture {
 	public $htmlsource;
 
 	/**
-	 * The HTML5DOMDocument object.
+	 * The DOM document of the page.
 	 *
 	 * @since  1.0.0
 	 * @access private
-	 * @var   HTML5DOMDocument|\DOMDocument|\Dom\HTMLDocument A Dom Document object.
+	 * @var   \DOMDocument|\Dom\HTMLDocument A Dom Document object.
 	 */
 	public $domdocument;
 
@@ -122,7 +120,7 @@ class Nunil_Capture {
 	 *
 	 * @since 1.2.4
 	 * @access private
-	 * @var string $dommethod One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'
+	 * @var string $dommethod One of 'PHP_DOM_HTMLDOC', 'MASTERMINDS'
 	 */
 	protected $dommethod;
 
@@ -178,7 +176,7 @@ class Nunil_Capture {
 	 * shadow root (<template shadowrootmode>) are found neither by querySelectorAll() nor by
 	 * the rules of the document: moved, the attributes were lost. They are left in place and
 	 * allowed by hash, with 'unsafe-hashes' (NODES_IN_TEMPLATES). Until 1.3.x Masterminds and HTML5DOMDocument
-	 * moved them, Dom\HTMLDocument did not see them.
+	 * (the parser used until 1.3.x with libxml 2.13.9 and earlier) moved them, Dom\HTMLDocument did not see them.
 	 *
 	 * @since 1.4.0
 	 * @var string
@@ -237,10 +235,6 @@ class Nunil_Capture {
 		switch ( $this->dommethod ) {
 			case 'PHP_DOM_HTMLDOC':
 				break;
-			case 'IVOPETKOV':
-				$this->domdocument                     = new HTML5DOMDocument();
-				$this->domdocument->preserveWhiteSpace = true;
-				break;
 			case 'MASTERMINDS':
 				$options     = array(
 					'encode_entities' => false,
@@ -268,14 +262,16 @@ class Nunil_Capture {
 	 *
 	 * @since 1.2.4
 	 * @since 1.4.0 Public and static, to show the HTML parser in the support box.
-	 * @return string One of 'PHP_DOM_HTMLDOC', 'IVOPETKOV', 'MASTERMINDS'
+	 * @since 1.4.0 masterminds/html5 also with libxml 2.13.9 and earlier: ivopetkov/html5-dom-document-php
+	 *              is no longer used. It parsed with the HTML 4 parser of libxml, which builds a
+	 *              different tree from the browsers (CDATA in svg, <xmp>, <title> and <style> closed
+	 *              by other tags): written again, markup that the browsers read as text could
+	 *              become active elements.
+	 * @return string One of 'PHP_DOM_HTMLDOC', 'MASTERMINDS'
 	 */
 	public static function detect_method(): string {
 		if ( version_compare( PHP_VERSION, '8.4.0' ) >= 0 ) {
 			return 'PHP_DOM_HTMLDOC';
-		}
-		if ( version_compare( strval( LIBXML_VERSION ), '21309' ) <= 0 ) {
-			return 'IVOPETKOV';
 		}
 		return 'MASTERMINDS';
 	}
@@ -312,11 +308,6 @@ class Nunil_Capture {
 				$this->domdocument = \Dom\HTMLDocument::createFromString( $htmlsource, $srcdoc ? LIBXML_COMPACT | LIBXML_NOERROR : LIBXML_COMPACT | LIBXML_HTML_NOIMPLIED | LIBXML_NOERROR );
 				$this->expand_templates();
 				break;
-			case 'IVOPETKOV':
-				if ( $this->domdocument instanceof HTML5DOMDocument ) {
-					$this->domdocument->loadHTML( $htmlsource, HTML5DOMDocument::ALLOW_DUPLICATE_IDS | HTML5DOMDocument::OPTIMIZE_HEAD | LIBXML_HTML_NODEFDTD | LIBXML_HTML_NOIMPLIED | LIBXML_BIGLINES );
-				}
-				break;
 			case 'MASTERMINDS':
 				if ( $this->html5 instanceof HTML5 ) {
 					$this->domdocument = $this->html5->loadHTML( $htmlsource );
@@ -349,7 +340,7 @@ class Nunil_Capture {
 	 *
 	 * @since 1.4.0
 	 * @param string $srcdoc The value of the srcdoc attribute.
-	 * @return array{domdocument: HTML5DOMDocument|\DOMDocument|\Dom\HTMLDocument, base_url: string|null, expanded_templates: list<\Dom\Element>} The state of the page.
+	 * @return array{domdocument: \DOMDocument|\Dom\HTMLDocument, base_url: string|null, expanded_templates: list<\Dom\Element>} The state of the page.
 	 */
 	protected function swap_document( $srcdoc ) {
 		$state                    = array(
@@ -358,10 +349,6 @@ class Nunil_Capture {
 			'expanded_templates' => $this->expanded_templates,
 		);
 		$this->expanded_templates = array();
-		if ( 'IVOPETKOV' === $this->dommethod ) {
-			$this->domdocument                     = new HTML5DOMDocument();
-			$this->domdocument->preserveWhiteSpace = true;
-		}
 		$this->parse_html( $srcdoc, true );
 		$this->base_url = null;
 		if ( 0 === $this->domdocument->getElementsByTagName( 'base' )->length ) {
@@ -374,7 +361,7 @@ class Nunil_Capture {
 	 * Puts back the page after swap_document()
 	 *
 	 * @since 1.4.0
-	 * @param array{domdocument: HTML5DOMDocument|\DOMDocument|\Dom\HTMLDocument, base_url: string|null, expanded_templates: list<\Dom\Element>} $state The state returned by swap_document().
+	 * @param array{domdocument: \DOMDocument|\Dom\HTMLDocument, base_url: string|null, expanded_templates: list<\Dom\Element>} $state The state returned by swap_document().
 	 * @return void
 	 */
 	protected function restore_document( $state ): void {
@@ -432,7 +419,7 @@ class Nunil_Capture {
 	 * getElementsByTagName()) do not see. So the <style> and <script> elements of the
 	 * declarative shadow roots (<template shadowrootmode="open">) and of the templates that
 	 * scripts clone were neither captured nor allowed, and the policy blocked them. With
-	 * Masterminds and HTML5DOMDocument the content of a <template> is made of its children.
+	 * Masterminds the content of a <template> is made of its children.
 	 *
 	 * Here the content (innerHTML) is parsed in an element of the document and moved into the
 	 * children of the <template>, as with the other parsers; collapse_templates() puts it back
@@ -952,15 +939,10 @@ class Nunil_Capture {
 	}
 
 	/**
-	 * The value of an attribute, with its character references decoded as in the browsers
+	 * The value of an attribute
 	 *
-	 * HTML5DOMDocument replaces the character references of the source with markers and its
-	 * getAttribute() decodes them with html_entity_decode() and its default flags: until
-	 * PHP 8.0 &#039; (written by esc_attr() for ') was not decoded, so the event handlers
-	 * and style attributes with quotes were captured, hashed and moved with &#039; in their
-	 * code; &apos; and the other HTML5 names are not decoded with any PHP version. Here the
-	 * markers are decoded with ENT_QUOTES | ENT_HTML5. The other parsers decode the references
-	 * while parsing.
+	 * The parsers decode the character references while parsing. During the development
+	 * of 1.4.0 it also decoded the markers of HTML5DOMDocument, which is no longer used.
 	 *
 	 * @since 1.4.0
 	 * @param \DOMElement|\Dom\Element $node The element.
@@ -968,24 +950,7 @@ class Nunil_Capture {
 	 * @return string
 	 */
 	protected static function attribute_value( $node, $name ) {
-		if ( ! $node instanceof HTML5DOMElement ) {
-			return strval( $node->getAttribute( $name ) );
-		}
-		$attribute = $node->getAttributeNode( $name );
-		if ( ! $attribute instanceof \DOMAttr ) {
-			return '';
-		}
-		$value = $attribute->value;
-		if ( false === strpos( $value, 'html5-dom-document-internal-entity' ) ) {
-			return $value;
-		}
-		return (string) preg_replace_callback(
-			'/html5-dom-document-internal-entity([12])-(.*?)-end/',
-			function ( $matches ) {
-				return html_entity_decode( ( '1' === $matches[1] ? '&' : '&#' ) . $matches[2] . ';', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8' );
-			},
-			$value
-		);
+		return strval( $node->getAttribute( $name ) );
 	}
 
 	/**
@@ -1325,8 +1290,8 @@ class Nunil_Capture {
 	 *
 	 * @since  1.0.0
 	 * @access private
-	 * @param  array<array<string>>|null                           $attrs An array of [attr_name] => value.
-	 * @param  \IvoPetkov\HTML5DOMElement|\DOMElement|\Dom\Element $node  An HTML5DOMElement.
+	 * @param  array<array<string>>|null $attrs An array of [attr_name] => value.
+	 * @param  \DOMElement|\Dom\Element  $node  The element.
 	 * @return bool True if the node has all attrs and values or if $attrs is empty.
 	 */
 	private function check_attrs( $attrs, $node ) {
@@ -1428,7 +1393,6 @@ class Nunil_Capture {
 					$tagname   = $tag->get_name();
 
 					$content = strval( $node->textContent );
-					$content = $this->clean_text_content( $content );
 
 					if ( '' !== $content ) {
 						$this->insert_inline_content_in_db( $directive, $tagname, $content );
@@ -1442,58 +1406,6 @@ class Nunil_Capture {
 		$this->processed[ $tag->get_directive() ] = $processed;
 		Utils::set_last_modified( 'external_scripts' );
 		Utils::set_last_modified( 'inline_scripts' );
-	}
-
-	/**
-	 * Clean textContent from HTML5DOMDocument adds
-	 *
-	 * @since 1.0.0
-	 * @access private
-	 * @param string $text Output of $Node->textContent.
-	 * @return string
-	 */
-	public function clean_text_content( $text ) {
-		/**
-		 * Remove code as in HTML5DOMDocument->saveHTML()
-		 * https://github.com/ivopetkov/html5-dom-document-php/blob/5a6bcb7c5399be1a5e589ae7daa3759c3b58bd6f/src/HTML5DOMDocument.php#L370
-		 */
-		if ( strpos( $text, 'html5-dom-document-internal-entity' ) !== false ) {
-				$text = preg_replace( '/html5-dom-document-internal-entity1-(.*?)-end/', '&$1;', $text );
-			if ( ! is_null( $text ) ) {
-				$text = preg_replace( '/html5-dom-document-internal-entity2-(.*?)-end/', '&#$1;', $text );
-			}
-		}
-
-		$code_to_remove = array(
-			'html5-dom-document-internal-content',
-			'<meta data-html5-dom-document-internal-attribute="charset-meta" http-equiv="content-type" content="text/html; charset=utf-8">',
-			'</area>',
-			'</base>',
-			'</br>',
-			'</col>',
-			'</command>',
-			'</embed>',
-			'</hr>',
-			'</img>',
-			'</input>',
-			'</keygen>',
-			'</link>',
-			'</meta>',
-			'</param>',
-			'</source>',
-			'</track>',
-			'</wbr>',
-			'<![CDATA[-html5-dom-document-internal-cdata',
-			'-html5-dom-document-internal-cdata]]>',
-			'-html5-dom-document-internal-cdata-endtagfix',
-		);
-		if ( ! is_null( $text ) ) {
-			$text = str_replace( $code_to_remove, '', $text );
-		}
-		if ( is_null( $text ) ) {
-			$text = '';
-		}
-		return $text;
 	}
 
 	/**

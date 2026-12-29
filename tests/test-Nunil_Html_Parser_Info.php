@@ -5,7 +5,7 @@
 final class Nunil_Html_Parser_InfoTest extends \WP_UnitTestCase {
 
 	/**
-	 * The parser chosen for the versions of PHP and libxml.
+	 * The parser chosen for the version of PHP.
 	 *
 	 * @return string
 	 */
@@ -13,11 +13,21 @@ final class Nunil_Html_Parser_InfoTest extends \WP_UnitTestCase {
 		if ( PHP_VERSION_ID >= 80400 ) {
 			return 'PHP_DOM_HTMLDOC';
 		}
-		return LIBXML_VERSION <= 21309 ? 'IVOPETKOV' : 'MASTERMINDS';
+		return 'MASTERMINDS';
 	}
 
-	public function test_detect_method_follows_php_and_libxml(): void {
+	public function test_detect_method_follows_php(): void {
 		$this->assertSame( $this->expected_method(), \NUNIL\Nunil_Capture::detect_method() );
+	}
+
+	/**
+	 * Since 1.4.0 the libraries in the plugin do not include ivopetkov/html5-dom-document-php.
+	 */
+	public function test_html5domdocument_is_not_shipped(): void {
+		$this->assertFalse( class_exists( '\IvoPetkov\HTML5DOMDocument' ) );
+		$version = new ReflectionMethod( \NUNIL\Nunil_Admin_Support_Box::class, 'library_version' );
+		nunil_test_accessible( $version );
+		$this->assertSame( '', $version->invoke( null, 'ivopetkov/html5-dom-document-php' ) );
 	}
 
 	/**
@@ -28,8 +38,7 @@ final class Nunil_Html_Parser_InfoTest extends \WP_UnitTestCase {
 	public static function parsers_provider(): array {
 		return array(
 			'Dom\HTMLDocument' => array( 'PHP_DOM_HTMLDOC', 'Dom\HTMLDocument (PHP ', 'PHP 8.4' ),
-			'IvoPetkov'        => array( 'IVOPETKOV', 'ivopetkov/html5-dom-document-php v', 'libxml 2.13.9 or earlier' ),
-			'Masterminds'      => array( 'MASTERMINDS', 'masterminds/html5 2.', 'libxml later than 2.13.9' ),
+			'Masterminds'      => array( 'MASTERMINDS', 'masterminds/html5 2.', 'PHP earlier than 8.4' ),
 		);
 	}
 

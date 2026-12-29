@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2517bcfad7c7bd4a019f2557c9bde13c",
+    "content-hash": "d472620855df4a262dcd5698d15c2a0c",
     "packages": [
         {
             "name": "amphp/amp",
@@ -617,52 +617,6 @@
             },
             "time": "2023-02-10T10:13:42+00:00",
             "published-time": "2023-02-08T23:44:22+00:00"
-        },
-        {
-            "name": "ivopetkov/html5-dom-document-php",
-            "version": "v2.7.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/ivopetkov/html5-dom-document-php.git",
-                "reference": "cbbe2d5d03acc020ec78c72fdb20302cb3cdc872"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/ivopetkov/html5-dom-document-php/zipball/cbbe2d5d03acc020ec78c72fdb20302cb3cdc872",
-                "reference": "cbbe2d5d03acc020ec78c72fdb20302cb3cdc872",
-                "shasum": ""
-            },
-            "require": {
-                "ext-dom": "*",
-                "php": "7.0.*|7.1.*|7.2.*|7.3.*|7.4.*|8.0.*|8.1.*|8.2.*|8.3.*"
-            },
-            "require-dev": {
-                "ivopetkov/docs-generator": "1.*"
-            },
-            "type": "library",
-            "autoload": {
-                "files": [
-                    "autoload.php"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Ivo Petkov",
-                    "email": "ivo@ivopetkov.com",
-                    "homepage": "http://ivopetkov.com"
-                }
-            ],
-            "description": "HTML5 DOMDocument PHP library (extends DOMDocument)",
-            "support": {
-                "issues": "https://github.com/ivopetkov/html5-dom-document-php/issues",
-                "source": "https://github.com/ivopetkov/html5-dom-document-php/tree/v2.7.0"
-            },
-            "time": "2023-11-24T17:25:06+00:00",
-            "published-time": "2023-11-24T17:27:04+00:00"
         },
         {
             "name": "joomla/string",

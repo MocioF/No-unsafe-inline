@@ -63,9 +63,7 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 	/**
 	 * The parsers that Nunil_Capture::detect_method() can choose with this PHP version.
 	 *
-	 * With PHP 8.4 only Dom\HTMLDocument: HTML5DOMDocument is never loaded there (its source
-	 * has implicitly nullable parameters, deprecated by PHP 8.4). Below 8.4 the choice depends
-	 * on the version of libxml, and both are tested.
+	 * Dom\HTMLDocument with PHP 8.4 and later, masterminds/html5 below.
 	 *
 	 * @return array<string, array{string}>
 	 */
@@ -75,7 +73,6 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 		}
 		return array(
 			'MASTERMINDS' => array( 'MASTERMINDS' ),
-			'IVOPETKOV'   => array( 'IVOPETKOV' ),
 		);
 	}
 
@@ -90,11 +87,7 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 		$property = new ReflectionProperty( \NUNIL\Nunil_Capture::class, 'dommethod' );
 		nunil_test_accessible( $property );
 		$property->setValue( $capture, $parser );
-		if ( 'IVOPETKOV' === $parser ) {
-			$document                     = new \IvoPetkov\HTML5DOMDocument();
-			$document->preserveWhiteSpace = true;
-			$capture->domdocument         = $document;
-		} elseif ( 'MASTERMINDS' === $parser ) {
+		if ( 'MASTERMINDS' === $parser ) {
 			$html5 = new ReflectionProperty( \NUNIL\Nunil_Capture::class, 'html5' );
 			nunil_test_accessible( $html5 );
 			$html5->setValue(

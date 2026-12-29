@@ -36,7 +36,6 @@ final class Nunil_Output_EncodingTest extends \WP_UnitTestCase {
 		}
 		return array(
 			'MASTERMINDS' => array( 'MASTERMINDS' ),
-			'IVOPETKOV'   => array( 'IVOPETKOV' ),
 		);
 	}
 
@@ -44,11 +43,7 @@ final class Nunil_Output_EncodingTest extends \WP_UnitTestCase {
 		$property = new ReflectionProperty( \NUNIL\Nunil_Capture::class, 'dommethod' );
 		nunil_test_accessible( $property );
 		$property->setValue( $capture, $parser );
-		if ( 'IVOPETKOV' === $parser ) {
-			$document                     = new \IvoPetkov\HTML5DOMDocument();
-			$document->preserveWhiteSpace = true;
-			$capture->domdocument         = $document;
-		} elseif ( 'MASTERMINDS' === $parser ) {
+		if ( 'MASTERMINDS' === $parser ) {
 			$html5 = new ReflectionProperty( \NUNIL\Nunil_Capture::class, 'html5' );
 			nunil_test_accessible( $html5 );
 			$html5->setValue(

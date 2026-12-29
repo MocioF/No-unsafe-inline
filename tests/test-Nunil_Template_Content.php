@@ -52,11 +52,9 @@ final class Nunil_Template_ContentTest extends \WP_UnitTestCase {
 	 * @return array<string>
 	 */
 	private static function names( $nodes ): array {
-		$capture = new \NUNIL\Nunil_Capture();
-		$names   = array();
+		$names = array();
 		foreach ( $nodes as $node ) {
-			// clean_text_content(): without the CDATA markers of HTML5DOMDocument.
-			$names[] = strtolower( $node->localName ) . ':' . trim( $capture->clean_text_content( $node->textContent ) );
+			$names[] = strtolower( $node->localName ) . ':' . trim( $node->textContent );
 		}
 		return $names;
 	}
