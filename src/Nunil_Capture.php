@@ -54,6 +54,14 @@ class Nunil_Capture {
 	public $htmlsource;
 
 	/**
+	 * The HTML parsed by load_html() (without the debug output before <!DOCTYPE)
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	protected $parsed_source = '';
+
+	/**
 	 * The DOM document of the page.
 	 *
 	 * @since  1.0.0
@@ -286,8 +294,10 @@ class Nunil_Capture {
 	public function load_html( $htmlsource ): void {
 		$this->base_url           = null;
 		$this->expanded_templates = array();
+		$this->parsed_source      = '';
 		if ( '' !== $htmlsource ) {
-			$this->parse_html( $this->remove_debug_display( $htmlsource ) );
+			$this->parsed_source = $this->remove_debug_display( $htmlsource );
+			$this->parse_html( $this->parsed_source );
 		}
 	}
 
