@@ -315,8 +315,15 @@ final class Nunil_Page_Cache_ProcessingTest extends \WP_UnitTestCase {
 	}
 
 	public function test_without_the_hook_the_cache_stores_the_original_page(): void {
+		// This test failed rarely in the whole suite (never alone): the message tells why.
+		global $wp_filter;
+		$callbacks = array();
+		foreach ( isset( $wp_filter['w3tc_processed_content'] ) ? $wp_filter['w3tc_processed_content']->callbacks : array() as $priority => $list ) {
+			$callbacks[] = $priority . ':' . implode( ',', array_keys( $list ) );
+		}
+		$levels = wp_json_encode( array_column( ob_get_status( true ), 'name' ) );
 		$output = $this->request();
-		$this->assertSame( 0, self::metas( (string) $this->cached ), 'Before the fix' );
+		$this->assertSame( 0, self::metas( (string) $this->cached ), 'Before the fix. Callbacks of w3tc_processed_content: ' . implode( ' | ', $callbacks ) . '; output buffers: ' . $levels . '; processed: ' . var_export( $GLOBALS['nunil_page_processed'], true ) );
 		$this->assertSame( 1, self::metas( $output ), 'The response is processed anyway' );
 	}
 

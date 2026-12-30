@@ -176,6 +176,35 @@ async function eventHandlers(browser, base, name) {
 	await page.close();
 }
 
+/**
+ * Mutation XSS (pages/mutation-xss.html): images that are text in the page as written must not
+ * be active elements (with onerror) in the page written by the plugin, with any parser.
+ *
+ * @param {object} browser - The browser.
+ * @param {string} base - The address of the server.
+ * @param {string} name - The page.
+ */
+async function mutationXss(browser, base, name) {
+	const active = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-vector][onerror]')).map((e) => e.getAttribute('data-vector')));
+	const raw = await browser.newPage({ javaScriptEnabled: false });
+	await raw.setContent(fs.readFileSync(path.join(__dirname, 'pages', 'mutation-xss.html'), 'utf8'));
+	const inert = await active(raw);
+	await raw.close();
+	check(name + ': the vectors are inert in the page as written', 0 === inert.length, inert.join(', '));
+	const page = await browser.newPage();
+	await page.addInitScript(init);
+	await page.goto(base + '/' + name + '.html', { waitUntil: 'load' });
+	await page.waitForTimeout(200);
+	const written = await active(page);
+	check(name + ': no vector active in the page written by the plugin', 0 === written.length, written.join(', '));
+	check(name + ': the page written by the plugin is complete', null !== await page.$('#end'), 'no #end');
+	const href = String(await page.getAttribute('#js-url', 'href'));
+	check(name + ': a javascript: URL written percent-encoded is not taken for a divergence', /^javascript:/.test(href), href);
+	const logged = await page.evaluate(() => window.L.slice());
+	check(name + ': no vector run', 0 === logged.length, logged.join(', '));
+	await page.close();
+}
+
 async function inlineStyles(browser, base, name) {
 	console.log('\n' + name);
 	const page = await browser.newPage();
@@ -868,6 +897,8 @@ async function shadowRoots(browser, base, name) {
 		await eventHandlers(browser, base, 'event-handlers-sha256');
 		await inlineStyles(browser, base, 'inline-styles');
 		await inlineStyles(browser, base, 'inline-styles-sha256');
+		await mutationXss(browser, base, 'mutation-xss');
+		await mutationXss(browser, base, 'mutation-xss-sha256');
 		await fixStyle(browser, base, 'fix-style');
 		await fixStyleHash(browser, base, 'fix-style-sha256');
 		await scriptsAddedByScripts(browser, base, 'fix-style');

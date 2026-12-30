@@ -48,6 +48,13 @@ markup, no CSP violations.
 classes kept, `style.display` readable and changeable by scripts, a change made by a script
 before the injected one, `</style>` inside a style, the first rendering without JavaScript.
 
+`pages/mutation-xss.html` covers mutation XSS: images that are text for the browsers (CDATA
+sections in `<svg>` and `<math>`, `<math>` with `<mglyph>` and `<style>`, nested forms with
+`<math>`, `<xmp>` closed by a table) must not be active elements in the page written by the
+plugin, with the parser in use; the page is complete; a `javascript:` URL with a space
+(written percent-encoded by libxml) is not taken for a divergence. The images are compared in
+the page as written (JavaScript disabled) and in the page written by the plugin.
+
 `pages/fix-style.html` covers `no-unsafe-inline-fix-style.js` (option `fix_setattribute_style`)
 without a `<style>` before it: no errors, `appendChild()` and `insertBefore()` replaced, a
 `<style>` added by a script receives the nonce of the page (also without attributes, with

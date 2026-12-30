@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mutation XSS</title>
+</head>
+<body>
+<p id="intro">HTML inert in the page (the images are text for the browsers) that a parser could make active when the page is written again. Each image has data-vector and data-not-whitelisted.</p>
+<div id="cdata-svg"><svg><![CDATA[</svg><img data-not-whitelisted data-vector="cdata-svg" src="data:," onerror="log('cdata-svg')">]]></svg></div>
+<div id="cdata-math"><math><mtext><![CDATA[</mtext></math><img data-not-whitelisted data-vector="cdata-math" src="data:," onerror="log('cdata-math')">]]></mtext></math></div>
+<div id="math-mglyph"><math><mtext><table><mglyph><style><img data-not-whitelisted data-vector="math-mglyph" src="data:," onerror="log('math-mglyph')"></style></mglyph></table></mtext></math></div>
+<div id="form-nest"><form><math><mtext></form><form><mglyph><style></math><img data-not-whitelisted data-vector="form-nest" src="data:," onerror="log('form-nest')"></style></mglyph></form></div>
+<div id="xmp-table"><xmp><table><tr><td>a</td></tr></table><img data-not-whitelisted data-vector="xmp-table" src="data:," onerror="log('xmp-table')"></xmp></div>
+<div id="javascript-url"><math><mi>x</mi></math><a id="js-url" href="javascript: log('js-url')">a javascript: URL with a space, written percent-encoded by libxml</a></div>
+<p id="end">end</p>
+</body>
+</html>
