@@ -260,12 +260,12 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 	/**
 	 * Mutation XSS in a srcdoc document (as in test-Nunil_Output_Check.php for the page): with
 	 * Dom\HTMLDocument the image of <math><mtext><table><mglyph><style><img onerror> becomes
-	 * active when the srcdoc is written again (with the nonce of its <style>). The srcdoc is
-	 * left as it was.
+	 * active when the srcdoc is written again (with the nonce of its <style>). The image is
+	 * removed from the srcdoc, which keeps the nonce.
 	 *
 	 * @return void
 	 */
-	public function test_srcdoc_that_would_activate_content_is_left_as_it_was(): void {
+	public function test_divergent_content_is_removed_from_the_srcdoc(): void {
 		if ( version_compare( PHP_VERSION, '8.4.0' ) < 0 ) {
 			$this->markTestSkipped( 'Only Dom\HTMLDocument writes this vector as active content.' );
 		}
@@ -277,8 +277,11 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 		$before = intval( $wpdb->get_var( "SELECT COUNT(*) FROM $logs WHERE message LIKE '%srcdoc%mutation XSS%'" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$result = self::manipulate( 'PHP_DOM_HTMLDOC', self::page( $srcdoc ), array( 'inline_scripts_mode' => 'nonce' ) );
 
-		$this->assertSame( $srcdoc, self::srcdoc_of( $result['html'] ) );
-		$this->assertSame( $before + 1, intval( $wpdb->get_var( "SELECT COUNT(*) FROM $logs WHERE message LIKE '%srcdoc%mutation XSS%'" ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$written = self::srcdoc_of( $result['html'] );
+		$this->assertMatchesRegularExpression( '#<style nonce="[^"]+">#', $written );
+		$document = \Dom\HTMLDocument::createFromString( $written, LIBXML_NOERROR );
+		$this->assertSame( 0, $document->querySelectorAll( 'img[onerror]' )->length );
+		$this->assertSame( $before + 1, intval( $wpdb->get_var( "SELECT COUNT(*) FROM $logs WHERE message LIKE '%srcdoc%removed from the srcdoc%'" ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**

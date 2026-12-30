@@ -105,15 +105,20 @@ final class Nunil_Output_CheckTest extends \WP_UnitTestCase {
 		$this->assertSame( 0, self::active_images( self::manipulated( $html ) ) );
 	}
 
-	public function test_divergent_output_sends_the_page_as_it_came(): void {
+	public function test_divergent_content_is_removed_from_the_page(): void {
 		if ( 'PHP_DOM_HTMLDOC' !== \NUNIL\Nunil_Capture::detect_method() ) {
 			$this->markTestSkipped( 'Only Dom\HTMLDocument writes this vector as active content.' );
 		}
+		global $wpdb;
 		$html   = self::page( '<math><mtext><table><mglyph><style><img src=x onerror=alert(1)></style></mglyph></table></mtext></math>' );
 		$before = self::mxss_logs();
+		$output = self::manipulated( $html );
 
-		$this->assertSame( $html, self::manipulated( $html ) );
+		// The page written by the plugin, not the page as it came, without the active image.
+		$this->assertNotSame( $html, $output );
+		$this->assertSame( 0, self::active_images( $output ) );
 		$this->assertSame( $before + 1, self::mxss_logs() );
+		$this->assertSame( '1', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}nunil_logs WHERE message LIKE '%that content has been removed from the page%'" ) );
 	}
 
 	public function test_math_without_divergence_is_manipulated(): void {

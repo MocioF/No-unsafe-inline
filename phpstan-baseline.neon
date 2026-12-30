@@ -225,7 +225,7 @@ parameters:
 		-
 			rawMessage: Access to property $nodeName on an unknown class Dom\Attr.
 			identifier: class.notFound
-			count: 3
+			count: 5
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -237,7 +237,13 @@ parameters:
 		-
 			rawMessage: Access to property $ownerElement on an unknown class Dom\Attr.
 			identifier: class.notFound
-			count: 2
+			count: 4
+			path: src/Nunil_Manipulate_DOM.php
+
+		-
+			rawMessage: Access to property $parentNode on an unknown class Dom\Element.
+			identifier: class.notFound
+			count: 1
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -303,7 +309,13 @@ parameters:
 		-
 			rawMessage: 'Call to method removeAttribute() on an unknown class Dom\Element.'
 			identifier: class.notFound
-			count: 2
+			count: 3
+			path: src/Nunil_Manipulate_DOM.php
+
+		-
+			rawMessage: 'Call to method removeChild() on an unknown class Dom\Node.'
+			identifier: class.notFound
+			count: 1
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -333,13 +345,19 @@ parameters:
 		-
 			rawMessage: Class Dom\Element not found.
 			identifier: class.notFound
-			count: 8
+			count: 9
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
 			rawMessage: Class Dom\HTMLDocument not found.
 			identifier: class.notFound
 			count: 5
+			path: src/Nunil_Manipulate_DOM.php
+
+		-
+			rawMessage: Class Dom\Node not found.
+			identifier: class.notFound
+			count: 1
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -352,6 +370,12 @@ parameters:
 			rawMessage: Iterating over an object of an unknown class Dom\NodeList.
 			identifier: class.notFound
 			count: 5
+			path: src/Nunil_Manipulate_DOM.php
+
+		-
+			rawMessage: 'Method NUNIL\Nunil_Manipulate_DOM::active_items() has invalid return type Dom\Element.'
+			identifier: class.notFound
+			count: 1
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -397,7 +421,19 @@ parameters:
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
+			rawMessage: 'Parameter $document of method NUNIL\Nunil_Manipulate_DOM::active_items() has invalid type Dom\HTMLDocument.'
+			identifier: class.notFound
+			count: 1
+			path: src/Nunil_Manipulate_DOM.php
+
+		-
 			rawMessage: 'Parameter $document of method NUNIL\Nunil_Manipulate_DOM::active_signature() has invalid type Dom\HTMLDocument.'
+			identifier: class.notFound
+			count: 1
+			path: src/Nunil_Manipulate_DOM.php
+
+		-
+			rawMessage: 'Parameter $document of method NUNIL\Nunil_Manipulate_DOM::write_document() has invalid type Dom\HTMLDocument.'
 			identifier: class.notFound
 			count: 1
 			path: src/Nunil_Manipulate_DOM.php
