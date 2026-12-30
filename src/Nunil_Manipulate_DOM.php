@@ -629,9 +629,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			if ( ! $attribute instanceof \DOMAttr && ! $attribute instanceof \Dom\Attr ) {
 				continue;
 			}
-			$url = strtolower( (string) preg_replace( '/[\x00-\x20]+/', '', strval( $attribute->value ) ) );
-			if ( 0 === strpos( $url, 'javascript:' ) ) {
-				$add( 'url ' . strtolower( strval( $attribute->nodeName ) ) . '=' . $url );
+			$code = self::javascript_url_code( strval( $attribute->value ) );
+			if ( null !== $code ) {
+				$add( 'url ' . strtolower( strval( $attribute->nodeName ) ) . '=javascript:' . $code );
 			}
 		}
 		$checks = array(
@@ -654,6 +654,27 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		}
 		// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		return $items;
+	}
+
+	/**
+	 * The code that the browsers run for a javascript: URL, or null for any other URL
+	 *
+	 * As in the URL parser of the browsers: C0 controls and spaces at the start and at the end
+	 * are removed, tabs and newlines everywhere; the scheme is read without decoding
+	 * (java%73cript: is not a javascript: URL); the code after it is percent-decoded before it
+	 * runs. libxml writes the URL attributes percent-encoded ("javascript: x" becomes
+	 * "javascript:%20x"): the decoded code is the same.
+	 *
+	 * @since 1.4.0
+	 * @param string $value The value of the attribute.
+	 * @return string|null
+	 */
+	private static function javascript_url_code( $value ) {
+		$url = str_replace( array( "\t", "\n", "\r" ), '', trim( $value, "\x00..\x20" ) );
+		if ( 0 !== stripos( $url, 'javascript:' ) ) {
+			return null;
+		}
+		return rawurldecode( substr( $url, strlen( 'javascript:' ) ) );
 	}
 
 	/**

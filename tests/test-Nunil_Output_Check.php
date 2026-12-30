@@ -158,4 +158,51 @@ final class Nunil_Output_CheckTest extends \WP_UnitTestCase {
 
 		$this->assertSame( 1, self::active_images( $output ) );
 	}
+
+	/**
+	 * libxml writes the URL attributes percent-encoded (Masterminds): a javascript: URL with
+	 * spaces is the same URL for the browsers, not a divergence (it sent the page without nonces).
+	 *
+	 * @return void
+	 */
+	public function test_javascript_urls_with_spaces_are_not_divergent(): void {
+		$html   = self::page( '<math><mi>x</mi></math><a href="javascript: void(0)">a</a><a href=" JavaScript:go(%27a%20b%27)">c</a><form action="javascript:go(\'a b\')"><button>b</button></form>' );
+		$before = self::mxss_logs();
+		self::manipulated( $html );
+
+		$this->assertSame( $before, self::mxss_logs() );
+	}
+
+
+	/**
+	 * The code of a javascript: URL, as the browsers read it.
+	 *
+	 * @return array<string, array{string, string|null}>
+	 */
+	public function javascript_urls(): array {
+		return array(
+			'plain'               => array( 'javascript:void(0)', 'void(0)' ),
+			'space after colon'   => array( 'javascript: void(0)', ' void(0)' ),
+			'written by libxml'   => array( 'javascript:%20void(0)', ' void(0)' ),
+			'case and spaces'     => array( "  JavaScript:go('a b') ", "go('a b')" ),
+			'controls at start'   => array( "\x01\x1fjavascript:a", 'a' ),
+			'tab in the scheme'   => array( "java\tscr\nipt:a", 'a' ),
+			'encoded scheme'      => array( 'java%73cript:a', null ),
+			'space in the scheme' => array( 'java script:a', null ),
+			'other URL'           => array( 'https://example.org/?javascript:a', null ),
+		);
+	}
+
+	/**
+	 * @dataProvider javascript_urls
+	 * @param string      $value The value of the attribute.
+	 * @param string|null $code  The code run by the browsers.
+	 * @return void
+	 */
+	public function test_javascript_url_code( string $value, ?string $code ): void {
+		$method = new ReflectionMethod( \NUNIL\Nunil_Manipulate_DOM::class, 'javascript_url_code' );
+		nunil_test_accessible( $method );
+		$this->assertSame( $code, $method->invoke( null, $value ) );
+	}
+
 }
