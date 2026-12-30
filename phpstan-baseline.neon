@@ -225,7 +225,7 @@ parameters:
 		-
 			rawMessage: Access to property $nodeName on an unknown class Dom\Attr.
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -237,7 +237,7 @@ parameters:
 		-
 			rawMessage: Access to property $ownerElement on an unknown class Dom\Attr.
 			identifier: class.notFound
-			count: 1
+			count: 2
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -297,7 +297,7 @@ parameters:
 		-
 			rawMessage: 'Call to method query() on an unknown class Dom\XPath.'
 			identifier: class.notFound
-			count: 7
+			count: 8
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -327,7 +327,7 @@ parameters:
 		-
 			rawMessage: Class Dom\Attr not found.
 			identifier: class.notFound
-			count: 2
+			count: 3
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
@@ -339,13 +339,13 @@ parameters:
 		-
 			rawMessage: Class Dom\HTMLDocument not found.
 			identifier: class.notFound
-			count: 4
+			count: 5
 			path: src/Nunil_Manipulate_DOM.php
 
 		-
 			rawMessage: Instantiated class Dom\XPath not found.
 			identifier: class.notFound
-			count: 4
+			count: 5
 			path: src/Nunil_Manipulate_DOM.php
 
 		-

@@ -457,6 +457,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			return;
 		}
 		$this->manipulated = true;
+		$this->remove_reserved_attributes();
 		if ( $this->needs_output_check() ) {
 			$this->input_signature = $this->active_signature( $this->domdocument );
 		}
@@ -464,6 +465,47 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$this->manipulate_external_scripts();
 		$this->manipulate_srcdoc_frames();
 		$this->allow_empty_style();
+	}
+
+	/**
+	 * Removes from the page the attributes that no-unsafe-inline-fix-style.js turns into styles
+	 *
+	 * The script writes style="" of the HTML inserted by scripts as data-nunil-style (jQuery
+	 * htmlPrefilter) or data-style-nunil-* (HTML setters, document.write()), and the CSS of the
+	 * <style> it converts in data-nunil-css / data-nunil-blob-css, and applies them through the
+	 * CSSOM, which style-src does not control. It looks for them also in elements that were
+	 * already in the page (the parent of insertAdjacentHTML(), the whole document after
+	 * document.write()): found in the HTML of the page, they would be applied as inline styles
+	 * not allowed by the policy. They never come from WordPress: an injection.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	private function remove_reserved_attributes(): void {
+		$source = $this->parsed_source;
+		if ( false === stripos( $source, 'data-nunil-style' ) && false === stripos( $source, 'data-style-nunil-' ) && false === stripos( $source, 'nunil-css' ) ) {
+			return;
+		}
+		// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM properties.
+		$xpath = $this->domdocument instanceof \Dom\HTMLDocument ? new \Dom\XPath( $this->domdocument ) : new \DOMXPath( $this->domdocument );
+		$nodes = $xpath->query( "//@*[local-name()='data-nunil-style' or local-name()='data-nunil-css' or local-name()='data-nunil-blob-css' or starts-with(local-name(), 'data-style-nunil-')]" );
+		$count = 0;
+		foreach ( $nodes ? iterator_to_array( $nodes ) : array() as $attribute ) {
+			if ( ( $attribute instanceof \DOMAttr || $attribute instanceof \Dom\Attr ) ) {
+				$attribute->ownerElement->removeAttribute( $attribute->nodeName );
+				++$count;
+			}
+		}
+		// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		if ( $count > 0 ) {
+			Log::warning(
+				sprintf(
+					// translators: %d is a number of attributes.
+					esc_html__( 'Removed %d attributes reserved to no-unsafe-inline-fix-style.js (data-nunil-style, data-style-nunil-*, data-nunil-css, data-nunil-blob-css) from the page: they are not written by WordPress and would set inline styles not allowed by the policy.', 'no-unsafe-inline' ),
+					$count
+				)
+			);
+		}
 	}
 
 	/**
