@@ -153,8 +153,9 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 	 */
 	private static function srcdoc_of( string $html ): string {
 		$this_match = array();
-		preg_match( '/<iframe sandbox="allow-scripts" srcdoc="([^"]*)"/', $html, $this_match );
-		return html_entity_decode( $this_match[1] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		// libxml writes the value between single quotes when it contains " and not '.
+		preg_match( '/<iframe sandbox="allow-scripts" srcdoc=(["\'])(.*?)\1/s', $html, $this_match );
+		return html_entity_decode( $this_match[2] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 	/**
@@ -255,4 +256,45 @@ final class Nunil_Srcdoc_FramesTest extends \WP_UnitTestCase {
 		$this->assertStringContainsString( "'" . self::hash( self::BODY_STYLE ) . "'", $this->csp );
 		$this->assertMatchesRegularExpression( "/script-src [^;]*'" . preg_quote( self::hash( self::ONCLICK ), '/' ) . "'/", $this->csp );
 	}
+
+	/**
+	 * Mutation XSS in a srcdoc document (as in test-Nunil_Output_Check.php for the page): with
+	 * Dom\HTMLDocument the image of <math><mtext><table><mglyph><style><img onerror> becomes
+	 * active when the srcdoc is written again (with the nonce of its <style>). The srcdoc is
+	 * left as it was.
+	 *
+	 * @return void
+	 */
+	public function test_srcdoc_that_would_activate_content_is_left_as_it_was(): void {
+		if ( version_compare( PHP_VERSION, '8.4.0' ) < 0 ) {
+			$this->markTestSkipped( 'Only Dom\HTMLDocument writes this vector as active content.' );
+		}
+		global $wpdb;
+		$srcdoc = '<style>' . self::STYLE . '</style><math><mtext><table><mglyph><style><img src=x onerror=alert(1)></style></mglyph></table></mtext></math>';
+		self::capture( 'PHP_DOM_HTMLDOC', self::page( $srcdoc ) );
+		self::whitelist_all();
+		$logs   = $wpdb->prefix . 'nunil_logs';
+		$before = intval( $wpdb->get_var( "SELECT COUNT(*) FROM $logs WHERE message LIKE '%srcdoc%mutation XSS%'" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$result = self::manipulate( 'PHP_DOM_HTMLDOC', self::page( $srcdoc ), array( 'inline_scripts_mode' => 'nonce' ) );
+
+		$this->assertSame( $srcdoc, self::srcdoc_of( $result['html'] ) );
+		$this->assertSame( $before + 1, intval( $wpdb->get_var( "SELECT COUNT(*) FROM $logs WHERE message LIKE '%srcdoc%mutation XSS%'" ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * A srcdoc with harmless MathML is written again as usual.
+	 *
+	 * @dataProvider parsers
+	 * @param string $parser The parser.
+	 * @return void
+	 */
+	public function test_srcdoc_with_math_is_manipulated( string $parser ): void {
+		$srcdoc = '<style>' . self::STYLE . '</style><math><mi>x</mi></math>';
+		self::capture( $parser, self::page( $srcdoc ) );
+		self::whitelist_all();
+		$result = self::manipulate( $parser, self::page( $srcdoc ), array( 'inline_scripts_mode' => 'nonce' ) );
+
+		$this->assertMatchesRegularExpression( '#<style nonce="[^"]+">#', self::srcdoc_of( $result['html'] ) );
+	}
+
 }
