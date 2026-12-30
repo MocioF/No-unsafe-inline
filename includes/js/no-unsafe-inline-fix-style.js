@@ -1017,7 +1017,7 @@ function nunilFixStyle(window, nunilScript) {
    * @returns {boolean}
    */
   function nunilCheckExternalScriptNonce() {
-    if (nunilScript.hasAttribute("nonce")) {
+    if (nunilScript && nunilScript.hasAttribute("nonce")) {
       return true;
     }
     return false;
@@ -1074,7 +1074,10 @@ function nunilFixStyle(window, nunilScript) {
    */
   function nunilGetScriptNonce() {
     var scriptNonce = "";
-    if (nunilScript.hasAttribute("nonce")) {
+    // document.currentScript is null when this file runs as a module, through eval() (some
+    // tools that delay or combine the scripts) or in a shadow root: until 1.4.0 the script
+    // stopped here with a TypeError, and no inline style set by the scripts was applied.
+    if (nunilScript && nunilScript.hasAttribute("nonce")) {
       scriptNonce = nunilScript.getAttribute("nonce");
       if ("" === scriptNonce) {
         scriptNonce = nunilScript.nonce;
