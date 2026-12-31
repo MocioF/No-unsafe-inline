@@ -123,6 +123,9 @@ create_dist() {
   (cd $OUTPUT_PATH && composer dump-autoload --quiet --no-dev --optimize)
   cp index.php $OUTPUT_PATH/vendor/
   check_vendor
+  # Needed only to build vendor/: the plugin does not read them, and composer.lock lists also
+  # the development packages, which are not in the package.
+  rm $OUTPUT_PATH/composer.json $OUTPUT_PATH/composer.lock
 }
 
 # Loads the autoloader of the package and the main classes of the libraries.
@@ -157,15 +160,6 @@ svnsync() {
   svn co -q https://plugins.svn.wordpress.org/no-unsafe-inline $SVN_PATH
   cp -r assets/* "$SVN_PATH/assets/"
 
-  # we don't sync vendor if the lock file is the same
-  #shasum "$SVN_PATH/trunk/composer.lock"
-  #shasum "$OUTPUT_PATH/composer.lock"
-  #if [[ $(shasum "$SVN_PATH/trunk/composer.lock" | head -c 40) == $(shasum "$OUTPUT_PATH/composer.lock" | head -c 40) ]]; then
-  #  rsync -q -av --delete --delete-excluded --delete-before $OUTPUT_PATH/ $SVN_PATH/trunk --exclude vendor
-  #  echo "## no differences in /vendor, similar lock files ##"
-  #else
-  #  rsync -q -av --delete --delete-excluded --delete-before $OUTPUT_PATH/ $SVN_PATH/trunk
-  #fi
   rsync -q -av --delete --delete-excluded --delete-before $OUTPUT_PATH/ $SVN_PATH/trunk
   (cd $SVN_PATH && svn add --force . && svn diff && svn stat)
 }
