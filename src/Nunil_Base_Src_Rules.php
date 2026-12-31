@@ -206,11 +206,13 @@ class Nunil_Base_Src_Rules {
 		} else {
 			$local_home_url = get_home_url();
 		}
+		$local_origin = self::origin( UriString::parse( $local_home_url ) );
 		foreach ( $parsed_urls as $parsed_url ) {
-			$site_url = $parsed_url['scheme'] . '://' . $parsed_url['host'];
+			$port     = self::port_suffix( $parsed_url );
+			$site_url = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $port;
 			$hosts    = array();
 
-			if ( $local_home_url === $site_url ) {
+			if ( isset( $parsed_url['host'] ) && self::origin( $parsed_url ) === $local_origin ) {
 				$hosts[] = '\'self\'';
 			} elseif ( ! isset( $parsed_url['host'] ) ) {
 				switch ( $parsed_url['path'] ) {
@@ -229,20 +231,22 @@ class Nunil_Base_Src_Rules {
 			} else {
 				switch ( $mode ) {
 					case 'host':
-						$hosts[] = $parsed_url['host'];
+						$hosts[] = $parsed_url['host'] . $port;
 						break;
 					case 'domain':
-						$hosts = $this->get_domain_sources( $parsed_url['host'] );
+						foreach ( $this->get_domain_sources( $parsed_url['host'] ) as $domain_source ) {
+							$hosts[] = $domain_source . $port;
+						}
 						break;
 					case 'sch-host':
 						if ( isset( $parsed_url['scheme'] ) ) {
 							$hosts[] = $site_url;
 						} else {
-							$hosts[] = $parsed_url['host'];
+							$hosts[] = $parsed_url['host'] . $port;
 						}
 						break;
 					case 'resource':
-						$hosts[] = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
+						$hosts[] = $site_url . $parsed_url['path'];
 						break;
 				}
 			}
@@ -258,6 +262,56 @@ class Nunil_Base_Src_Rules {
 		return $host_sources;
 	}
 
+
+	/**
+	 * Default ports of the schemes of the host sources
+	 *
+	 * @since 1.4.0
+	 * @var array<string, int>
+	 */
+	const DEFAULT_PORTS = array(
+		'http'  => 80,
+		'https' => 443,
+		'ws'    => 80,
+		'wss'   => 443,
+	);
+
+	/**
+	 * Returns the port of a parsed URL as it goes in a host source
+	 *
+	 * In CSP a host source without a port matches only the default port of the scheme:
+	 * http://localhost does not allow http://localhost:8080. The port is returned with
+	 * its colon when the URL has one that is not the default port of its scheme (any port,
+	 * when the URL has no scheme), otherwise an empty string.
+	 *
+	 * @since 1.4.0
+	 * @param array{ scheme:?string, user:?string, pass:?string, host:?string, port:?int, path:string, query:?string, fragment:?string } $parsed_url A League\Uri\UriString::parse result.
+	 * @return string
+	 */
+	private static function port_suffix( $parsed_url ) {
+		if ( ! isset( $parsed_url['port'] ) ) {
+			return '';
+		}
+		$scheme = isset( $parsed_url['scheme'] ) ? strtolower( $parsed_url['scheme'] ) : '';
+		if ( isset( self::DEFAULT_PORTS[ $scheme ] ) && self::DEFAULT_PORTS[ $scheme ] === $parsed_url['port'] ) {
+			return '';
+		}
+		return ':' . $parsed_url['port'];
+	}
+
+	/**
+	 * Returns the origin of a parsed URL (scheme, host and port that is not the default)
+	 *
+	 * Used to recognize the resources of the site ('self'): the home URL can have a path
+	 * (WordPress in a subfolder) and a port.
+	 *
+	 * @since 1.4.0
+	 * @param array{ scheme:?string, user:?string, pass:?string, host:?string, port:?int, path:string, query:?string, fragment:?string } $parsed_url A League\Uri\UriString::parse result.
+	 * @return string
+	 */
+	private static function origin( $parsed_url ) {
+		return strtolower( (string) $parsed_url['scheme'] . '://' . (string) $parsed_url['host'] ) . self::port_suffix( $parsed_url );
+	}
 
 	/**
 	 * Return the host sources for the whole domain of a host
