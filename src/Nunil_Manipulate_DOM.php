@@ -303,6 +303,25 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $learn_in_page = null;
 
 	/**
+	 * Whether the last content whitelisted by cluster is within the radius of a sample of the
+	 * database, not only of samples learned in this page
+	 *
+	 * Set by check_cluster_whitelist(). learn_in_page() learns only the contents within the
+	 * radius of the database: in a chain of variants A → B → C, each within the radius of the
+	 * previous one, A (allowed by the database) is learned, B (within the radius only of A) is
+	 * allowed but not learned, C is rejected. The links saved in the database count from the
+	 * next request: one more link for each request. Until this check the limit depended on the
+	 * vote of the k nearest neighbours, where the far samples of the database outweighed the
+	 * few learned in the page; since only the samples within the radius vote, the whole chain
+	 * would be allowed in a single page.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var bool
+	 */
+	private $cluster_by_database = true;
+
+	/**
 	 * Whether the page has been manipulated
 	 *
 	 * @since 1.4.0
@@ -1143,7 +1162,8 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				'cluster' => $wl_cluster,
 				'digest'  => $lsh_hex_digest,
 			);
-			if ( false !== $wl_cluster ) {
+			// Only one level in the page: a content allowed by a sample learned in the page is not learned.
+			if ( false !== $wl_cluster && $this->cluster_by_database ) {
 				$this->learn_in_page( $tagname, $event, $hashes, $lsh_hex_digest, $wl_cluster );
 			}
 		}
@@ -1204,8 +1224,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		$row->sha384      = $hashes['sha384'];
 		$row->sha512      = $hashes['sha512'];
 		$row->nilsimsa    = $digest;
-		$row->clustername = $cluster;
-		$row->whitelist   = '1';
+		$row->clustername     = $cluster;
+		$row->whitelist       = '1';
+		$row->learned_in_page = true;
 
 		if ( isset( $classifier ) ) {
 			try {
@@ -1893,19 +1914,23 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private function check_cluster_whitelist( $lsh_hex_digest, $tagname, $event = null ) {
 		try {
 			try {
-				// Same label as predict() on the whole model, see Nunil_Knn_Predictor.
+				// Only the samples within the radius vote (since 1.4.0), see Nunil_Knn_Predictor.
+				$max_distance = $this->get_cluster_max_distance( null === $event ? 'inline' : 'event' );
 				if ( is_null( $event ) && 'script' === $tagname && isset( $this->inline_scripts_classifier ) ) {
-					$predicted_label = Nunil_Knn_Predictor::predict_label( $this->inline_scripts_classifier, $lsh_hex_digest );
+					$predicted_label = Nunil_Knn_Predictor::predict_label( $this->inline_scripts_classifier, $lsh_hex_digest, $max_distance );
 					$list_name       = 'inline_rows';
 				} elseif ( is_null( $event ) && 'script' !== $tagname && isset( $this->internal_css_classifier ) ) {
-					$predicted_label = Nunil_Knn_Predictor::predict_label( $this->internal_css_classifier, $lsh_hex_digest );
+					$predicted_label = Nunil_Knn_Predictor::predict_label( $this->internal_css_classifier, $lsh_hex_digest, $max_distance );
 					$list_name       = 'inline_rows';
 				} elseif ( null !== $event && isset( $this->event_handlers_classifier ) ) {
-					$combined_predicted_label = Nunil_Knn_Predictor::predict_label( $this->event_handlers_classifier, $lsh_hex_digest );
+					$combined_predicted_label = Nunil_Knn_Predictor::predict_label( $this->event_handlers_classifier, $lsh_hex_digest, $max_distance );
 					$label_parts              = explode( '#', $combined_predicted_label, 2 );
-					$my_evh                   = $label_parts[0];
-					$predicted_label          = $label_parts[1];
-					$list_name                = 'events_rows';
+					if ( 2 !== count( $label_parts ) ) {
+						return false;
+					}
+					$my_evh          = $label_parts[0];
+					$predicted_label = $label_parts[1];
+					$list_name       = 'events_rows';
 				} else {
 					return false;
 				}
@@ -1918,7 +1943,7 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		}
 
 		$list = $this->$list_name;
-		if ( ! is_array( $list ) || 'Unclustered' === $predicted_label ) {
+		if ( ! is_array( $list ) || '' === $predicted_label || 'Unclustered' === $predicted_label ) {
 			return false;
 		}
 		if ( ! isset( $this->cluster_index[ $list_name ] ) ) {
@@ -1931,15 +1956,16 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		}
 
 		/*
-		 * The classifier always returns the label of the nearest neighbours, however far they are.
 		 * The label is accepted only if the content is within the radius used by DBSCAN to build
 		 * the clusters (dbscan_epsilon_*) from at least one sample of the predicted cluster:
-		 * contents unrelated to every cluster are not whitelisted.
+		 * contents unrelated to every cluster are not whitelisted. Only the samples within the
+		 * radius vote, so the check fails only when the fast prediction can not be used
+		 * (predict() of Rubix on the whole model).
 		 */
-		$max_distance = $this->get_cluster_max_distance( null === $event ? 'inline' : 'event' );
 		$distance     = new Nunil_Hamming_Distance();
 		$whitelisted  = false;
 		$near         = false;
+		$near_db      = false;
 		$min_distance = INF;
 		$candidates   = isset( $this->cluster_index[ $list_name ][ $predicted_label ] ) ? $this->cluster_index[ $list_name ][ $predicted_label ] : array();
 		foreach ( $candidates as $index ) {
@@ -1953,14 +1979,23 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			if ( ! $whitelisted && '1' === $obj->whitelist && ( 'v-capt' === $obj->tagname || $tagname === $obj->tagname ) ) {
 				$whitelisted = true;
 			}
-			if ( ! $near && is_string( $obj->nilsimsa ) && '' !== $obj->nilsimsa ) {
+			if ( ! $near_db && is_string( $obj->nilsimsa ) && '' !== $obj->nilsimsa ) {
 				$sample_distance = $distance->compute( array( $lsh_hex_digest ), array( $obj->nilsimsa ) );
 				$min_distance    = min( $min_distance, $sample_distance );
-				$near            = ( $sample_distance <= $max_distance );
+				if ( $sample_distance <= $max_distance ) {
+					$near    = true;
+					$near_db = empty( $obj->learned_in_page );
+				}
 			}
-			if ( $whitelisted && $near ) {
+			if ( $whitelisted && $near_db ) {
+				$this->cluster_by_database = true;
 				return $predicted_label;
 			}
+		}
+		if ( $whitelisted && $near ) {
+			// Within the radius only of samples learned in this page: whitelisted, not learned.
+			$this->cluster_by_database = false;
+			return $predicted_label;
 		}
 		if ( $whitelisted ) {
 			Log::debug(

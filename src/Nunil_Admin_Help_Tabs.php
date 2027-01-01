@@ -1007,7 +1007,7 @@ class Nunil_Admin_Help_Tabs {
 			. esc_html__( 'For this reason the option is disabled by default on new installations, and every script added to the database in this way is recorded in the logs (level info).', 'no-unsafe-inline' ) . '<br>'
 			. '</p>'
 			. '<p>'
-			. esc_html__( 'A script authorized in this way also counts at once for the next scripts of the same page: a chain of variants, each close to the previous one, can be authorized at the first visit instead of in more visits. This makes the risk above faster, not wider: the same chain could be authorized over more requests. The result depends on the order of the scripts in the page.', 'no-unsafe-inline' ) . '<br>'
+			. esc_html__( 'A script authorized in this way also counts at once for the next scripts of the same page, but only one level: a script authorized only because it is close to a script learned in the same page is authorized but not learned. A chain of variants, each close to the previous one, advances by one link in a page, and by one more at each request, as the scripts authorized are saved in the database. The result depends on the order of the scripts in the page.', 'no-unsafe-inline' ) . '<br>'
 			. '</p>'
 			. '<p>'
 			. esc_html__( 'A script is authorized by classification only if its distance from at least one script of the whitelisted cluster is not greater than the radius used to build the clusters (DBSCAN epsilon).', 'no-unsafe-inline' ) . '<br>'

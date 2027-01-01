@@ -69,12 +69,21 @@ final class Nunil_Knn_Predictor {
 	/**
 	 * Predicts the label of a digest
 	 *
+	 * With $max_distance only the samples within that distance vote (at most the k nearest of
+	 * them), and the label is an empty string if there are none. Used for the whitelist by
+	 * cluster, whose radius check accepts a label only if a sample of that cluster is within
+	 * the radius: among the k nearest neighbours the far samples of a large cluster outweighed
+	 * the few near samples of a small one (4 variants of a script at distance 25 lost against
+	 * 26 samples at distance 120), and the content was rejected although near a whitelisted
+	 * cluster. Without $max_distance the label is the one of predict() on the whole model.
+	 *
 	 * @since 1.4.0
-	 * @param object $classifier The classifier (KNearestNeighbors).
-	 * @param string $digest     The Nilsimsa digest.
+	 * @param object     $classifier   The classifier (KNearestNeighbors).
+	 * @param string     $digest       The Nilsimsa digest.
+	 * @param float|null $max_distance Maximum distance of the samples that vote, or null.
 	 * @return string The predicted label.
 	 */
-	public static function predict_label( $classifier, $digest ) {
+	public static function predict_label( $classifier, $digest, $max_distance = null ) {
 		$prepared = $classifier instanceof KNearestNeighbors ? self::prepare( $classifier ) : false;
 		$query    = Nunil_Hamming_Distance::digest_words( $digest );
 		if ( false === $prepared || false === $query ) {
@@ -111,6 +120,13 @@ final class Nunil_Knn_Predictor {
 			}
 		}
 
+		if ( null !== $max_distance ) {
+			if ( $max_distance < 0 ) {
+				return '';
+			}
+			$limit = min( $limit, (int) floor( $max_distance ) );
+		}
+
 		// Samples within the k-th smallest distance (ties included), in their original order.
 		$samples = array();
 		$labels  = array();
@@ -120,6 +136,10 @@ final class Nunil_Knn_Predictor {
 				$samples[] = $prepared['samples'][ $key ];
 				$labels[]  = $prepared['labels'][ $key ];
 			}
+		}
+
+		if ( empty( $samples ) ) {
+			return '';
 		}
 
 		$decider = $prepared['decider'];

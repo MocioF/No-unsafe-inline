@@ -7,9 +7,10 @@
  * C only of B (distances from A: 35 to B, 65 to C; from B: 30 to C; from the database: 55,
  * 88, 109; radius 60). It is built by appending more and more of a hostile payload to a
  * whitelisted script: the risk of the option, written in its help.
- * C stays rejected even after B: the k nearest samples (30, weighted by distance) are still
- * mostly samples of the database, and the classifier puts C in another cluster. A few
- * samples learned in the page do not outweigh the database.
+ * C stays rejected even after B: B is allowed only by A, a sample learned in the page, so it
+ * is not learned (one level in a page, since 1.4.0). Before that check C was rejected only
+ * because the far samples of the database outweighed B in the vote of the k nearest
+ * neighbours; since only the samples within the radius vote, C would have been allowed.
  */
 final class Nunil_Learn_In_PageTest extends \WP_UnitTestCase {
 
@@ -88,8 +89,8 @@ final class Nunil_Learn_In_PageTest extends \WP_UnitTestCase {
 		$this->assertSame( 'AB', $this->allowed( array( 'A', 'B' ) ) );
 	}
 
-	public function test_classifier_still_decides_the_cluster(): void {
-		$this->assertSame( 'AB', $this->allowed( array( 'A', 'B', 'C' ) ), 'C is classified in another cluster' );
+	public function test_a_content_allowed_by_a_learned_sample_is_not_learned(): void {
+		$this->assertSame( 'AB', $this->allowed( array( 'A', 'B', 'C' ) ), 'B is allowed by A, learned in the page: C is not allowed by B' );
 	}
 
 	public function test_without_the_option_only_the_first_link(): void {

@@ -190,6 +190,42 @@ final class Nunil_Knn_PredictorTest extends \WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * A small cluster near the query and a large one far from it, as in the whitelist by cluster
+	 * of the block editor: without a maximum distance the far samples outweigh the near ones.
+	 *
+	 * @return array{0: KNearestNeighbors, 1: string}
+	 */
+	private static function small_near_and_large_far(): array {
+		mt_srand( 7 );
+		$near    = self::random_digest();
+		$far     = self::random_digest();
+		$digests = array();
+		$labels  = array();
+		for ( $i = 0; $i < 4; $i++ ) {
+			$digests[] = self::flip( $near, 14 );
+			$labels[]  = 'small';
+		}
+		for ( $i = 0; $i < 95; $i++ ) {
+			$digests[] = self::flip( $far, 8 );
+			$labels[]  = 'large';
+		}
+		return array( self::knn( $digests, $labels, 30 ), self::flip( $near, 12 ) );
+	}
+
+	public function test_only_the_samples_within_the_maximum_distance_vote(): void {
+		list( $knn, $query ) = self::small_near_and_large_far();
+		$this->assertSame( 'large', self::rubix( $knn, $query ), 'predict() of Rubix: the far samples win' );
+		$this->assertSame( 'large', Nunil_Knn_Predictor::predict_label( $knn, $query ), 'Without a maximum distance, as predict()' );
+		$this->assertSame( 'small', Nunil_Knn_Predictor::predict_label( $knn, $query, 60 ) );
+	}
+
+	public function test_no_sample_within_the_maximum_distance(): void {
+		list( $knn ) = self::small_near_and_large_far();
+		$this->assertSame( '', Nunil_Knn_Predictor::predict_label( $knn, self::random_digest(), 20 ) );
+		$this->assertSame( '', Nunil_Knn_Predictor::predict_label( $knn, self::random_digest(), -1 ) );
+	}
+
 	public function test_fewer_samples_than_k(): void {
 		$digests = array( self::random_digest(), self::random_digest(), self::random_digest() );
 		$knn     = self::knn( $digests, array( 'a', 'b', 'a' ), 5 );

@@ -101,4 +101,39 @@ final class Nunil_Cluster_WhitelistTest extends \WP_UnitTestCase {
 		$script = sprintf( Nunil_Bench_Fixtures::SCRIPT_FAMILIES[0], 'a1b2c3d4e5' );
 		$this->assertFalse( $this->check( $dom, $script, 'script' ), 'With radius 0 only identical digests are accepted' );
 	}
+
+	/**
+	 * The case of the block editor: wp-editor-js-before (_wpMetaBoxUrl, 169 characters, with
+	 * the ID of the post and a nonce) captured 4 times, near a new variant (distance 20-35),
+	 * and a large whitelisted cluster of other short scripts (userSettings, with the time)
+	 * farther. Until 1.4.0 the far cluster won the vote of the k nearest neighbours and the
+	 * radius check rejected the variant.
+	 */
+	public function test_a_small_near_cluster_is_not_outvoted_by_a_large_far_one(): void {
+		global $wpdb;
+		$meta_box = function ( int $post, string $nonce ): string {
+			return "\nvar _wpMetaBoxUrl = \"http://localhost:8080/wp-admin/post.php?post=$post&action=edit&meta-box-loader=1&meta-box-loader-nonce=$nonce\";\n//# sourceURL=wp-editor-js-before\n";
+		};
+		$row  = new ReflectionMethod( 'Nunil_Bench_Fixtures', 'inline_row' );
+		$bulk = new ReflectionMethod( 'Nunil_Bench_Fixtures', 'bulk_insert' );
+		nunil_test_accessible( $row );
+		nunil_test_accessible( $bulk );
+		$rows = array();
+		foreach ( array( array( 14, 'a3f09c1d2e' ), array( 18, '5b7e0d9c41' ), array( 21, 'c08e6f2a97' ), array( 23, '1d4b8e73f0' ) ) as $variant ) {
+			$rows[] = $row->invoke( null, 'script-src', 'script', $meta_box( $variant[0], $variant[1] ), 'Cl_meta_box', 1 );
+		}
+		for ( $i = 0; $i < 95; $i++ ) {
+			$user_settings = "\nvar userSettings = {\"url\":\"/\",\"uid\":\"1\",\"time\":\"" . ( 1798796311 + 37 * $i ) . "\",\"secure\":\"\"};\n//# sourceURL=utils-js-extra\n";
+			$rows[]        = $row->invoke( null, 'script-src', 'script', $user_settings, 'Cl_user_settings', 1 );
+		}
+		// Only these rows, as the inline scripts of a site where those two families are the nearest.
+		$wpdb->query( 'DELETE FROM `' . esc_sql( $wpdb->prefix . 'nunil_inline_scripts' ) . '`' ); // phpcs:ignore WordPress.DB
+		$bulk->invoke( null, $wpdb->prefix . 'nunil_inline_scripts', $rows );
+		wp_cache_flush();
+		\NUNIL\Nunil_Lib_Utils::set_last_modified( 'inline_scripts' );
+		Nunil_Bench_Runner::delete_models();
+
+		$dom = new \NUNIL\Nunil_Manipulate_DOM();
+		$this->assertSame( 'Cl_meta_box', $this->check( $dom, $meta_box( 1, '9e2c47b0d1' ), 'script' ) );
+	}
 }
