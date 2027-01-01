@@ -916,6 +916,7 @@ class No_Unsafe_Inline_Admin {
 			'no-unsafe-inline_misc',
 			array(
 				'option_name' => 'admin_nonces',
+				'default'     => 1,
 				'label'       => __( 'In the admin area, use nonces for inline scripts and styles, external scripts and external styles, whatever the modes chosen for the public pages. The admin area never goes through a page cache. Only with "Enforce policy in admin".', 'no-unsafe-inline' ),
 			)
 		);
@@ -978,6 +979,7 @@ class No_Unsafe_Inline_Admin {
 			'no-unsafe-inline_misc',
 			array(
 				'option_name' => 'normalize_tokens',
+				'default'     => 1,
 				'label'       => __( 'Normalize the tokens of inline scripts.', 'no-unsafe-inline' ),
 			)
 		);
@@ -2393,8 +2395,13 @@ class No_Unsafe_Inline_Admin {
 	/**
 	 * Print simple toggle option
 	 *
+	 * Without the option in the settings the toggle shows $args['default'] (0 if not given):
+	 * the value the plugin uses when the option is missing (for instance admin_nonces and
+	 * normalize_tokens on a site updated without their update routine), so that saving the
+	 * form does not change it.
+	 *
 	 * @since 1.2.3
-	 * @param array{option_name: string, label: string} $args The arguments.
+	 * @param array{option_name: string, label: string, default?: int} $args The arguments.
 	 * @return void
 	 */
 	public function print_toggle_option( $args ): void {
@@ -2402,7 +2409,7 @@ class No_Unsafe_Inline_Admin {
 		$option_name = $args['option_name'];
 		$label       = $args['label'];
 
-		$value = isset( $options[ $option_name ] ) ? $options[ $option_name ] : 0;
+		$value = isset( $options[ $option_name ] ) ? $options[ $option_name ] : ( $args['default'] ?? 0 );
 
 		$enabled                = $value ? 'checked' : '';
 		$allowed_html_in_notice = array(

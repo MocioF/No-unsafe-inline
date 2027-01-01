@@ -285,6 +285,33 @@ final class Nunil_Normalize_TokensTest extends \WP_UnitTestCase {
 		$this->assertSame( 0, $admin->sanitize_options( $input )['normalize_tokens'], 'Unchecked' );
 	}
 
+	public function test_the_toggle_shows_the_default_when_the_option_is_missing(): void {
+		$plugin  = new \NUNIL\includes\No_Unsafe_Inline();
+		$admin   = new \NUNIL\admin\No_Unsafe_Inline_Admin( $plugin->get_plugin_name(), $plugin->get_version(), $plugin->get_managed_directives() );
+		$options = (array) get_option( 'no-unsafe-inline' );
+		unset( $options['normalize_tokens'], $options['admin_nonces'] );
+		update_option( 'no-unsafe-inline', $options );
+		foreach ( array( 'normalize_tokens', 'admin_nonces' ) as $name ) {
+			ob_start();
+			$admin->print_toggle_option(
+				array(
+					'option_name' => $name,
+					'label'       => 'L',
+					'default'     => 1,
+				)
+			);
+			$this->assertStringContainsString( 'checked', (string) ob_get_clean(), $name . ': enabled when missing, as the plugin uses it' );
+		}
+		ob_start();
+		$admin->print_toggle_option(
+			array(
+				'option_name' => 'normalize_tokens',
+				'label'       => 'L',
+			)
+		);
+		$this->assertStringNotContainsString( 'checked', (string) ob_get_clean(), 'Without default: unchecked' );
+	}
+
 	public function test_schema_has_the_normalized_column(): void {
 		$this->assertSame( array(), DB::check_schema() );
 	}
