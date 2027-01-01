@@ -479,7 +479,57 @@ class No_Unsafe_Inline_Admin {
 				}
 			}
 		}
+		self::add_new_plugin_assets( $new_ver );
 		DB::delete_legacy_nunil_assets( $new_ver );
+	}
+
+	/**
+	 * Adds to the whitelist the files of the plugin loaded for the first time after an update
+	 *
+	 * The files of the plugin already known are renewed with their whitelist by
+	 * renew_plugin_assets(), without asking the administrator again. A file added to the
+	 * plugin (no-unsafe-inline-strict-dynamic.js in 1.4.0, loaded with emulate_strict-dynamic,
+	 * that the update enables for the sites from 1.3.x with 'strict-dynamic') had no row: it
+	 * was blocked on every page until the administrator whitelisted it. It gets the same trust
+	 * as the other files of the plugin: its row is added, hashed and whitelisted, only if the
+	 * file is loaded with the current options, it has no row yet, and the row of
+	 * no-unsafe-inline-fix-style.js of the new version is whitelisted (the administrator
+	 * trusts the scripts of the plugin). If the file cannot be fetched, the row stays out of
+	 * the whitelist and the error is logged.
+	 *
+	 * @since 1.4.0
+	 * @param string $new_ver New plugin version.
+	 * @return void
+	 */
+	public static function add_new_plugin_assets( $new_ver ): void {
+		$options = (array) get_option( 'no-unsafe-inline' );
+		if ( ! \NUNIL\includes\No_Unsafe_Inline::emulates_strict_dynamic( $options ) ) {
+			return;
+		}
+		$suffix  = wp_scripts_get_suffix();
+		$base    = plugin_dir_url( NO_UNSAFE_INLINE_PLUGIN_BASENAME );
+		$trusted = DB::PLUGIN_ASSETS['fix-style'];
+		$trusted = DB::get_ext_id( $trusted[0], $trusted[1], $base . sprintf( $trusted[2], $suffix ) . '?ver=' . $new_ver );
+		if ( null === $trusted || ! DB::is_ext_whitelisted( $trusted ) ) {
+			return;
+		}
+		$asset = DB::PLUGIN_ASSETS['strict-dynamic'];
+		$url   = $base . sprintf( $asset[2], $suffix ) . '?ver=' . $new_ver;
+		if ( null !== DB::get_ext_id( $asset[0], $asset[1], $url ) ) {
+			return;
+		}
+		$id = DB::insert_ext_in_db( $asset[0], $asset[1], $url );
+		if ( 0 === $id ) {
+			return;
+		}
+		try {
+			$sri = new \NUNIL\Nunil_SRI();
+			if ( true === $sri->put_hashes_in_db( $id, true ) ) {
+				DB::ext_whitelist( strval( $id ) );
+			}
+		} catch ( Nunil_Exception $ex ) {
+			$ex->logexception();
+		}
 	}
 
 	/**

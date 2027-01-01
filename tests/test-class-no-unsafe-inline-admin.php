@@ -181,6 +181,7 @@ final class No_Unsafe_Inline_AdminTest extends \WP_UnitTestCase {
 		$assets = array(
 			array( 'script-src', 'script', "includes/js/no-unsafe-inline-fix-style$suffix.js" ),
 			array( 'script-src', 'script', "includes/js/no-unsafe-inline-prefilter-override$suffix.js" ),
+			array( 'script-src', 'script', "includes/js/no-unsafe-inline-strict-dynamic$suffix.js" ),
 			array( 'script-src', 'script', "includes/js/no-unsafe-inline-mutation-observer$suffix.js" ),
 			array( 'script-src', 'script', "admin/js/no-unsafe-inline-admin$suffix.js" ),
 			array( 'style-src', 'link', "admin/css/no-unsafe-inline-admin$suffix.css" ),

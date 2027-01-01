@@ -738,6 +738,19 @@ class Nunil_Lib_Db {
 	}
 
 	/**
+	 * True if a row of external_scripts is whitelisted
+	 *
+	 * @since 1.4.0
+	 * @param int $id The ID of the row.
+	 * @return bool
+	 */
+	public static function is_ext_whitelisted( $id ): bool {
+		global $wpdb;
+		$sql = $wpdb->prepare( 'SELECT `whitelist` FROM ' . self::external_scripts_table() . ' WHERE `ID` = %d', $id );
+		return '1' === $wpdb->get_var( $sql );
+	}
+
+	/**
 	 * Returns the column of a hash algorithm, or null if the algorithm is not supported
 	 *
 	 * @since 1.4.0
@@ -2592,6 +2605,52 @@ class Nunil_Lib_Db {
 	}
 
 	/**
+	 * The files of the plugin loaded in the pages, as they are recorded in external_scripts
+	 *
+	 * Paths from the folder of the plugin; %s is the suffix of the minified files
+	 * (wp_scripts_get_suffix()). Used by the update to renew their rows (new version and hashes)
+	 * and to delete the rows of the old versions: a file added to the plugin has to be added here,
+	 * otherwise its whitelisted row is lost at every update.
+	 *
+	 * @since 1.4.0
+	 * @var array<string, array{0: string, 1: string, 2: string}> Key => directive, tag name, path.
+	 */
+	const PLUGIN_ASSETS = array(
+		'fix-style'          => array( 'script-src', 'script', 'includes/js/no-unsafe-inline-fix-style%s.js' ),
+		'prefilter-override' => array( 'script-src', 'script', 'includes/js/no-unsafe-inline-prefilter-override%s.js' ),
+		'strict-dynamic'     => array( 'script-src', 'script', 'includes/js/no-unsafe-inline-strict-dynamic%s.js' ),
+		'admin-css'          => array( 'style-src', 'link', 'admin/css/no-unsafe-inline-admin%s.css' ),
+		'admin-js'           => array( 'script-src', 'script', 'admin/js/no-unsafe-inline-admin%s.js' ),
+	);
+
+	/**
+	 * Files removed from the plugin, whose rows are deleted by the update
+	 *
+	 * @since 1.4.0
+	 * @var array<string>
+	 */
+	const REMOVED_PLUGIN_ASSETS = array(
+		'includes/js/no-unsafe-inline-mutation-observer%s.js',
+	);
+
+	/**
+	 * Returns the file names of the plugin assets, with the suffix of the minified files
+	 *
+	 * @since 1.4.0
+	 * @param array<string> $paths Paths with %s for the suffix.
+	 * @return array<string>
+	 */
+	private static function plugin_asset_names( array $paths ): array {
+		$suffix = wp_scripts_get_suffix();
+		return array_map(
+			function ( $path ) use ( $suffix ) {
+				return basename( sprintf( $path, $suffix ) );
+			},
+			$paths
+		);
+	}
+
+	/**
 	 * Returns a list of IDs of assets of plugin's last old version
 	 *
 	 * @since 1.1.0
@@ -2601,18 +2660,15 @@ class Nunil_Lib_Db {
 	 */
 	public static function get_last_nunil_ids( $ver ) {
 		global $wpdb;
-		$suffix = wp_scripts_get_suffix();
-		$wild   = '%';
-		$sql    = $wpdb->prepare(
+		$names = self::plugin_asset_names( array_column( self::PLUGIN_ASSETS, 2 ) );
+		$likes = array();
+		foreach ( $names as $name ) {
+			$likes[] = '%' . $wpdb->esc_like( $name . '?ver=' . $ver );
+		}
+		$sql = $wpdb->prepare(
 			'SELECT `ID` FROM ' . self::external_scripts_table() . ' WHERE '
-			. '`src_attrib` LIKE %s OR '
-			. '`src_attrib` LIKE %s OR '
-			. '`src_attrib` LIKE %s OR '
-			. '`src_attrib` LIKE %s;',
-			$wild . $wpdb->esc_like( "no-unsafe-inline-fix-style$suffix.js?ver=" . $ver ),
-			$wild . $wpdb->esc_like( "no-unsafe-inline-prefilter-override$suffix.js?ver=" . $ver ),
-			$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.css?ver=" . $ver ),
-			$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.js?ver=" . $ver )
+			. implode( ' OR ', array_fill( 0, count( $likes ), '`src_attrib` LIKE %s' ) ) . ';',
+			$likes
 		);
 		return $wpdb->get_results( $sql );
 	}
@@ -2648,33 +2704,29 @@ class Nunil_Lib_Db {
 	/**
 	 * Deletes old versions nunil assets
 	 *
-	 * Also deletes no-unsafe-inline-mutation-observer.js, removed in 1.4.0: get_last_nunil_ids()
-	 * does not return it, so it keeps the old version.
+	 * Deletes the rows of the plugin assets with another version, and those of the files removed
+	 * from the plugin (REMOVED_PLUGIN_ASSETS): get_last_nunil_ids() does not return them, so they
+	 * keep the old version.
 	 *
 	 * @since 1.1.0
 	 * @access public
-	 * @param string $ver The old version of the plugin.
+	 * @param string $ver The current version of the plugin.
 	 * @return void
 	 */
 	public static function delete_legacy_nunil_assets( $ver ): void {
 		global $wpdb;
-		$suffix = wp_scripts_get_suffix();
-		$wild   = '%';
+		$names = self::plugin_asset_names( array_merge( array_column( self::PLUGIN_ASSETS, 2 ), self::REMOVED_PLUGIN_ASSETS ) );
+		$likes = array();
+		foreach ( $names as $name ) {
+			$likes[] = '%' . $wpdb->esc_like( $name ) . '%';
+		}
+		$likes[] = '%' . $wpdb->esc_like( 'ver=' . $ver );
 		$wpdb->query(
 			$wpdb->prepare(
 				'DELETE FROM ' . self::external_scripts_table() . ' WHERE ('
-				. '`src_attrib` LIKE %s OR '
-				. '`src_attrib` LIKE %s OR '
-				. '`src_attrib` LIKE %s OR '
-				. '`src_attrib` LIKE %s OR '
-				. '`src_attrib` LIKE %s ) AND '
-				. '`src_attrib` NOT LIKE %s;',
-				$wild . $wpdb->esc_like( "no-unsafe-inline-fix-style$suffix.js" ) . $wild,
-				$wild . $wpdb->esc_like( "no-unsafe-inline-prefilter-override$suffix.js" ) . $wild,
-				$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.css" ) . $wild,
-				$wild . $wpdb->esc_like( "no-unsafe-inline-admin$suffix.js" ) . $wild,
-				$wild . $wpdb->esc_like( "no-unsafe-inline-mutation-observer$suffix.js" ) . $wild,
-				$wild . $wpdb->esc_like( 'ver=' . $ver )
+				. implode( ' OR ', array_fill( 0, count( $likes ) - 1, '`src_attrib` LIKE %s' ) )
+				. ') AND `src_attrib` NOT LIKE %s;',
+				$likes
 			)
 		);
 	}

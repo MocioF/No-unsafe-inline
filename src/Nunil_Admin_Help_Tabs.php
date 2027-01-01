@@ -908,7 +908,7 @@ class Nunil_Admin_Help_Tabs {
 			. '<i>' . esc_html__( 'Option values', 'no-unsafe-inline' ) . '</i>: <b>1</b>: ' . esc_html__( 'enabled', 'no-unsafe-inline' ) . ', <b>0</b>: ' . esc_html__( 'disabled', 'no-unsafe-inline' )
 			. '</pre>'
 			. '<p>'
-			. esc_html__( 'Only with \'strict-dynamic\' and with nonces for the scripts: loads no-unsafe-inline-strict-dynamic.js, which gives the nonce to the scripts added with appendChild() and insertBefore(), for the browsers that support only CSP2 and ignore \'strict-dynamic\' (as Safari before 15.4). In the other browsers it changes nothing. As the other scripts of the plugin, the file must be whitelisted in the External scripts tab: if it is blocked, only those old browsers notice it.', 'no-unsafe-inline' )
+			. esc_html__( 'Only with \'strict-dynamic\' and with nonces for the scripts: loads no-unsafe-inline-strict-dynamic.js, which gives the nonce to the scripts added with appendChild() and insertBefore(), for the browsers that support only CSP2 and ignore \'strict-dynamic\' (as Safari before 15.4). In the other browsers it changes nothing. As the other scripts of the plugin, the file must be whitelisted in the External scripts tab: if it is blocked, only those old browsers notice it. On the update from 1.3.x, where the option is enabled for the sites with \'strict-dynamic\', the file is whitelisted automatically if no-unsafe-inline-fix-style.js is.', 'no-unsafe-inline' )
 			. '</p>'
 			. '<hr>'
 			. '<pre>'
