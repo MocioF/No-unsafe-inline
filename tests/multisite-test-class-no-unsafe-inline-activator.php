@@ -55,7 +55,8 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 		$plugin_options['use_strict-dynamic']                = 1;
 		$plugin_options['emulate_strict-dynamic']            = 0;
 		$plugin_options['nonce_document_write']              = 0;
-		$plugin_options['no-unsafe-inline_upgrade_insecure'] = 1;
+		// The home URL of the tests is http://example.org: upgrade-insecure-requests only with https.
+		$plugin_options['no-unsafe-inline_upgrade_insecure'] = 0;
 		$plugin_options['protect_admin']                     = 1;
 		$plugin_options['admin_nonces']                      = 1;
 		$plugin_options['capture_admin']                     = 1;

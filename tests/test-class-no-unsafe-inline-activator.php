@@ -55,7 +55,8 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 		$plugin_options['use_strict-dynamic']                = 1;
 		$plugin_options['emulate_strict-dynamic']            = 0;
 		$plugin_options['nonce_document_write']              = 0;
-		$plugin_options['no-unsafe-inline_upgrade_insecure'] = 1;
+		// The home URL of the tests is http://example.org: upgrade-insecure-requests only with https.
+		$plugin_options['no-unsafe-inline_upgrade_insecure'] = 0;
 		$plugin_options['protect_admin']                     = 1;
 		$plugin_options['admin_nonces']                      = 1;
 		$plugin_options['capture_admin']                     = 1;
@@ -80,5 +81,19 @@ final class No_Unsafe_Inline_ActivatorTest extends \WP_UnitTestCase {
 		$plugin_options['trusted-types']                     = '';
 
 		$this->assertSame( $plugin_options, $default );
+	}
+
+	public function test_upgrade_insecure_requests_is_enabled_only_on_a_site_with_https(): void {
+		delete_option( 'no-unsafe-inline' );
+		update_option( 'home', 'https://example.org' );
+		\NUNIL\no_unsafe_inline_activate( false );
+		$options = (array) get_option( 'no-unsafe-inline' );
+		$this->assertSame( 1, $options['no-unsafe-inline_upgrade_insecure'] );
+
+		delete_option( 'no-unsafe-inline' );
+		update_option( 'home', 'http://example.org' );
+		\NUNIL\no_unsafe_inline_activate( false );
+		$options = (array) get_option( 'no-unsafe-inline' );
+		$this->assertSame( 0, $options['no-unsafe-inline_upgrade_insecure'] );
 	}
 }

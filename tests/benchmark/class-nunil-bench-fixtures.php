@@ -67,6 +67,8 @@ class Nunil_Bench_Fixtures {
 		'capture_admin'           => 1,
 		'use_reports'             => 0,
 		'log_level'               => 'error',
+		// Fixed: the default on activation depends on the scheme of the home URL (since 1.4.0).
+		'no-unsafe-inline_upgrade_insecure' => 1,
 	);
 
 	/**
