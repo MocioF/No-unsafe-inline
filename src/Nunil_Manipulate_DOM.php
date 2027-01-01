@@ -281,6 +281,17 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	private $hash_index = array();
 
 	/**
+	 * Indexes of the whitelisted rows by normalized hash: [list][hash] => keys
+	 *
+	 * Apart from hash_index, whose keys are the algorithms of the rows learned in the page.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var array<string, array<string, array<int|string>>>
+	 */
+	private $normalized_index = array();
+
+	/**
 	 * Keys of inline_rows and events_rows, by cluster
 	 *
 	 * Built at the first lookup, for each list: [list][clustername] => keys, in the order of the list.
@@ -320,6 +331,15 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 	 * @var bool
 	 */
 	private $cluster_by_database = true;
+
+	/**
+	 * Whether the normalized hashes are used (see normalizes_tokens()), read at the first use
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @var bool|null
+	 */
+	private $normalize_tokens = null;
 
 	/**
 	 * Whether the page has been manipulated
@@ -1145,7 +1165,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 		}
 
 		$hashes = $this->get_hashes( $content, $utf8 );
-		if ( false !== $this->check_single_whitelist( $hashes, $tagname, $event ) ) {
+		if ( false !== $this->check_single_whitelist( $hashes, $tagname, $event )
+			|| $this->check_normalized_whitelist( $content, $utf8, $tagname, $event ) ) {
+			// A variant whitelisted by its normalized hash is not added to the database.
 			$decision = array(
 				'hashes'  => $hashes,
 				'allowed' => true,
@@ -1880,6 +1902,71 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Check if the normalized hash of a content is whitelisted
+	 *
+	 * The variants of a whitelisted content that differ only in the value of some tokens
+	 * (nonces of WordPress, times: see Nunil_Lib_Utils::normalize_tokens()) are allowed
+	 * without clustering, even after a single capture: the normalized hash of the new
+	 * variant is the one of the whitelisted row. Same tag and event attribute as the check
+	 * of the hash. Only with the option normalize_tokens and the DB version 1.2.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @param string      $content The content.
+	 * @param bool        $utf8    Convert the content to UTF-8, as for its hashes.
+	 * @param string      $tagname The tag name.
+	 * @param string|null $event   The event attribute, null if the content is not an event handler.
+	 * @return bool
+	 */
+	private function check_normalized_whitelist( $content, $utf8, $tagname, $event = null ) {
+		if ( ! $this->normalizes_tokens() ) {
+			return false;
+		}
+		$list_name = is_null( $event ) ? 'inline_rows' : 'events_rows';
+		$list      = $this->$list_name;
+		if ( ! is_array( $list ) ) {
+			return false;
+		}
+		$normalized_hash = Nunil_Lib_Db::normalized_hash( $content, $utf8 );
+		if ( null === $normalized_hash ) {
+			return false;
+		}
+		if ( ! isset( $this->normalized_index[ $list_name ] ) ) {
+			$this->normalized_index[ $list_name ] = array();
+			foreach ( $list as $index => $obj ) {
+				if ( isset( $obj->normalized_sha256 ) && is_string( $obj->normalized_sha256 ) && '1' === $obj->whitelist ) {
+					$this->normalized_index[ $list_name ][ $obj->normalized_sha256 ][] = $index;
+				}
+			}
+		}
+		$candidates = isset( $this->normalized_index[ $list_name ][ $normalized_hash ] ) ? $this->normalized_index[ $list_name ][ $normalized_hash ] : array();
+		foreach ( $candidates as $index ) {
+			$obj = $list[ $index ];
+			if ( ( 'v-capt' === $obj->tagname || $tagname === $obj->tagname ) && ( null === $event || $event === $obj->event_attribute ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the variants of the whitelisted contents are recognized by their normalized hash
+	 *
+	 * Option normalize_tokens (enabled when missing, as its default) and DB version 1.2.
+	 *
+	 * @since 1.4.0
+	 * @access private
+	 * @return bool
+	 */
+	private function normalizes_tokens() {
+		if ( null === $this->normalize_tokens ) {
+			$options                = (array) get_option( 'no-unsafe-inline' );
+			$this->normalize_tokens = ( ! isset( $options['normalize_tokens'] ) || 1 === $options['normalize_tokens'] ) && Nunil_Lib_Db::norm_ready();
+		}
+		return $this->normalize_tokens;
 	}
 
 	/**

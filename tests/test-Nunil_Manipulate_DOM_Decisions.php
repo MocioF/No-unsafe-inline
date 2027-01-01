@@ -96,7 +96,8 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 	}
 
 	public function test_repeated_script_whitelisted_by_cluster_is_classified_and_queued_once(): void {
-		$script = sprintf( Nunil_Bench_Fixtures::SCRIPT_FAMILIES[0], 'a1b2c3d4e5' );
+		// Family 1: the token is part of a URL, so the variant is not allowed by its normalized hash.
+		$script = sprintf( Nunil_Bench_Fixtures::SCRIPT_FAMILIES[1], 'a1b2c3d4e5' );
 		$run    = $this->manipulate( str_repeat( '<script>' . $script . '</script>', 3 ) );
 
 		$this->assertSame( 3, substr_count( $run['html'], '<script nonce=' ), 'Every occurrence is allowed' );
@@ -143,7 +144,7 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 
 	public function test_repeated_script_is_added_to_the_database_once(): void {
 		global $wpdb;
-		$script = sprintf( Nunil_Bench_Fixtures::SCRIPT_FAMILIES[0], 'a1b2c3d4e5' );
+		$script = sprintf( Nunil_Bench_Fixtures::SCRIPT_FAMILIES[1], 'a1b2c3d4e5' );
 		$before = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}nunil_inline_scripts" );
 
 		$this->manipulate( str_repeat( '<script>' . $script . '</script>', 3 ) );
@@ -158,5 +159,16 @@ final class Nunil_Manipulate_DOM_DecisionsTest extends \WP_UnitTestCase {
 		$this->assertSame( $before + 1, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}nunil_inline_scripts" ) );
 		$this->assertCount( 1, $rows );
 		$this->assertSame( '1', $rows[0]->whitelist );
+	}
+
+	public function test_variant_allowed_by_its_normalized_hash_is_not_queued(): void {
+		// Family 0: the token is the whole string of "nonce".
+		$script = sprintf( Nunil_Bench_Fixtures::SCRIPT_FAMILIES[0], 'a1b2c3d4e5' );
+		$run    = $this->manipulate( str_repeat( '<script>' . $script . '</script>', 3 ) );
+
+		$this->assertSame( 3, substr_count( $run['html'], '<script nonce=' ), 'Every occurrence is allowed' );
+		$this->assertSame( 1, $this->decisions( $run['dom'] ) );
+		$this->assertSame( 0, $this->queued_inserts( $run['dom'] ), 'Nothing to add: the variant is covered by its row' );
+		$this->assertSame( 0, $this->jobs() );
 	}
 }

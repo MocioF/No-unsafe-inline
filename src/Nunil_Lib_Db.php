@@ -149,6 +149,9 @@ class Nunil_Lib_Db {
 		 * event_handlers is a LONGTEXT. As a TEXT it held up to 65535 bytes, and longer
 		 * contents (some inline scripts of the block editor, with preloaded data or
 		 * translations) could not be inserted.
+		 * Since DB version 1.2 (plugin 1.4.0): normalized_sha256, the hash of the content with
+		 * its tokens replaced (see Nunil_Lib_Utils::normalize_tokens()), NULL if the content
+		 * has no tokens.
 		 */
 		$sql = "CREATE TABLE $inline_scripts_table (
 				ID INT(11) NOT NULL AUTO_INCREMENT,
@@ -159,13 +162,15 @@ class Nunil_Lib_Db {
 				sha384 CHAR(64) COLLATE ascii_bin,
 				sha512 CHAR(88) COLLATE ascii_bin,
 				nilsimsa CHAR(64) COLLATE ascii_bin,
+				normalized_sha256 CHAR(44) COLLATE ascii_bin,
 				clustername VARCHAR(64) COLLATE ascii_bin NOT NULL DEFAULT 'Unclustered',
 				whitelist TINYINT(1) NOT NULL DEFAULT '0',
 				sticky TINYINT(1) NOT NULL DEFAULT '0',
 				PRIMARY KEY  (ID),
 				KEY sha256_ind (`sha256`),
 				KEY sha384_ind (`sha384`),
-				KEY sha512_ind (`sha512`)
+				KEY sha512_ind (`sha512`),
+				KEY normalized_sha256_ind (`normalized_sha256`)
 				) $charset_collate;";
 		dbDelta( $sql );
 
@@ -194,12 +199,14 @@ class Nunil_Lib_Db {
 				sha384 CHAR(64) COLLATE ascii_bin,
 				sha512 CHAR(88) COLLATE ascii_bin,
 				nilsimsa CHAR(64) COLLATE ascii_bin,
+				normalized_sha256 CHAR(44) COLLATE ascii_bin,
 				clustername VARCHAR(64) COLLATE ascii_bin NOT NULL DEFAULT 'Unclustered',
 				whitelist TINYINT(1) NOT NULL DEFAULT '0',
 				PRIMARY KEY  (ID),
 				KEY sha256_ind (`sha256`),
 				KEY sha384_ind (`sha384`),
-				KEY sha512_ind (`sha512`)
+				KEY sha512_ind (`sha512`),
+				KEY normalized_sha256_ind (`normalized_sha256`)
 				) $charset_collate;";
 		dbDelta( $sql );
 
@@ -238,6 +245,8 @@ class Nunil_Lib_Db {
 			 * Pages of the external resources (public, admin) from their occurrences,
 			 * which exist only for scripts and stylesheets: the other rows get them when
 			 * they are captured again.
+			 * Normalized hashes of the inline contents and of the event handlers already
+			 * recorded (DB version 1.2).
 			 */
 			$problems = self::check_schema( false );
 			if ( array() !== $problems ) {
@@ -255,6 +264,10 @@ class Nunil_Lib_Db {
 			self::fill_external_pages();
 			update_option( 'no-unsafe-inline_db_version', NO_UNSAFE_INLINE_DB_VERSION );
 			self::fill_occurences_pageurl_hash();
+			// DB version 1.2, after the new version: the rows inserted from now on already have it.
+			if ( ! is_string( $db_version ) || version_compare( $db_version, '1.2', '<' ) ) {
+				self::fill_normalized_hashes();
+			}
 			self::$occ_hash_ready  = null;
 			self::$ext_pages_ready = null;
 		}
@@ -309,6 +322,12 @@ class Nunil_Lib_Db {
 			if ( isset( $columns[ $table ]['script'] ) && 'longtext' !== $columns[ $table ]['script'] ) {
 				// translators: %1$s is a column name; %2$s is a table name; %3$s is a column type.
 				$problems[] = sprintf( __( 'column %1$s in %2$s is not %3$s', 'no-unsafe-inline' ), 'script', $table, 'LONGTEXT' );
+			}
+		}
+		foreach ( array( self::inline_scripts_table(), self::event_handlers_table() ) as $table ) {
+			if ( isset( $columns[ $table ] ) && ! isset( $columns[ $table ]['normalized_sha256'] ) ) {
+				// translators: %1$s is a column name; %2$s is a table name.
+				$problems[] = sprintf( __( 'missing column %1$s in %2$s', 'no-unsafe-inline' ), 'normalized_sha256', $table );
 			}
 		}
 		$external = self::external_scripts_table();
@@ -430,6 +449,125 @@ class Nunil_Lib_Db {
 	 */
 	public static function pageurl_hash( $page_url ) {
 		return hash( 'sha256', $page_url );
+	}
+
+	/**
+	 * Whether the inline scripts and the event handlers have normalized_sha256
+	 *
+	 * Until the update of the tables (see maybe_upgrade_db()) the column is neither read
+	 * nor written.
+	 *
+	 * @since 1.4.0
+	 * @return bool
+	 */
+	public static function norm_ready(): bool {
+		// Not cached: the option is autoloaded, and the tests change the DB version.
+		$db_version = get_option( 'no-unsafe-inline_db_version' );
+		return is_string( $db_version ) && version_compare( $db_version, '1.2', '>=' );
+	}
+
+	/**
+	 * The hash of a content with its tokens replaced, as stored in normalized_sha256
+	 *
+	 * @since 1.4.0
+	 * @param string $content The content.
+	 * @param bool   $utf8    Convert the content to UTF-8, as for its hashes.
+	 * @return string|null The hash, or null if the content has no tokens.
+	 */
+	public static function normalized_hash( $content, $utf8 ) {
+		$normalized = Nunil_Lib_Utils::normalize_tokens( $content );
+		if ( null === $normalized ) {
+			return null;
+		}
+		$hash = Nunil_Capture::calculate_hash( 'sha256', $normalized, $utf8 );
+		return $hash ? $hash : null;
+	}
+
+	/**
+	 * Computes normalized_sha256 of the rows already recorded (update to DB version 1.2)
+	 *
+	 * In PHP, a block of rows at a time: the tokens are found by a regular expression that
+	 * the database cannot run in the same way on every version.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	private static function fill_normalized_hashes(): void {
+		global $wpdb;
+		foreach ( array( self::inline_scripts_table(), self::event_handlers_table() ) as $table ) {
+			$is_inline = ( self::inline_scripts_table() === $table );
+			$last_id   = 0;
+			do {
+				$rows = $wpdb->get_results(
+					$wpdb->prepare(
+						'SELECT `ID`, `tagname`, `script` FROM ' . $table . ' WHERE `ID` > %d ORDER BY `ID` ASC LIMIT 200', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						$last_id
+					)
+				);
+				if ( ! is_array( $rows ) ) {
+					break;
+				}
+				$n_rows = count( $rows );
+				foreach ( $rows as $row ) {
+					if ( ! is_object( $row ) || ! isset( $row->ID, $row->script ) ) {
+						continue;
+					}
+					$last_id = intval( $row->ID );
+					// As the hashes of the capture: UTF-8 for scripts, styles and event handlers.
+					$utf8 = ! $is_inline || ( isset( $row->tagname ) && in_array( $row->tagname, array( 'script', 'style' ), true ) );
+					$hash = self::normalized_hash( Nunil_Lib_Utils::safe_strval( $row->script ), $utf8 );
+					if ( null !== $hash ) {
+						$wpdb->update( $table, array( 'normalized_sha256' => $hash ), array( 'ID' => $last_id ), array( '%s' ), array( '%d' ) );
+					}
+				}
+			} while ( 200 === $n_rows );
+		}
+	}
+
+	/**
+	 * Select ID of an inline content with the same normalized hash
+	 * Used in \NUNIL\Nunil_Capture
+	 *
+	 * @since 1.4.0
+	 * @param string $tagname         The tag name.
+	 * @param string $normalized_hash The normalized hash.
+	 * @return int|null
+	 */
+	public static function get_inl_id_by_normalized( $tagname, $normalized_hash ) {
+		global $wpdb;
+		$result = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT `ID` FROM ' . self::inline_scripts_table() . ' WHERE `tagname`=%s AND `normalized_sha256`=%s ORDER BY `ID` ASC LIMIT 1',
+				$tagname,
+				$normalized_hash
+			)
+		);
+		return is_null( $result ) ? null : intval( $result );
+	}
+
+	/**
+	 * Select ID of an event handler with the same normalized hash
+	 * Used in \NUNIL\Nunil_Capture
+	 *
+	 * @since 1.4.0
+	 * @param string $tagname         The tag name.
+	 * @param string $tagid           The id attribute of the tag.
+	 * @param string $event_attribute The event attribute.
+	 * @param string $normalized_hash The normalized hash.
+	 * @return int|null
+	 */
+	public static function get_evh_id_by_normalized( $tagname, $tagid, $event_attribute, $normalized_hash ) {
+		global $wpdb;
+		$result = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT `ID` FROM ' . self::event_handlers_table() . ' WHERE `tagname`=%s AND `tagid`=%s AND `event_attribute`=%s AND `normalized_sha256`=%s ORDER BY `ID` ASC LIMIT 1',
+				$tagname,
+				$tagid,
+				$event_attribute,
+				$normalized_hash
+			)
+		);
+		return is_null( $result ) ? null : intval( $result );
 	}
 
 	/**
@@ -930,6 +1068,10 @@ class Nunil_Lib_Db {
 			'sticky'    => $sticky,
 		);
 		$format = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d' );
+		if ( self::norm_ready() ) {
+			$data['normalized_sha256'] = self::normalized_hash( $content, $utf8 );
+			$format[]                  = '%s';
+		}
 
 		// Not an error of an earlier query in the log.
 		$wpdb->last_error = '';
@@ -1027,6 +1169,10 @@ class Nunil_Lib_Db {
 		);
 
 		$format = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
+		if ( self::norm_ready() ) {
+			$data['normalized_sha256'] = self::normalized_hash( $row['script'], true );
+			$format[]                  = '%s';
+		}
 
 		// Not an error of an earlier query in the log.
 		$wpdb->last_error = '';
@@ -1720,7 +1866,7 @@ class Nunil_Lib_Db {
 	 */
 	public static function get_inline_rows() {
 		global $wpdb;
-		$sql = 'SELECT sha256, sha384, sha512, nilsimsa, clustername, whitelist, tagname, directive FROM ' . self::inline_scripts_table();
+		$sql = 'SELECT sha256, sha384, sha512, nilsimsa, clustername, whitelist, tagname, directive' . ( self::norm_ready() ? ', normalized_sha256' : '' ) . ' FROM ' . self::inline_scripts_table();
 		return $wpdb->get_results( $sql, OBJECT );
 	}
 
@@ -1733,7 +1879,7 @@ class Nunil_Lib_Db {
 	 */
 	public static function get_events_rows() {
 		global $wpdb;
-		$sql = 'SELECT sha256, sha384, sha512, nilsimsa, clustername, whitelist, event_attribute, tagname, tagid FROM ' . self::event_handlers_table();
+		$sql = 'SELECT sha256, sha384, sha512, nilsimsa, clustername, whitelist, event_attribute, tagname, tagid' . ( self::norm_ready() ? ', normalized_sha256' : '' ) . ' FROM ' . self::event_handlers_table();
 		return $wpdb->get_results( $sql, OBJECT );
 	}
 

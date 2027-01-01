@@ -367,6 +367,10 @@ class No_Unsafe_Inline_Admin {
 			if ( ! array_key_exists( 'admin_nonces', $options ) ) {
 				$options['admin_nonces'] = 1;
 			}
+			// Variants of the whitelisted contents recognized by their normalized hash.
+			if ( ! array_key_exists( 'normalize_tokens', $options ) ) {
+				$options['normalize_tokens'] = 1;
+			}
 			update_option( 'no-unsafe-inline', $options );
 			update_option( 'no-unsafe-inline-base-rule', $base_rule );
 		}
@@ -967,6 +971,18 @@ class No_Unsafe_Inline_Admin {
 		);
 
 		add_settings_field(
+			'normalize_tokens',
+			esc_html__( 'Recognize the variants of the whitelisted scripts that differ only in nonces and times.', 'no-unsafe-inline' ),
+			array( $this, 'print_toggle_option' ),
+			'no-unsafe-inline-options',
+			'no-unsafe-inline_misc',
+			array(
+				'option_name' => 'normalize_tokens',
+				'label'       => __( 'Normalize the tokens of inline scripts.', 'no-unsafe-inline' ),
+			)
+		);
+
+		add_settings_field(
 			'max_response_header_size',
 			esc_html__( 'Define the max response HTTP header size, based on your server / hosting provider.', 'no-unsafe-inline' ),
 			array( $this, 'print_max_response_header_size' ),
@@ -1355,6 +1371,7 @@ class No_Unsafe_Inline_Admin {
 			'use_unsafe-hashes',
 			'fix_setattribute_style',
 			'add_wl_by_cluster_to_db',
+			'normalize_tokens',
 			'use_reports',
 			'use_report-to',
 			'use_report-uri',

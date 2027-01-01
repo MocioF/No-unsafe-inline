@@ -198,15 +198,23 @@ class Nunil_Bench_Fixtures {
 	}
 
 	/**
+	 * Format of the rows cached on disk: 2 since normalized_sha256 (DB version 1.2).
+	 *
+	 * @var int
+	 */
+	const ROWS_FORMAT = 2;
+
+	/**
 	 * Builds the rows of the database.
 	 *
 	 * Rows are cached on disk (tests/benchmark/cache, ignored by git), because Nilsimsa digests are slow to compute.
+	 * The name of the file has ROWS_FORMAT: a cache written before a change of the columns is not read.
 	 *
 	 * @param int $size Number of rows of the inline_scripts table; event_handlers gets half of them.
 	 * @return array{inline: array<int, array<string, mixed>>, events: array<int, array<string, mixed>>, externals: array<int, array<string, mixed>>}
 	 */
 	public static function db_rows( $size ) {
-		$cache_file = __DIR__ . '/cache/db-rows-' . intval( $size ) . '.json';
+		$cache_file = __DIR__ . '/cache/db-rows-' . intval( $size ) . '-v' . self::ROWS_FORMAT . '.json';
 		if ( is_readable( $cache_file ) ) {
 			$rows = json_decode( (string) file_get_contents( $cache_file ), true );
 			if ( is_array( $rows ) ) {
@@ -271,6 +279,7 @@ class Nunil_Bench_Fixtures {
 				'sha384'          => \NUNIL\Nunil_Capture::calculate_hash( 'sha384', $script, true ),
 				'sha512'          => \NUNIL\Nunil_Capture::calculate_hash( 'sha512', $script, true ),
 				'nilsimsa'        => ( new \Beager\Nilsimsa( $script ) )->hexDigest(),
+				'normalized_sha256' => \NUNIL\Nunil_Lib_Db::normalized_hash( $script, true ),
 				'clustername'     => 'Cl_event_' . $family,
 				'whitelist'       => in_array( $family, self::WHITELISTED_FAMILIES, true ) ? 1 : 0,
 			);
@@ -318,6 +327,7 @@ class Nunil_Bench_Fixtures {
 			'sha384'      => \NUNIL\Nunil_Capture::calculate_hash( 'sha384', $content, $utf8 ),
 			'sha512'      => \NUNIL\Nunil_Capture::calculate_hash( 'sha512', $content, $utf8 ),
 			'nilsimsa'    => ( new \Beager\Nilsimsa( $content ) )->hexDigest(),
+			'normalized_sha256' => \NUNIL\Nunil_Lib_Db::normalized_hash( $content, $utf8 ),
 			'clustername' => $clustername,
 			'whitelist'   => $whitelist,
 			'sticky'      => 0,
@@ -385,7 +395,11 @@ class Nunil_Bench_Fixtures {
 			foreach ( $chunk as $row ) {
 				$escaped = array();
 				foreach ( $columns as $column ) {
-					$escaped[] = is_int( $row[ $column ] ) ? (string) $row[ $column ] : "'" . esc_sql( (string) $row[ $column ] ) . "'";
+					if ( null === $row[ $column ] ) {
+						$escaped[] = 'NULL';
+					} else {
+						$escaped[] = is_int( $row[ $column ] ) ? (string) $row[ $column ] : "'" . esc_sql( (string) $row[ $column ] ) . "'";
+					}
 				}
 				$values[] = '(' . implode( ',', $escaped ) . ')';
 			}

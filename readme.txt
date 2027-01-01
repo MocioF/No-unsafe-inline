@@ -184,6 +184,14 @@ no_unsafe_inline_tracking_params is available since version 1.4.0 and sets the q
 * [no_unsafe_inline_page_url](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Lib_Utils.php)
 no_unsafe_inline_page_url is available since version 1.4.0 and filters the normalized page URL recorded in the occurrences (second argument: the URL before the normalization).
 
+* [no_unsafe_inline_normalized_tokens](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Lib_Utils.php)
+no_unsafe_inline_normalized_tokens is available since version 1.4.0 and sets the forms of the tokens replaced before comparing the inline contents with the option normalize_tokens (regular expressions without delimiters; by default 10 hexadecimal characters, the nonces of WordPress, and 9 or 10 digits, the times). A token is replaced only when it is a whole string between quotes and it contains only letters, digits and `_+/=-`. Add only values that are random at every visit, never values that change what a script does:
+
+	add_filter( 'no_unsafe_inline_normalized_tokens', function ( $forms ) {
+		$forms[] = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'; // UUID.
+		return $forms;
+	} );
+
 * [no_unsafe_inline_base_url](https://github.com/MocioF/No-unsafe-inline/blob/main/src/Nunil_Capture.php)
 no_unsafe_inline_base_url is available since version 1.4.0 and filters the base URL used to resolve the relative URLs of the external resources found in the page (by default the href of the first <base> element, or the URL of the request; second argument: the URL of the request).
 
@@ -330,6 +338,7 @@ No.
 = 1.4.0 =
 * Fixed: saving the settings with "Use reports" disabled deleted the reporting endpoints and turned off report-uri, report-to, Report-To and Reporting-Endpoints (the disabled fields are not sent by the browser): their values are now kept until "Use reports" is enabled again
 * Base rules of the admin area: each directive has a second field with sources added only in the admin area (option no-unsafe-inline-base-rule-admin), for example 'unsafe-eval' for wp.template in the media library, so that the public pages do not allow them. The table of the suggestions in the Base rules tab tells whether a source was seen in public pages, admin pages or both (recorded by the capture in the new column pages of the external resources, DB version 1.1; for the sources captured before, filled from the occurrences of scripts and stylesheets), and ticks the sources seen only in admin pages in the field of the admin area
+* New option normalize_tokens ("Normalize the tokens of inline scripts", enabled by default, also on update): the nonces of WordPress (10 hexadecimal characters, they change every 12 hours and at every login) and the times (9 or 10 digits) that are a whole string between quotes are replaced before comparing the inline scripts, styles and event handlers. A variant of a whitelisted script that differs only in these values is allowed even after a single capture (before, it was blocked when its nonce changed, until three variants were captured and clustered), it is not added to the database, and the capture records it as an occurrence of the row already recorded. Numbers in the code and parts of longer strings are never replaced. DB version 1.2: new column normalized_sha256, computed for the rows already recorded by the update
 * New option admin_nonces ("Use nonces in admin", enabled by default, also on update): in the admin area inline scripts and styles, external scripts and external styles use nonces, also when the public pages use hashes for a page cache. The admin area is never cached, and with nonces the many `<style>` elements added by the scripts of WordPress receive the nonce. The "Use hashes" button changes only the public pages
 * Notice: the 1.4 releases are the last ones for PHP older than 8.3 and WordPress older than 6.4; the next release will require PHP 8.3 and WordPress 6.4. The page of the plugin shows a notice on the sites that do not meet these requirements
 * Performance: the distance between Nilsimsa digests, used to classify the inline scripts, styles and event handlers not in the whitelist and to build the clusters, is computed on integers instead of hex strings. The classification is about five times faster; the results do not change

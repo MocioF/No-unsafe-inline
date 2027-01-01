@@ -102,6 +102,17 @@ class Nunil_Capture {
 	private $hash_in_use;
 
 	/**
+	 * Whether a variant of a recorded content is recorded as an occurrence of its row
+	 *
+	 * Option normalize_tokens and DB version 1.2: a content with the same normalized hash as
+	 * a row (see Nunil_Lib_Utils::normalize_tokens()) does not get a row of its own.
+	 *
+	 * @since 1.4.0
+	 * @var bool
+	 */
+	private $normalize_tokens = false;
+
+	/**
 	 * Lookups and pending writes of the capture in progress
 	 *
 	 * While a capture runs (begin_batch() … end_batch()) the IDs of the rows are looked up in maps
@@ -260,6 +271,7 @@ class Nunil_Capture {
 			} else {
 				$this->hash_in_use = $inline_scripts_mode;
 			}
+			$this->normalize_tokens = ( ! isset( $plugin_options['normalize_tokens'] ) || 1 === $plugin_options['normalize_tokens'] ) && Nunil_Lib_Db::norm_ready();
 		} else {
 			throw new Nunil_Exception( 'The option no-unsafe-inline has to be an array', 3010, 3 );
 		}
@@ -867,6 +879,16 @@ class Nunil_Capture {
 		} else {
 			$event_script_id = null;
 		}
+		if ( is_null( $event_script_id ) && $this->normalize_tokens ) {
+			// A variant of a recorded handler (other tokens): an occurrence of that row.
+			$normalized_hash = Nunil_Lib_Db::normalized_hash( $row['script'], true );
+			if ( null !== $normalized_hash ) {
+				$event_script_id = Nunil_Lib_Db::get_evh_id_by_normalized( $row['tagname'], $row['tagid'], $row['event_attribute'], $normalized_hash );
+				if ( null !== $event_script_id && $hash ) {
+					$this->remember_id( 'event', implode( "\0", array( $row['tagname'], $row['tagid'], $row['event_attribute'], $hash ) ), $event_script_id );
+				}
+			}
+		}
 
 		if ( is_null( $event_script_id ) ) {// The script is not in the db.
 
@@ -1457,6 +1479,16 @@ class Nunil_Capture {
 			$inline_script_id = $this->find_inl_id( $tagname, $hash );
 		} else {
 			$inline_script_id = null;
+		}
+		if ( is_null( $inline_script_id ) && $this->normalize_tokens ) {
+			// A variant of a recorded content (other tokens): an occurrence of that row.
+			$normalized_hash = Nunil_Lib_Db::normalized_hash( $content, $utf8 );
+			if ( null !== $normalized_hash ) {
+				$inline_script_id = Nunil_Lib_Db::get_inl_id_by_normalized( $tagname, $normalized_hash );
+				if ( null !== $inline_script_id && $hash ) {
+					$this->remember_id( 'inline', $tagname . "\0" . $hash, $inline_script_id );
+				}
+			}
 		}
 
 		if ( is_null( $inline_script_id ) ) { // The script is not in the db.

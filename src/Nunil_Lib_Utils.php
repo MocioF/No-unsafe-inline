@@ -47,6 +47,94 @@ class Nunil_Lib_Utils {
 	const TRACKING_PARAMS = array( 'utm_*', 'fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid', 'yclid', 'igshid', 'mc_cid', 'mc_eid', '_ga', '_gl', 'srsltid' );
 
 	/**
+	 * Forms of the tokens replaced by normalize_tokens()
+	 *
+	 * The nonces of WordPress (10 hexadecimal characters: wp_create_nonce(), REST API,
+	 * Heartbeat, Plupload) and the Unix times (as the time of userSettings). Regular
+	 * expressions without delimiters; a token is replaced only when it is a whole string
+	 * between quotes. Filter: no_unsafe_inline_normalized_tokens.
+	 *
+	 * @since 1.4.0
+	 * @var array<string>
+	 */
+	const NORMALIZED_TOKENS = array( '[0-9a-f]{10}', '[0-9]{9,10}' );
+
+	/**
+	 * What a token becomes in the normalized content
+	 *
+	 * A NUL character: it cannot be in the text of a script parsed from HTML (the parser
+	 * replaces it), so a normalized content cannot be written directly.
+	 *
+	 * @since 1.4.0
+	 * @var string
+	 */
+	const NORMALIZED_TOKEN = "\0";
+
+	/**
+	 * Replaces the variable tokens of an inline content, to recognize its variants
+	 *
+	 * A token is replaced only when it is a whole string between quotes (single or double,
+	 * not escaped) and it has one of the forms of NORMALIZED_TOKENS, or of the filter
+	 * no_unsafe_inline_normalized_tokens. A token can contain only letters, digits, "_",
+	 * "-", "+", "/" and "=": a form of the filter that matches other characters is ignored
+	 * for that string. So two contents with the same normalized text differ only in the
+	 * value of some tokens, never in their code: numbers outside the strings and parts of
+	 * longer strings (URLs, names) are not replaced.
+	 *
+	 * @since 1.4.0
+	 * @param string $content The content.
+	 * @return string|null The normalized content, or null if it has no tokens.
+	 */
+	public static function normalize_tokens( $content ) {
+		if ( null === self::$normalized_tokens_pattern ) {
+			$forms = apply_filters( 'no_unsafe_inline_normalized_tokens', self::NORMALIZED_TOKENS );
+			$valid = array();
+			foreach ( (array) $forms as $form ) {
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				if ( is_string( $form ) && '' !== $form && false === strpos( $form, '~' ) && false !== @preg_match( '~^(?:' . $form . ')$~', '' ) ) {
+					$valid[] = '(?:' . $form . ')';
+				}
+			}
+			self::$normalized_tokens_pattern = array() === $valid ? '' : '~(?<!\\\\)(["\'])(' . implode( '|', $valid ) . ')\1~';
+		}
+		$pattern = self::$normalized_tokens_pattern;
+		if ( '' === $pattern || ( false === strpos( $content, '"' ) && false === strpos( $content, "'" ) ) ) {
+			return null;
+		}
+		$count      = 0;
+		$normalized = preg_replace_callback(
+			$pattern,
+			function ( $matches ) use ( &$count ) {
+				if ( 1 !== preg_match( '~^[A-Za-z0-9_+/=-]+$~', $matches[2] ) ) {
+					return $matches[0];
+				}
+				++$count;
+				return $matches[1] . self::NORMALIZED_TOKEN . $matches[1];
+			},
+			$content
+		);
+		return ( is_string( $normalized ) && $count > 0 ) ? $normalized : null;
+	}
+
+	/**
+	 * Forgets the forms of the tokens read from the filter (for the tests)
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public static function reset_normalized_tokens(): void {
+		self::$normalized_tokens_pattern = null;
+	}
+
+	/**
+	 * The regular expression of the tokens, built at the first use
+	 *
+	 * @since 1.4.0
+	 * @var string|null
+	 */
+	private static $normalized_tokens_pattern = null;
+
+	/**
 	 * Normalizes a page URL before it is recorded in, or looked up in, the occurrences
 	 *
 	 * Lowercases the scheme and the host, removes the default port, the fragment and the

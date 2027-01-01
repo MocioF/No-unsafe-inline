@@ -1014,6 +1014,20 @@ class Nunil_Admin_Help_Tabs {
 			. '</p>'
 			. '<hr>'
 			. '<pre>'
+			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>normalize_tokens</b><br>'
+			. '<i>' . esc_html__( 'Option values', 'no-unsafe-inline' ) . '</i>: <b>1</b>: ' . esc_html__( 'enabled', 'no-unsafe-inline' ) . ', <b>0</b>: ' . esc_html__( 'disabled', 'no-unsafe-inline' )
+			. '</pre>'
+			. '<p>'
+			. esc_html__( 'Many inline scripts of WordPress and of the plugins contain values that change at every visit or every few hours: the nonces of WordPress (they change every 12 hours and at every login) and the times. Each variant has its own hash, so a whitelisted script was blocked when its nonce changed, until its variants were captured and clustered.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'With this option the plugin replaces these values before comparing the contents: a script is allowed if it is equal to a whitelisted script apart from these values, even after a single capture. The capture records such a variant as an occurrence of the row already recorded, instead of a new row. A value is replaced only if it is a whole string between quotes made of 10 hexadecimal characters (the nonces of WordPress) or of 9 or 10 digits (the times); numbers in the code and parts of longer strings (addresses, names) are never replaced.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<p>'
+			. esc_html__( 'Someone who can inject HTML in your pages could add a copy of a whitelisted script with other values of these strings: the code stays the same, only these values change (for instance a nonce not valid for the server). Other forms can be added with the filter no_unsafe_inline_normalized_tokens: add only values that are random for every visit, never values that change what a script does.', 'no-unsafe-inline' )
+			. '</p>'
+			. '<hr>'
+			. '<pre>'
 			. '<i>' . esc_html__( 'Option name', 'no-unsafe-inline' ) . '</i>: <b>max_response_header_size</b><br>'
 			. '<i>' . esc_html__( 'Option values', 'no-unsafe-inline' ) . '</i>: <b>int</b>: ' . esc_html__( 'bytes value', 'no-unsafe-inline' )
 			. '</pre>'
