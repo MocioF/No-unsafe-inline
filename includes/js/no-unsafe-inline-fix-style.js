@@ -423,14 +423,28 @@ function nunilFixStyle(window, nunilScript) {
    * @param {Node} node
    */
   function nunilRenderStyles(node) {
+    nunilStylesIn(node).forEach(nunilRenderStyle);
+  }
+
+  /**
+   * The <style> elements in node (node included), to render after an insertion.
+   *
+   * Read before the insertion: a document fragment is empty after it, and until 1.4.0 its
+   * converted <style> (jQuery append() inserts a fragment) were inserted empty and never
+   * rendered.
+   *
+   * @param {Node} node
+   * @returns {Element[]}
+   */
+  function nunilStylesIn(node) {
     if (!nunilConvertStyles || !node || typeof node.querySelectorAll !== "function") {
-      return;
+      return [];
     }
     const styles = Array.from(node.querySelectorAll("style"));
     if (node instanceof Element && "STYLE" === node.nodeName.toUpperCase()) {
       styles.unshift(node);
     }
-    styles.forEach(nunilRenderStyle);
+    return styles;
   }
 
   /**
@@ -584,8 +598,9 @@ function nunilFixStyle(window, nunilScript) {
     nunilCollectStyles(arguments[0]);
     // Before the insertion: a document fragment is empty after it.
     var frames = nunilFramesIn(arguments[0]);
+    var styles = nunilStylesIn(arguments[0]);
     var child = nativeAppendChild.apply(this, arguments);
-    nunilRenderStyles(arguments[0]);
+    styles.forEach(nunilRenderStyle);
     nunilParseArgToStyle("data-style-nunil-ac", this);
     nunilPrepareFrames(frames);
     return child;
@@ -611,8 +626,9 @@ function nunilFixStyle(window, nunilScript) {
     nunilApplyDataStyle(arguments[0]);
     nunilCollectStyles(arguments[0]);
     var frames = nunilFramesIn(arguments[0]);
+    var styles = nunilStylesIn(arguments[0]);
     var child = nativeInsertBefore.apply(this, arguments);
-    nunilRenderStyles(arguments[0]);
+    styles.forEach(nunilRenderStyle);
     nunilParseArgToStyle("data-style-nunil-ac", this);
     nunilPrepareFrames(frames);
     return child;
@@ -662,8 +678,11 @@ function nunilFixStyle(window, nunilScript) {
       const frames = nodes.reduce(function(list, node) {
         return list.concat(nunilFramesIn(node));
       }, []);
+      const styles = nodes.reduce(function(list, node) {
+        return list.concat(nunilStylesIn(node));
+      }, []);
       const result = native.apply(this, args);
-      nodes.forEach(nunilRenderStyles);
+      styles.forEach(nunilRenderStyle);
       nunilParseArgToStyle("data-style-nunil-ac", this);
       nunilPrepareFrames(frames);
       return result;

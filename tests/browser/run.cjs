@@ -361,6 +361,25 @@ async function fixStyleHash(browser, base, name) {
 		s.sheet.insertRule('#c7 { color: rgb(1, 2, 3); }');
 	});
 	check('hash mode: insertRule() on an empty <style> (CSS-in-JS) applied', 'rgb(1, 2, 3)' === await color('c7'), await color('c7'));
+	await page.evaluate(() => {
+		// jQuery (buildFragment): the nodes parsed with innerHTML are moved to a document fragment, then the fragment is appended.
+		const tmp = document.createElement('div');
+		tmp.innerHTML = '<span></span><style>#c8 { color: rgb(4, 5, 6); }</style>';
+		const fragment = document.createDocumentFragment();
+		while (tmp.firstChild) {
+			fragment.appendChild(tmp.firstChild);
+		}
+		document.body.appendChild(fragment);
+	});
+	check('hash mode: <style> in a document fragment appended with appendChild() applied (jQuery append())', 'rgb(4, 5, 6)' === await color('c8'), await color('c8'));
+	await page.evaluate(() => {
+		const fragment = document.createDocumentFragment();
+		const s = document.createElement('style');
+		s.textContent = '#c9 { color: rgb(7, 8, 9); }';
+		fragment.appendChild(s);
+		document.body.insertBefore(fragment, document.body.firstChild);
+	});
+	check('hash mode: <style> in a document fragment inserted with insertBefore() applied', 'rgb(7, 8, 9)' === await color('c9'), await color('c9'));
 	const V = await page.evaluate((n) => window.V.slice(n), before);
 	check('hash mode: no violations from the converted styles', 0 === V.length, JSON.stringify(V));
 	await page.evaluate(() => { document.body.appendChild(document.querySelector('style[data-not-whitelisted]')); });
