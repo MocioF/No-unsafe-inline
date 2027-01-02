@@ -2338,16 +2338,22 @@ class Nunil_Lib_Db {
 	 * Takes the rows added by the violation reports (tag v-capt) that are not whitelisted out of their clusters
 	 *
 	 * These rows are not clustered until they are whitelisted (see Nunil_Clustering::cluster_by_dbscan()).
+	 * The table is marked as changed only if some rows changed: otherwise the persistent models
+	 * would be trained again for nothing (e.g. at each update of the plugin from a 1.4.0 version
+	 * lower than 1.4.0, such as 1.4.0-dev).
 	 *
 	 * @since 1.4.0
 	 * @return int|false The number of rows changed, false on error.
 	 */
 	public static function uncluster_report_rows() {
 		global $wpdb;
-		Nunil_Lib_Utils::set_last_modified( 'inline_scripts' );
-		return $wpdb->query(
+		$changed = $wpdb->query(
 			'UPDATE ' . self::inline_scripts_table() . " SET `clustername` = 'Unclustered' WHERE `tagname` = 'v-capt' AND `whitelist` = 0 AND `clustername` <> 'Unclustered'"
 		);
+		if ( is_int( $changed ) && $changed > 0 ) {
+			Nunil_Lib_Utils::set_last_modified( 'inline_scripts' );
+		}
+		return $changed;
 	}
 
 	/**

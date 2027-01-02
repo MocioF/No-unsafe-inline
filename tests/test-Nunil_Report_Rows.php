@@ -219,4 +219,18 @@ final class Nunil_Report_RowsTest extends \WP_UnitTestCase {
 		$mtimes = (array) get_option( 'no-unsafe-inline-dbtables-mtime' );
 		$this->assertGreaterThan( 1, $mtimes['inline_scripts'], 'The persistent models are trained again' );
 	}
+
+	public function test_the_models_are_not_trained_again_if_no_report_row_changes(): void {
+		$this->send_reports( $this->short_styles( 4, 7 ) );
+		$mtimes                   = (array) get_option( 'no-unsafe-inline-dbtables-mtime', array() );
+		$mtimes['inline_scripts'] = 1;
+		update_option( 'no-unsafe-inline-dbtables-mtime', $mtimes );
+
+		// The routines of 1.4.0 run again from 1.4.0-dev to 1.4.0: the report rows are already unclustered.
+		$admin = new \NUNIL\admin\No_Unsafe_Inline_Admin( 'no-unsafe-inline', NO_UNSAFE_INLINE_VERSION, array() );
+		$admin->alter_database( '1.4.0', '1.4.0-dev' );
+
+		$mtimes = (array) get_option( 'no-unsafe-inline-dbtables-mtime' );
+		$this->assertSame( 1, $mtimes['inline_scripts'], 'Until 1.4.0-dev the persistent models were trained again for nothing' );
+	}
 }
