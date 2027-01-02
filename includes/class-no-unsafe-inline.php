@@ -246,6 +246,7 @@ class No_Unsafe_Inline {
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'register_options' );
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'register_tools_status' );
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'register_base_rule' );
+		$this->loader->add_action( 'in_admin_header', $plugin_admin, 'add_option_name_to_option_title', 99 );
 
 		$this->loader->add_action( 'wp_ajax_nunil_update_summary_tables', $plugin_admin, 'update_summary_tables' );
 

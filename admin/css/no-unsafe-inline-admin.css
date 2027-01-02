@@ -469,7 +469,7 @@ div.nunil_temp_div {
 
 .nunil-tools-box {
 	flex-basis: 30%;
-	border: 2px solid #3582ca;
+	border: 2px solid var(--wp-admin-theme-color, #3582ca);
 }
 
 .nunil-tools-button-wrapper {
@@ -879,6 +879,11 @@ input.nunil-max-response-header-size {
 .nunil_tools_operation_report_button_clear:hover:enabled {
 	background-color: #f44336;
 	color: white;
+}
+
+.nunil_options_option_name {
+	color: var(--wp-admin-theme-color, #3582ca);
+	font-weight: lighter;
 }
 
 .copy-notification {

@@ -1228,6 +1228,41 @@ class No_Unsafe_Inline_Admin {
 	}
 
 	/**
+	 * Adds option name on option title in the settings page, to make it easier to find the option in the database.
+	 *
+	 * Only on the settings page of the plugin: the IDs of its fields are the names of the
+	 * options in no-unsafe-inline.
+	 *
+	 * @since 1.4.0
+	 * @return void
+	 */
+	public function add_option_name_to_option_title(): void {
+		/**
+		 * Fields registered by add_settings_field(), by page and section.
+		 *
+		 * @var array<string, array<string, array<string, array{title: string}>>> $wp_settings_fields
+		 */
+		global $wp_settings_fields;
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null === $screen || 'settings_page_no-unsafe-inline' !== $screen->id ) {
+			return;
+		}
+		$page = 'no-unsafe-inline-options';
+		if ( empty( $wp_settings_fields[ $page ] ) ) {
+			return;
+		}
+		foreach ( $wp_settings_fields[ $page ] as $section_id => $fields ) {
+			foreach ( array_keys( $fields ) as $field_id ) {
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- only the titles of the fields of this plugin's settings page.
+				$wp_settings_fields[ $page ][ $section_id ][ $field_id ]['title'] .= sprintf(
+					'<br><code class="nunil_options_option_name">%s</code>',
+					esc_html( $field_id )
+				);
+			}
+		}
+	}
+
+	/**
 	 * Register the plugin tools status
 	 *
 	 * @since 1.0.0
