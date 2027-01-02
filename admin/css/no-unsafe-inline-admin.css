@@ -2,6 +2,127 @@
 @import url("./no-unsafe-inline-spinner.css");
 
 /**
+ * Colors of the admin color scheme of the user (class admin-color-* of the body).
+ *
+ * The colors of the schemes of WordPress (register_admin_color_schemes(); the schemes with
+ * three colors use the first as base and secondary). The schemes added by other plugins use
+ * the colors of the default scheme. Static values, not an inline style: the pages of the
+ * plugin are protected by its policy, and an inline style would change with the scheme.
+ * Label: accent mixed with #dd5. Text: color of the text on the base color.
+ * The *-rgb variables are used with an opacity: rgb( var( --x-rgb ) / 0.3 ).
+ */
+body {
+	--nunil-admin-color-base: #1d2327;
+	--nunil-admin-color-base-rgb: 29 35 39;
+	--nunil-admin-color-secondary: #2c3338;
+	--nunil-admin-color-secondary-rgb: 44 51 56;
+	--nunil-admin-color-highlight: #2271b1;
+	--nunil-admin-color-accent: #72aee6;
+	--nunil-admin-color-accent-rgb: 114 174 230;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #a8c69e;
+}
+body.admin-color-fresh {
+	--nunil-admin-color-base: #1d2327;
+	--nunil-admin-color-base-rgb: 29 35 39;
+	--nunil-admin-color-secondary: #2c3338;
+	--nunil-admin-color-secondary-rgb: 44 51 56;
+	--nunil-admin-color-highlight: #2271b1;
+	--nunil-admin-color-accent: #72aee6;
+	--nunil-admin-color-accent-rgb: 114 174 230;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #a8c69e;
+}
+body.admin-color-light {
+	--nunil-admin-color-base: #e5e5e5;
+	--nunil-admin-color-base-rgb: 229 229 229;
+	--nunil-admin-color-secondary: #6a6a6a;
+	--nunil-admin-color-secondary-rgb: 106 106 106;
+	--nunil-admin-color-highlight: #c64606;
+	--nunil-admin-color-accent: #007cba;
+	--nunil-admin-color-accent-rgb: 0 124 186;
+	--nunil-admin-color-text: #1d2327;
+	--nunil-admin-color-label: #c64606;
+}
+body.admin-color-modern {
+	--nunil-admin-color-base: #1e1e1e;
+	--nunil-admin-color-base-rgb: 30 30 30;
+	--nunil-admin-color-secondary: #1e1e1e;
+	--nunil-admin-color-secondary-rgb: 30 30 30;
+	--nunil-admin-color-highlight: #3858e9;
+	--nunil-admin-color-accent: #7b90ff;
+	--nunil-admin-color-accent-rgb: 123 144 255;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #acb7aa;
+}
+body.admin-color-blue {
+	--nunil-admin-color-base: #183751;
+	--nunil-admin-color-base-rgb: 24 55 81;
+	--nunil-admin-color-secondary: #245278;
+	--nunil-admin-color-secondary-rgb: 36 82 120;
+	--nunil-admin-color-highlight: #437aa8;
+	--nunil-admin-color-accent: #e1a948;
+	--nunil-admin-color-accent-rgb: 225 169 72;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #dfc34f;
+}
+body.admin-color-coffee {
+	--nunil-admin-color-base: #382e27;
+	--nunil-admin-color-base-rgb: 56 46 39;
+	--nunil-admin-color-secondary: #5c4c40;
+	--nunil-admin-color-secondary-rgb: 92 76 64;
+	--nunil-admin-color-highlight: #916745;
+	--nunil-admin-color-accent: #9ea476;
+	--nunil-admin-color-accent-rgb: 158 164 118;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #bec166;
+}
+body.admin-color-ectoplasm {
+	--nunil-admin-color-base: #392751;
+	--nunil-admin-color-base-rgb: 57 39 81;
+	--nunil-admin-color-secondary: #4a3369;
+	--nunil-admin-color-secondary-rgb: 74 51 105;
+	--nunil-admin-color-highlight: #646c3e;
+	--nunil-admin-color-accent: #d46f15;
+	--nunil-admin-color-accent-rgb: 212 111 21;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #d9a635;
+}
+body.admin-color-midnight {
+	--nunil-admin-color-base: #232a2e;
+	--nunil-admin-color-base-rgb: 35 42 46;
+	--nunil-admin-color-secondary: #333c42;
+	--nunil-admin-color-secondary-rgb: 51 60 66;
+	--nunil-admin-color-highlight: #69a8bb;
+	--nunil-admin-color-accent: #cf4339;
+	--nunil-admin-color-accent-rgb: 207 67 57;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #d69047;
+}
+body.admin-color-ocean {
+	--nunil-admin-color-base: #2b3f44;
+	--nunil-admin-color-base-rgb: 43 63 68;
+	--nunil-admin-color-secondary: #39535a;
+	--nunil-admin-color-secondary-rgb: 57 83 90;
+	--nunil-admin-color-highlight: #567958;
+	--nunil-admin-color-accent: #aa9d88;
+	--nunil-admin-color-accent-rgb: 170 157 136;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #c4bd6f;
+}
+body.admin-color-sunrise {
+	--nunil-admin-color-base: #6f2724;
+	--nunil-admin-color-base-rgb: 111 39 36;
+	--nunil-admin-color-secondary: #8a312d;
+	--nunil-admin-color-secondary-rgb: 138 49 45;
+	--nunil-admin-color-highlight: #ad631e;
+	--nunil-admin-color-accent: #ccaf0b;
+	--nunil-admin-color-accent-rgb: 204 175 11;
+	--nunil-admin-color-text: #fff;
+	--nunil-admin-color-label: #d5c630;
+}
+
+/**
  * Ciprian on Monday, April 19, 2021
  * Checkbox Toggle UI
  *
@@ -72,7 +193,7 @@ input[type="checkbox"].nunil-ui-toggle:checked:after {
 
 input[type="checkbox"].nunil-ui-toggle:checked:after {
 	content: 'ON';
-	background-color: #2271b1;
+	background-color: var(--nunil-admin-color-highlight, #2271b1);
 }
 
 /**
@@ -129,7 +250,7 @@ input[type="checkbox"].nunil-ui-toggle:checked:after {
 
 .nunil-l-radio input:checked+span:before {
 	transform: scale(1.04);
-	background: #2271b1;
+	background: var(--nunil-admin-color-highlight, #2271b1);
 }
 
 .nunil-l-radio input:checked+span:after {
@@ -405,8 +526,8 @@ div.nunil_temp_div {
 }
 
 .rwd-table {
-	background: #01263a;
-	color: #fff;
+	background: var(--nunil-admin-color-base, #1d2327);
+	color: var(--nunil-admin-color-text, #fff);
 	border-radius: .4em;
 	overflow: hidden;
 }
@@ -438,7 +559,7 @@ div.nunil_temp_div {
 
 .rwd-table th,
 .rwd-table td:before {
-	color: #dd5;
+	color: var(--nunil-admin-color-label, #a8c69e);
 }
 
 .nunil-tools-wrapper {
@@ -469,7 +590,7 @@ div.nunil_temp_div {
 
 .nunil-tools-box {
 	flex-basis: 30%;
-	border: 2px solid var(--wp-admin-theme-color, #3582ca);
+	border: 2px solid var(--nunil-admin-color-highlight, #2271b1);
 }
 
 .nunil-tools-button-wrapper {
@@ -493,7 +614,6 @@ div.nunil_temp_div {
 .nunil-tools-button-description {
 	padding: 0px 5px 5px 5px;
 	background-color: #ffffff;
-	color: #01263a;
 	font-weight: 600;
 }
 
@@ -506,7 +626,7 @@ div.nunil_temp_div {
 }
 
 .nunil_tools_operation_report_title {
-	color: #dd5;
+	color: var(--nunil-admin-color-label, #a8c69e);
 	padding: 1em !important;
 	border-color: #46637f;
 	border-bottom: 1px dotted;
@@ -518,7 +638,7 @@ div.nunil_temp_div {
 .nunil_tools_operation_report_container {
 	height: 380px;
 	padding: 0px 1em 1em 1em;
-	background: #01263a;
+	background: var(--nunil-admin-color-base, #1d2327);
 	position: relative;
 	border-radius: .4em;
 	display: flex;
@@ -529,8 +649,8 @@ div.nunil_temp_div {
 	height: 290px;
 	max-height: fit-content;
 	overflow: auto;
-	background: #01263a;
-	color: #fff;
+	background: var(--nunil-admin-color-base, #1d2327);
+	color: var(--nunil-admin-color-text, #fff);
 }
 
 @media (max-width: 1260px) {
@@ -595,7 +715,7 @@ div.nunil_temp_div {
 .nunil-btn-endpoint-list {
 	cursor: default;
 	background-color: white;
-	color: #4CAF50;
+	color: var(--nunil-admin-color-highlight, #2271b1);
 }
 
 .nunil-new-endpoint {
@@ -613,7 +733,7 @@ div.nunil_temp_div {
 .nunil-btn-addnew {
 	background-color: white;
 	color: black;
-	border: 2px solid #4CAF50;
+	border: 2px solid var(--nunil-admin-color-highlight, #2271b1);
 	min-width: 10em;
 	padding: 12px !important;
 	font-size: 14px;
@@ -621,7 +741,7 @@ div.nunil_temp_div {
 }
 
 .nunil-btn-addnew:hover:enabled {
-	background-color: #4CAF50;
+	background-color: var(--nunil-admin-color-highlight, #2271b1);
 	color: white;
 }
 
@@ -659,13 +779,13 @@ div.nunil_temp_div {
 
 
 .txt-active {
-	background-color: #6699FF;
-	color: black;
+	background-color: var(--nunil-admin-color-highlight, #2271b1);
+	color: white;
 }
 
 .txt-active-unsaved {
-	background-color: #ccccff;
-	color: black;
+	background-color: rgb(var(--nunil-admin-color-secondary-rgb, 44 51 56) / 0.6);
+	color: var(--nunil-admin-color-text, #fff);
 }
 
 .txt-inactive, .txt-inactive-unsaved {
@@ -777,7 +897,7 @@ input.nunil-max-response-header-size {
 }
 
 .nunil-text-group:focus, .nunil-new-endpoint-name:focus, .nunil-text-maxage:focus, .nunil-new-endpoint:focus {
-	background-color: LightCyan;
+	background-color: rgb(var(--nunil-admin-color-accent-rgb, 114 174 230) / 0.3);
 }
 
 .nunil-db-sum-tabs-5 {
@@ -882,7 +1002,7 @@ input.nunil-max-response-header-size {
 }
 
 .nunil_options_option_name {
-	color: var(--wp-admin-theme-color, #3582ca);
+	color: var(--nunil-admin-color-highlight, #2271b1);
 	font-weight: lighter;
 }
 
