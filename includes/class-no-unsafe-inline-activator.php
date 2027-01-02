@@ -226,9 +226,9 @@ class No_Unsafe_Inline_Activator {
 			$plugin_options['sri_link']            = 1;
 			$plugin_options['inline_scripts_mode'] = 'nonce';
 			// Since 1.4.0 'strict-dynamic' by default: the scripts added by allowed scripts are allowed by the browser.
-			$plugin_options['use_strict-dynamic']                = 1;
-			$plugin_options['emulate_strict-dynamic']            = 0;
-			$plugin_options['nonce_document_write']              = 0;
+			$plugin_options['use_strict-dynamic']     = 1;
+			$plugin_options['emulate_strict-dynamic'] = 0;
+			$plugin_options['nonce_document_write']   = 0;
 			// Only on the sites served over HTTPS: on an http site the browser would request every resource with https.
 			$plugin_options['no-unsafe-inline_upgrade_insecure'] = ( 'https' === wp_parse_url( home_url(), PHP_URL_SCHEME ) ) ? 1 : 0;
 			$plugin_options['protect_admin']                     = 1;

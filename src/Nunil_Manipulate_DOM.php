@@ -786,9 +786,9 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 			}
 		}
 		$checks = array(
-			"//*[local-name()='iframe'][@srcdoc]"    => 'srcdoc',
-			"//*[local-name()='base'][@href]"        => 'href',
-			"//*[local-name()='meta'][@http-equiv]"  => 'content',
+			"//*[local-name()='iframe'][@srcdoc]"   => 'srcdoc',
+			"//*[local-name()='base'][@href]"       => 'href',
+			"//*[local-name()='meta'][@http-equiv]" => 'content',
 			"//*[local-name()='object' or local-name()='embed']" => 'data',
 		);
 		foreach ( $checks as $query => $name ) {
@@ -1242,10 +1242,10 @@ class Nunil_Manipulate_DOM extends Nunil_Capture {
 				'directive' => 'script' === $tagname ? 'script-src' : 'style-src',
 			);
 		}
-		$row->sha256      = $hashes['sha256'];
-		$row->sha384      = $hashes['sha384'];
-		$row->sha512      = $hashes['sha512'];
-		$row->nilsimsa    = $digest;
+		$row->sha256          = $hashes['sha256'];
+		$row->sha384          = $hashes['sha384'];
+		$row->sha512          = $hashes['sha512'];
+		$row->nilsimsa        = $digest;
 		$row->clustername     = $cluster;
 		$row->whitelist       = '1';
 		$row->learned_in_page = true;
