@@ -86,18 +86,7 @@ class Nunil_Lib_Utils {
 	 * @return string|null The normalized content, or null if it has no tokens.
 	 */
 	public static function normalize_tokens( $content ) {
-		if ( null === self::$normalized_tokens_pattern ) {
-			$forms = apply_filters( 'no_unsafe_inline_normalized_tokens', self::NORMALIZED_TOKENS );
-			$valid = array();
-			foreach ( (array) $forms as $form ) {
-				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-				if ( is_string( $form ) && '' !== $form && false === strpos( $form, '~' ) && false !== @preg_match( '~^(?:' . $form . ')$~', '' ) ) {
-					$valid[] = '(?:' . $form . ')';
-				}
-			}
-			self::$normalized_tokens_pattern = array() === $valid ? '' : '~(?<!\\\\)(["\'])(' . implode( '|', $valid ) . ')\1~';
-		}
-		$pattern = self::$normalized_tokens_pattern;
+		$pattern = self::normalized_tokens_pattern();
 		if ( '' === $pattern || ( false === strpos( $content, '"' ) && false === strpos( $content, "'" ) ) ) {
 			return null;
 		}
@@ -114,6 +103,45 @@ class Nunil_Lib_Utils {
 			$content
 		);
 		return ( is_string( $normalized ) && $count > 0 ) ? $normalized : null;
+	}
+
+	/**
+	 * The regular expression of the tokens replaced by normalize_tokens()
+	 *
+	 * Built at the first use from NORMALIZED_TOKENS and the filter
+	 * no_unsafe_inline_normalized_tokens; the forms that are not valid regular expressions
+	 * are ignored. An empty string if there are no valid forms.
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	public static function normalized_tokens_pattern(): string {
+		if ( null === self::$normalized_tokens_pattern ) {
+			$forms = apply_filters( 'no_unsafe_inline_normalized_tokens', self::NORMALIZED_TOKENS );
+			$valid = array();
+			foreach ( (array) $forms as $form ) {
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				if ( is_string( $form ) && '' !== $form && false === strpos( $form, '~' ) && false !== @preg_match( '~^(?:' . $form . ')$~', '' ) ) {
+					$valid[] = '(?:' . $form . ')';
+				}
+			}
+			self::$normalized_tokens_pattern = array() === $valid ? '' : '~(?<!\\\\)(["\'])(' . implode( '|', $valid ) . ')\1~';
+		}
+		return self::$normalized_tokens_pattern;
+	}
+
+	/**
+	 * Fingerprint of the forms of the tokens in use
+	 *
+	 * Stored with the normalized hashes of the rows: when it changes (filter
+	 * no_unsafe_inline_normalized_tokens, or new forms in a new version), the normalized
+	 * hashes already recorded are computed again (Nunil_Lib_Db::maybe_refresh_normalized_hashes()).
+	 *
+	 * @since 1.4.0
+	 * @return string
+	 */
+	public static function normalized_tokens_fingerprint(): string {
+		return md5( self::normalized_tokens_pattern() );
 	}
 
 	/**

@@ -266,7 +266,7 @@ class Nunil_Lib_Db {
 			self::fill_occurences_pageurl_hash();
 			// DB version 1.2, after the new version: the rows inserted from now on already have it.
 			if ( ! is_string( $db_version ) || version_compare( $db_version, '1.2', '<' ) ) {
-				self::fill_normalized_hashes();
+				self::compute_normalized_hashes();
 			}
 			self::$occ_hash_ready  = null;
 			self::$ext_pages_ready = null;
@@ -484,23 +484,66 @@ class Nunil_Lib_Db {
 	}
 
 	/**
-	 * Computes normalized_sha256 of the rows already recorded (update to DB version 1.2)
-	 *
-	 * In PHP, a block of rows at a time: the tokens are found by a regular expression that
-	 * the database cannot run in the same way on every version.
+	 * Option with the fingerprint of the forms of the tokens used for normalized_sha256
 	 *
 	 * @since 1.4.0
-	 * @return void
+	 * @var string
 	 */
-	private static function fill_normalized_hashes(): void {
+	const NORMALIZED_TOKENS_OPTION = 'no-unsafe-inline_normalized_tokens';
+
+	/**
+	 * Computes again normalized_sha256 of the rows if the forms of the tokens changed
+	 *
+	 * The normalized hash of a row depends on the forms of the tokens in use: after a change
+	 * of the filter no_unsafe_inline_normalized_tokens, or new forms in a new version, the
+	 * hashes already recorded would not recognize the variants of the rows (they would be
+	 * recorded as new rows). Hooked on admin_init, after the update of the tables; the
+	 * fingerprint is stored when the hashes are computed.
+	 *
+	 * @since 1.4.0
+	 * @return bool True if the hashes were computed again.
+	 */
+	public static function maybe_refresh_normalized_hashes(): bool {
+		if ( ! self::norm_ready() ) {
+			return false;
+		}
+		$stored = get_option( self::NORMALIZED_TOKENS_OPTION );
+		if ( is_string( $stored ) && hash_equals( Nunil_Lib_Utils::normalized_tokens_fingerprint(), $stored ) ) {
+			return false;
+		}
+		$changed = self::compute_normalized_hashes();
+		Nunil_Lib_Log::info(
+			sprintf(
+				// translators: %d is the number of rows changed.
+				esc_html__( 'The forms of the tokens replaced before comparing the inline contents have changed: the normalized hashes have been computed again (%d rows changed).', 'no-unsafe-inline' ),
+				$changed
+			)
+		);
+		return true;
+	}
+
+	/**
+	 * Computes normalized_sha256 of all the rows with the forms of the tokens in use
+	 *
+	 * Used by the update to DB version 1.2 and when the forms of the tokens change.
+	 * In PHP, a block of rows at a time: the tokens are found by a regular expression that
+	 * the database cannot run in the same way on every version. A row is written only if
+	 * its hash changes (NULL if it has no tokens any more). At the end the fingerprint of
+	 * the forms is stored.
+	 *
+	 * @since 1.4.0
+	 * @return int The number of rows changed.
+	 */
+	private static function compute_normalized_hashes(): int {
 		global $wpdb;
+		$changed = 0;
 		foreach ( array( self::inline_scripts_table(), self::event_handlers_table() ) as $table ) {
 			$is_inline = ( self::inline_scripts_table() === $table );
 			$last_id   = 0;
 			do {
 				$rows = $wpdb->get_results(
 					$wpdb->prepare(
-						'SELECT `ID`, `tagname`, `script` FROM ' . $table . ' WHERE `ID` > %d ORDER BY `ID` ASC LIMIT 200', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						'SELECT `ID`, `tagname`, `script`, `normalized_sha256` FROM ' . $table . ' WHERE `ID` > %d ORDER BY `ID` ASC LIMIT 200', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						$last_id
 					)
 				);
@@ -516,12 +559,26 @@ class Nunil_Lib_Db {
 					// As the hashes of the capture: UTF-8 for scripts, styles and event handlers.
 					$utf8 = ! $is_inline || ( isset( $row->tagname ) && in_array( $row->tagname, array( 'script', 'style' ), true ) );
 					$hash = self::normalized_hash( Nunil_Lib_Utils::safe_strval( $row->script ), $utf8 );
-					if ( null !== $hash ) {
+					$old  = isset( $row->normalized_sha256 ) ? Nunil_Lib_Utils::safe_strval( $row->normalized_sha256 ) : null;
+					if ( ( null === $hash && null === $old ) || ( null !== $hash && null !== $old && hash_equals( $hash, $old ) ) ) {
+						continue;
+					}
+					if ( null === $hash ) {
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						$wpdb->query( $wpdb->prepare( 'UPDATE ' . $table . ' SET `normalized_sha256` = NULL WHERE `ID` = %d', $last_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					} else {
 						$wpdb->update( $table, array( 'normalized_sha256' => $hash ), array( 'ID' => $last_id ), array( '%s' ), array( '%d' ) );
 					}
+					++$changed;
 				}
 			} while ( 200 === $n_rows );
 		}
+		update_option( self::NORMALIZED_TOKENS_OPTION, Nunil_Lib_Utils::normalized_tokens_fingerprint(), true );
+		if ( $changed > 0 ) {
+			wp_cache_delete( 'inline_rows', 'no-unsafe-inline' );
+			wp_cache_delete( 'events_rows', 'no-unsafe-inline' );
+		}
+		return $changed;
 	}
 
 	/**
